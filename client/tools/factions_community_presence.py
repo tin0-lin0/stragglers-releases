@@ -10,6 +10,7 @@ import json
 import math
 import queue
 import random
+import re
 import threading
 import time
 
@@ -26,6 +27,7 @@ MAX_BYTES = 65536
 WATCH_SECONDS = 3600
 COOLDOWN = 300
 READY_SECONDS = 900
+RELEASE_VERSION = re.compile(r'(?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]{0,3})){2}(?:-(?:alpha|beta|rc)\.[1-9][0-9]{0,3})?')
 
 
 def fetch(credential):
@@ -35,10 +37,13 @@ def fetch(credential):
     if 'ready_seconds' in credential:
         payload['ready_seconds'] = credential['ready_seconds']
     body = json.dumps(payload)
+    headers = {'Content-Type': 'application/json', 'Accept': 'application/json'}
+    version = credential.get('_launcher_version')
+    if isinstance(version, str) and RELEASE_VERSION.fullmatch(version):
+        headers['X-Stragglers-Launcher-Version'] = version
     connection = http.client.HTTPSConnection(WEBSITE, timeout=3)
     try:
-        connection.request('POST', '/api/launcher/presence', body,
-                           {'Content-Type': 'application/json', 'Accept': 'application/json'})
+        connection.request('POST', '/api/launcher/presence', body, headers)
         response = connection.getresponse()
         if response.status != 200:
             return response.status, None
@@ -211,6 +216,7 @@ class PresenceMonitor:
         self.request, self.clock, self.monotonic, self.interval = request, clock, monotonic, interval
         self.results = queue.SimpleQueue()
         self.pending = self.closed = False
+        self.launcher_version = None
         self.generation = 0
         self._reset(None)
 
@@ -317,6 +323,9 @@ class PresenceMonitor:
             self.due = mono + self.interval()
             try:
                 outgoing = dict(credential)
+                outgoing.pop('_launcher_version', None)
+                if self.launcher_version:
+                    outgoing['_launcher_version'] = self.launcher_version
                 outgoing.pop('ready_seconds', None)
                 self.ready_sent = None
                 if self.sample and self.sample['ready_others'] is not None:
@@ -388,4 +397,4 @@ def notify(text, parent, *, tr=_english):
                 popup.destroy()
             except tk.TclError:
                 pass
-# Stragglers Online changes on 2026-12-15, 2026-12-20, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-12-15, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.

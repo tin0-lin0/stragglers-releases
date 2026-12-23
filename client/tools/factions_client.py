@@ -16,14 +16,13 @@ import threading
 import time
 from urllib.parse import urlsplit
 
-from factions_bridge import bridge, lan_address
+from factions_bridge import SERVICES, TunnelReports, bridge, lan_address
 from factions_client_profile import MAX_PROFILE, atomic_file, credentials, player_name
 from factions_profile_bridge import ProfileBridge, receive
 from factions_perf_trace import start_trace, timed
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_DISCOVERY_RESPONSE = 32 * 1024
-SERVICES = ("ticket_server", "location_server", "voice_server", "session_manager")
 PORTS = (7420, 7412, 7413, 7414)
 
 
@@ -157,7 +156,8 @@ class Endpoint:
             # A successful CONNECT instead changes this socket into a byte stream.
             response = http.client.HTTPResponse(conn.sock, method="CONNECT")
             response.begin()
-            if response.status != 200: raise RuntimeError(f"Tunnel refused ({response.status})")
+            if response.status != 200:
+                raise EndpointError(f"Tunnel refused ({response.status})", response.status)
             sock = conn.sock
             if sock is None: raise RuntimeError("Server closed the tunnel")
             # No tunnel payload exists until the game sends its hello, so no buffered bytes are lost.
@@ -170,6 +170,7 @@ class Endpoint:
 class Proxies:
     def __init__(self, endpoint):
         self.endpoint, self.stop = endpoint, threading.Event()
+        self.reports = TunnelReports()
         self.listeners, self.connections, self.threads = [], set(), []
         self.lock = threading.Lock()
 
@@ -195,12 +196,16 @@ class Proxies:
     def forward(self, client, name):
         remote = None
         with self.lock: self.connections.add(client)
+        started = time.monotonic()
         try:
             remote = self.endpoint.tunnel(name)
             with self.lock: self.connections.add(remote)
-            bridge(client, remote, self.stop)
-        except (OSError, RuntimeError, ValueError) as exc:
-            print(f"{name} tunnel: {exc}", flush=True)
+            bridge(client, remote, self.stop, service=name, reports=self.reports)
+        except (OSError, RuntimeError, ValueError, http.client.HTTPException) as exc:
+            if not self.stop.is_set():
+                self.reports.record(name, 'server' if remote is None else 'local',
+                                    'connect' if remote is None else 'bridge', exc,
+                                    started, (None, None), time.monotonic())
         finally:
             with self.lock:
                 self.connections.discard(client); self.connections.discard(remote)
@@ -520,4 +525,4 @@ def run_session(args, settings, config, trace):
 if __name__ == "__main__":
     try: sys.exit(main())
     except KeyboardInterrupt: sys.exit(130)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.

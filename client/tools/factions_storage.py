@@ -177,6 +177,60 @@ def game_folder(value):
     return root
 
 
+BAD_BASE = 'Choose the US base game (CUSA00552, version 1.00).'
+BAD_UPDATE = 'Choose the US 1.11 update (CUSA00552).'
+BAD_METADATA = 'Missing or damaged sce_sys/param.sfo. Check the extracted folder.'
+BAD_FILES = 'Incomplete game files. Check the extraction and try again.'
+
+
+def copy_metadata(path):
+    """Read just the three PS4 string fields used by the launcher, never an archive."""
+    with path.open('rb') as stream:
+        data = stream.read(65537)
+    magic, _, keys, values, count = struct.unpack_from('<4sIIII', data)
+    if (magic != b'\0PSF' or count > 512
+            or not 20 + count * 16 <= keys <= values <= len(data) <= 65536):
+        raise ValueError
+    result = {}
+    for i in range(count):
+        key, fmt, size, capacity, offset = struct.unpack_from('<HHIII', data, 20 + i * 16)
+        start = keys + key
+        name = data[start:data.index(0, start, values)]
+        if name not in (b'TITLE_ID', b'CATEGORY', b'APP_VER'):
+            continue
+        start = values + offset
+        if (fmt != 0x204 or not 1 <= size <= min(capacity, 64) or start + size > len(data)
+                or data[start + size - 1] != 0 or name in result):
+            raise ValueError
+        result[name] = data[start:start + size - 1].decode('ascii')
+    return result[b'TITLE_ID'], result[b'CATEGORY'], result[b'APP_VER']
+
+
+def verify_copy(folder, update=False, allow_merged=False):
+    root = Path(folder)
+    try:
+        meta = local_path(root / 'sce_sys' / 'param.sfo')
+        if not meta.is_file():
+            raise ValueError
+        fields = copy_metadata(meta)
+    except LocationError:
+        raise
+    except (KeyError, OSError, ValueError, struct.error) as exc:
+        raise LocationError(BAD_METADATA) from exc
+    wanted = ('CUSA00552', 'gp', '01.11') if update else ('CUSA00552', 'gd', '01.00')
+    if allow_merged and fields == ('CUSA00552', 'gp', '01.11'):
+        # The single-player launcher also accepts a patch merged over the base.
+        archive = existing(root / 'patch.psarc')
+        if archive and archive.is_file() and archive.stat().st_size:
+            wanted = fields
+    if fields != wanted:
+        raise LocationError(BAD_UPDATE if update else BAD_BASE)
+    for name in ('eboot.bin', 'patch.psarc' if update else 'data.psarc'):
+        item = existing(root / name)
+        if not item or not item.is_file() or not item.stat().st_size:
+            raise LocationError(BAD_FILES)
+
+
 def update_candidates(game):
     title = game.parent if game.name.lower() == 'uroot' else game
     if GUID.fullmatch(str(title).rstrip('\\')):
@@ -229,7 +283,7 @@ def find_folders(game, update='', mode='multiplayer'):
     """Return normalized roots for this launch, allowing base-only single player."""
     base = game_folder(game)
     roots = {'game': folder_text(base)}
-    if mode == 'base' or (mode == 'single' and update == '0'):
+    if mode in ('base', 'pick_game', 'pick_update', 'pick_single') or (mode == 'single' and update == '0'):
         return roots
     if mode == 'multiplayer' and not update:
         raise LocationError('Select the extracted update folder.')
@@ -462,6 +516,13 @@ def inspect(request):
         volumes = {k: volume_name(v) for k, v in roots.items()}
         if any(network_bus(vol) for vol in set(volumes.values())):
             raise LocationError(NETWORK)
+        # Keep the original, more permissive single-player boot path (including
+        # merged installs). Enforce the multiplayer pair at selection and launch.
+        mode = request['mode']
+        if mode in ('multiplayer', 'defaults', 'pick_game', 'pick_update', 'pick_single'):
+            verify_copy(roots['game'], mode == 'pick_update', mode == 'pick_single')
+            if 'update' in roots:
+                verify_copy(roots['update'], True)
         return {'roots': roots, 'volumes': volumes}
     except LocationError as exc:
         return {'state': 'fail', 'detail': str(exc)}
@@ -477,4 +538,4 @@ if __name__ == '__main__':
         print(json.dumps(wine_media(request)))
     else:
         print(json.dumps(inspect(request)))
-# Stragglers Online changes on 2026-11-22, 2026-12-15. See CHANGES.md.
+# Stragglers Online changes on 2026-11-22, 2026-12-15, 2026-12-23. See CHANGES.md.

@@ -112,11 +112,18 @@ Join https://stragglers.online/discord and accept the rules with the same Discor
 account you use for Stragglers. Returning players should keep their original
 account to retain progress. If prompted, return to the browser tab after
 joining and sign in again. If the code expires, start a new launcher sign-in.
-Open Multiplayer, select "Enable multiplayer beta" and enter the
+Open Multiplayer, select "Enable multiplayer" and enter the
 server URL (for this service: https://mp.stragglers.online). Choose Sign in with
 Discord. In the browser, sign in/create your website profile if needed, check
 the displayed code matches your launcher, and approve this device. The launcher
 uses your chosen website player name. No separate game invite key is needed.
+
+Sharing your launcher version is optional and off by default. If enabled,
+signed-in multiplayer activity checks include the launcher release number.
+The server operator can see the latest report for your account for 24 hours.
+This adds no device ID, OS details, overlay usage or single-player reports.
+Uncheck the option to stop sending it. Your last report will expire.
+
 The server assigns a connection slot automatically. The game starts even when
 you are alone. Enter Factions to search; peers can arrive after you launch.
 The transport supports multiple peers and rooms with capacity eight. The normal
@@ -131,6 +138,13 @@ ping-based candidate rejection, but cannot fix missing replies or guarantee a jo
 Use Troubleshooting to open logs, save a local support ZIP, or clear recognized
 shader caches with the game closed. The support ZIP contains selected recent logs,
 not credentials, saves or game content. Review before sharing; nothing is uploaded.
+If you lose your Factions connection, note the time and save a support ZIP from
+Troubleshooting. The existing client.log records brief tunnel errors and session
+closures, including normal exits. Each entry shows the first observed side,
+operation, error code when available and time since the last read from each side.
+The first observed side alone cannot tell you who caused a disconnect. These
+entries contain no packet contents or addresses and stop after eight per service
+per run. They require no manual tracing.
 An optional one-run helper diagnostic trace is available in Troubleshooting.
 It is off by default, uses bounded local storage, and records timing and aggregate
 packet counters rather than packet contents or player identities. Enable it before

@@ -17,7 +17,7 @@ from stragglers_i18n import translator
 from factions_client_settings import ClientSettings, canonical_origin
 from factions_client_log import ClientLog
 from factions_storage import check_storage
-from stragglers_ui import background_check
+from stragglers_ui import background_check, current_version
 
 
 # Independent of the launcher build. Bump only when the agreement changes materially.
@@ -152,7 +152,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     compact = dpi > 110 or height < 780
     root.geometry(f'{width}x{height}')
     root.minsize(min(width, 900), min(height, 780))
-    from stragglers_ui import brand, ReleaseView
+    from stragglers_ui import brand, open_link, ReleaseView
     brand(root)
     releases = getattr(parent, 'stragglers_releases', None) or ReleaseView(root, auto=not smoke)
     releases.header(root)
@@ -166,8 +166,14 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     for key, value in (defaults or {}).items():
         if not saved.get(key): saved[key] = value
     enabled = tk.BooleanVar(value=saved.get('experimental_multiplayer', False))
-    master = ttk.Checkbutton(panel, text=tr('Enable multiplayer beta'), variable=enabled)
-    master.pack(anchor='w', padx=18, pady=2 if compact else (10,6))
+    switches = ttk.Frame(panel)
+    switches.pack(fill='x', padx=18, pady=2 if compact else (10,6))
+    master = ttk.Checkbutton(switches, text=tr('Enable multiplayer'), variable=enabled)
+    master.pack(side='left')
+    share_version = tk.BooleanVar(value=saved.get('share_launcher_version') is True)
+    version_label = tr('Share launcher version with server while signed in (24 h)')
+    ttk.Checkbutton(switches, text=version_label, variable=share_version,
+                    command=lambda: change_reporting()).pack(side='right')
     form = ttk.Frame(panel); form.pack(fill='x', padx=18); form.columnconfigure(1, weight=1)
     values = {key: tk.StringVar(value=str(saved.get(key, default))) for key, default in
               [('server_url', 'https://mp.stragglers.online'), ('invite_key', ''), ('player_name', ''), ('game', ''), ('update', '')]}
@@ -185,6 +191,15 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
                 if selected: values[k].set(selected)
             button = ttk.Button(form, text=tr('Browse'), command=browse)
             button.grid(row=row, column=2, padx=(6,0)); browse_buttons.append(button)
+    from factions_presence_panel import INVITE, PresencePanel
+    membership = ttk.Frame(panel)
+    membership.pack(fill='x', padx=18, pady=(2 if compact else 6, 0))
+    join = ttk.Button(membership, text=tr('Join Discord ↗'), command=lambda: open_link(root, INVITE))
+    join.pack(side='left', padx=(0, 10))
+    notice = ttk.Label(membership, text=tr('Multiplayer requires membership in our Discord server so we can enforce fair play. Single player needs no sign-in.'),
+                       wraplength=max(240, width - join.winfo_reqwidth() - 64))
+    notice.pack(side='left', fill='x', expand=True)
+    notice.bind('<Configure>', lambda event: notice.configure(wraplength=max(1, event.width)))
     account_status = tk.StringVar()
     account_label = ttk.Label(panel, textvariable=account_status, wraplength=790)
     account_label.pack(anchor='w', padx=18, pady=2 if compact else (8,4))
@@ -200,7 +215,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     high_ping = tk.BooleanVar(value=high_ping_enabled(saved))
     high_ping_option = ttk.Checkbutton(options, text=tr('Allow higher-ping matches'), variable=high_ping)
     high_ping_option.grid(row=1, column=0, sticky='w', pady=2)
-    ttk.Label(options, text=tr('Find distant players sooner (up to 400 ms). May add delay.'), wraplength=480).grid(
+    ttk.Label(options, text=tr('Recommended for distant matches (up to 400 ms). May add delay.'), wraplength=480).grid(
         row=1, column=1, sticky='w', padx=(16,0))
     overlay_on = tk.BooleanVar(value=saved.get('in_game_overlay', True) is True)
     overlay_option = ttk.Checkbutton(options, text=tr('In-game overlay'), variable=overlay_on,
@@ -222,7 +237,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         return positions[picker.current()] if picker.current() >= 0 else 'center'
     picker.bind('<<ComboboxSelected>>',
                 lambda _: save_preference('overlay_position', overlay_position(), tr('Overlay position')))
-    ttk.Label(placement, text=tr('Online count, relay ping and estimated loss.'), wraplength=320).pack(
+    ttk.Label(placement, text=tr('Online count, relay ping and estimated packet loss.'), wraplength=320).pack(
         side='left', padx=(10,0))
     status = tk.StringVar(value=load_error or tr('Ready'))
     ttk.Label(panel, textvariable=status, wraplength=790).pack(anchor='w', padx=18, pady=2 if compact else (10,6))
@@ -247,6 +262,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         if accept_fair_play:
             data['fair_play_accepted_version'] = FAIR_PLAY_VERSION
         data.update(experimental_multiplayer=enabled.get(), auth_mode='discord', discord_presence=discord_presence.get(),
+                    share_launcher_version=share_version.get(),
                     allow_high_ping=high_ping.get(), search_alerts=community.auto_watch,
                     in_game_overlay=overlay_on.get(), overlay_position=overlay_position())
         data.pop('player_name', None)
@@ -336,7 +352,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         if state['process'] and state['process'].poll() is None: return
         try:
             if (state['busy'] and checked is None) or support.busy: raise ValueError(tr('Finish sign-in or troubleshooting first.'))
-            if not enabled.get(): raise ValueError(tr('Enable the multiplayer beta first.'))
+            if not enabled.get(): raise ValueError(tr('Enable multiplayer first.'))
             credential = settings.credential(values['server_url'].get())
             if not credential or needs_signin(credential): raise ValueError(tr('Sign in with Discord first.'))
             if checked is None:
@@ -401,7 +417,6 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
             status.set(tr(str(exc)))
             messagebox.showerror(tr('Multiplayer'), tr(str(exc)), parent=root)
 
-    from factions_presence_panel import PresencePanel
     def save_preference(key, value, label):
         # Keep in-progress edits to the other form fields out of this write.
         try:
@@ -413,6 +428,12 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
 
     community = PresencePanel(panel, auto_watch=saved.get('search_alerts', True) is True,
                               save_alerts=lambda value: save_preference('search_alerts', value, tr('Search alerts')))
+    def change_reporting():
+        community.monitor.launcher_version = current_version() if share_version.get() else None
+        save_preference('share_launcher_version', share_version.get(), version_label)
+
+    if share_version.get():
+        community.monitor.launcher_version = current_version()
     community.pack(fill='x', padx=18)
     buttons = ttk.Frame(panel); buttons.pack(fill='x', padx=18, pady=4 if compact else 10)
     launch = tk.Button(buttons, text=tr('Connect and launch'), command=start,
@@ -452,7 +473,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
             account_status.set(tr('Your sign-in ended. Select Sign in with Discord to reconnect.'))
         signed = bool(cred) and not needs_signin(cred)
         if not state['process'] and not state['busy'] and not load_error:
-            status.set(tr('Enable the multiplayer beta to get started.') if not active else
+            status.set(tr('Enable multiplayer to get started.') if not active else
                        tr('Join the Stragglers Discord and accept the rules with the account you use to sign in.') if not signed else
                        folder_status[0] if not folders_valid[0] else
                        tr('Ready. Connect and launch, then enter Factions in the game.'))
@@ -463,7 +484,8 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         # Disable all actionable descendants when multiplayer is off; restore individual rules below.
         def descendants(widget):
             for child in widget.winfo_children():
-                if child is support or child is community or child is picker: continue
+                # Players can read the rules and join before enabling multiplayer.
+                if child in (support, community, picker, membership): continue
                 if isinstance(child, (ttk.Button, tk.Button, ttk.Entry, tk.Entry, ttk.Checkbutton)):
                     switch(child, active)
                 descendants(child)
@@ -586,4 +608,4 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
 if __name__ == '__main__':
     from factions_instance import guard_startup
     if '--smoke-test' in sys.argv or guard_startup(): main('--smoke-test' in sys.argv)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.

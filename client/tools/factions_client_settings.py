@@ -159,7 +159,16 @@ class ClientSettings:
         if not isinstance(data, dict): raise ValueError('Invalid launcher settings.')
         return self._managed_paths(data, storing=False)
 
-    def remember_game_folders(self, folders):
+    def new_inputs(self, choices):
+        """Let later manual choices win until the SDK selection changes."""
+        data = self._folder_settings()
+        previous = data.get('managed_inputs')
+        if not isinstance(previous, dict):
+            return choices
+        return {k: v for k, v in choices.items()
+                if not data.get(k) or previous.get(k) != hashlib.sha256(v.encode()).hexdigest()}
+
+    def remember_game_folders(self, folders, *, inputs=None):
         """Merge only explicitly changed paths; preserve sign-in/server settings."""
         data = self._folder_settings()
         for key in ('game', 'update'):
@@ -170,6 +179,13 @@ class ClientSettings:
                 data[key] = str(Path(value).absolute())
             else:
                 data.pop(key, None)
+        if inputs and managed():
+            previous = data.get('managed_inputs')
+            saved = previous.copy() if isinstance(previous, dict) else {}
+            for key in ('game', 'update'):
+                if key in inputs and key in folders:
+                    saved[key] = hashlib.sha256(inputs[key].encode()).hexdigest()
+            data['managed_inputs'] = saved
         atomic_file(self.path, json.dumps(self._managed_paths(data, storing=True), indent=2).encode())
 
     def credential(self, server):
@@ -182,4 +198,4 @@ class ClientSettings:
 
     def forget_credential(self, server):
         self._protected_path('accounts', server).unlink(missing_ok=True)
-# Stragglers Online changes on 2026-11-16, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.

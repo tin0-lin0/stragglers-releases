@@ -1,8 +1,11 @@
-# Stragglers Online · 0.6.6-beta.2 for Windows x64
+# Stragglers Online · 0.6.6-beta.3 for Windows x64
 
-This snapshot contains the Stragglers launcher, native runtime and multiplayer client. The matching library sources, build recipes and notices are in **Stragglers-Client-0.6.6-beta.2-dependency-sources.zip**. See [CHANGES.md](CHANGES.md) for changes to [Raven's port](https://github.com/ravencaio/tlou-remastered-pc/tree/v0.2.4).
+This snapshot contains the Stragglers launcher, native runtime and multiplayer client. The matching library sources, build recipes and notices are in the unchanged dependency archive linked below. See [CHANGES.md](CHANGES.md) for changes to [Raven's port](https://github.com/ravencaio/tlou-remastered-pc/tree/v0.2.4).
 
 Building the client requires no game data or online account. To play, supply your own copy of The Last of Us Remastered for PS4 (CUSA00552) with the 1.11 update. Online play connects to the separately operated Stragglers service. This project is independent of Sony and Naughty Dog.
+
+[Full dependency sources](https://github.com/tin0-lin0/stragglers-releases/releases/download/v0.6.6-beta.2/Stragglers-Client-0.6.6-beta.2-dependency-sources.zip) (unchanged since 0.6.6-beta.2).
+SHA-256 `63fa632e38362e23716a66e5b17b9af94c5674af6b465ee99cfabd58f2b098d3`
 
 ## Rebuild the Windows client
 
@@ -14,10 +17,10 @@ Use a short writable path, Windows x64, Python 3.11 or newer and MSYS2 CLANG64. 
 
 ```powershell
 .\build-native.ps1 -MsysRoot C:\msys64 -BuildDir ..\native-build -Jobs 4
-python -B tools\build_client_066.py --native ..\native-build\gow3-probe.exe --release ..\Stragglers-Client-0.6.6-beta.2-windows-x64.zip --output ..\client-build
+python -B tools\build_client_066.py --native ..\native-build\gow3-probe.exe --release ..\Stragglers-Client-0.6.6-beta.3-windows-x64.zip --output ..\client-build
 ```
 
-The original Windows ZIP has SHA-256 `098b7fa0dcf470ea728fd018218a9d86b3ba055d1fc9cab70036119e180a88e8`. The source build includes dated modification notices, a corrected DLL inventory and the GPLv3 text. Compiler and linker versions, timestamps, file order and build IDs can also affect the result. Rebuilt ZIPs have their own digests.
+The original Windows ZIP has SHA-256 `13fd47b04a0ca43c626624a2a5e85b3aea1db553c93c902f5661007a103e36ed`. The source build includes dated modification notices, a corrected DLL inventory and the GPLv3 text. Compiler and linker versions, timestamps, file order and build IDs can also affect the result. Rebuilt ZIPs have their own digests.
 
 ## Supply or modify the third-party components
 

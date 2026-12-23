@@ -1,4 +1,24 @@
 {
+  "Share launcher version with server while signed in (24 h)": [
+    "Compartilhar versão do inicializador com o servidor após login (24 h)",
+    "Compartir versión del lanzador con el servidor al iniciar sesión (24 h)",
+    "Partager la version du lanceur avec le serveur une fois connecté (24 h)",
+    "Angemeldet die Launcher-Version mit dem Server teilen (24 Std.)",
+    "Condividi la versione del launcher col server dopo l’accesso (24 h)",
+    "Po zalogowaniu udostępnij serwerowi wersję launchera (24 godz.)",
+    "После входа сообщать серверу версию лаунчера (24 ч)",
+    "ログイン中にランチャーのバージョンをサーバーと共有（24時間）"
+  ],
+  "Multiplayer requires membership in our Discord server so we can enforce fair play. Single player needs no sign-in.": [
+    "Para jogar online, entre no nosso servidor do Discord. Assim podemos garantir o jogo limpo. A campanha dispensa login.",
+    "Para jugar en línea, únete a nuestro servidor de Discord. Así podemos hacer cumplir las reglas de juego limpio. La campaña no requiere iniciar sesión.",
+    "Pour jouer en ligne, rejoins notre serveur Discord. Cela nous permet de faire respecter les règles du jeu. Aucun compte requis pour la campagne.",
+    "Für den Mehrspielermodus musst du unserem Discord-Server beitreten. So können wir die Fairplay-Regeln durchsetzen. Für die Kampagne brauchst du keine Anmeldung.",
+    "Per giocare online devi unirti al nostro server Discord. Così possiamo far rispettare le regole del gioco leale. La campagna non richiede l’accesso.",
+    "Gra wieloosobowa wymaga dołączenia do naszego serwera Discord. Dzięki temu możemy egzekwować zasady fair play. Kampania nie wymaga logowania.",
+    "Для сетевой игры нужно вступить на наш сервер Discord. Так мы следим за соблюдением правил честной игры. Для кампании вход не нужен.",
+    "マルチプレイには、フェアプレイのルールを守っていただくため、当サーバーへの Discord での参加が必要です。シングルプレイはログイン不要です。"
+  ],
   "Your sign-in ended. Select Sign in with Discord to reconnect.": [
     "Sua sessão terminou. Selecione Entrar com o Discord para se reconectar.",
     "Tu sesión ha terminado. Vuelve a iniciar sesión con Discord.",

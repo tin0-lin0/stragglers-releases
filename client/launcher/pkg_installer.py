@@ -123,14 +123,25 @@ class Installer(tk.Toplevel):
         path=filedialog.askopenfilename(parent=self,title="Choose a PS4 package",filetypes=[("PS4 package","*.pkg"),("All files","*")])
         if path: self.inspect_path(path)
 
-    def inspect_path(self,path):
+    def inspect_choice(self, key, path):
+        self.inspect_path(path, expected_kind='base' if key == 'game' else 'update')
+
+    def inspect_path(self,path,expected_kind=None):
         if self.package.get() and path != self.package.get():
             self.expected.set("")
         self.destination_ready=False
         self.package.set(path);self.plan=None;self.details.set("Inspecting package…")
         def operation():
             self.runner=Orbis(log=self.log)
-            return inspect(path,self.runner,self.cancel,self.progress)
+            if expected_kind:
+                from factions_storage import local_path
+                if not local_path(path).is_file():
+                    raise InstallError(self.tr('Incomplete game files. Check the extraction and try again.'))
+            plan = inspect(path,self.runner,self.cancel,self.progress)
+            if expected_kind and plan.kind != expected_kind:
+                from factions_storage import BAD_BASE, BAD_UPDATE
+                raise InstallError(self.tr(BAD_BASE if expected_kind == 'base' else BAD_UPDATE))
+            return plan
         self.work("inspected",operation)
 
     def pick_folder(self):
@@ -199,4 +210,4 @@ class Installer(tk.Toplevel):
                     if self.plan is None: self.details.set("This package could not be prepared for installation.")
         except queue.Empty: pass
         self.after(100,self.poll)
-# Stragglers Online changes on 2026-11-16, 2026-12-20, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.

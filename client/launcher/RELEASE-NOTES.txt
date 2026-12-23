@@ -1,5 +1,16 @@
 STRAGGLERS CLIENT — VERSION HISTORY
 
+0.6.6-beta.3 — Game folder checks and guided setup
+
+DEVELOPER'S NOTE
+For multiplayer, use the US base game (CUSA00552) and update 1.11. If you already extracted them, choose the folder containing eboot.bin for each. Single player needs no sign-in.
+
+WHAT'S NEW
+• Multiplayer checks the game and update folders before connecting. It flags the wrong edition, a mismatched update or missing files.
+• Choose your game and optional update in RecompLauncher. Extracted folders work in place. For PKGs, review the package and confirm installation in Stragglers.
+• Watch the setup video from the main launcher and see clearer multiplayer options in every supported language.
+• You can opt in to sharing the launcher version when connected. This is off by default.
+
 0.6.6-beta.2 — Getting Started guide and Discord link
 
 DEVELOPER'S NOTE

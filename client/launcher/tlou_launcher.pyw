@@ -1677,6 +1677,34 @@ def read_folders(path=None):
     return folders
 
 
+def managed_choices():
+    """Read SDK inputs only for a managed start. The player's files stay in place."""
+    if not (COMMUNITY_BUILD and managed()):
+        return {}
+    return {key: value for key in ('game', 'update')
+            if (value := os.environ.get('STRAGGLERS_' + key.upper()))}
+
+
+def check_choices(choices, folders):
+    """Worker thread. Return verified folders and any PKGs awaiting explicit installation."""
+    from factions_client_settings import ClientSettings
+    selected, packages, errors = {}, [], []
+    for key, value in ClientSettings().new_inputs(choices).items():
+        if not Path(value).is_absolute():
+            errors.append('Select an extracted game folder.')
+            continue
+        package = value.lower().endswith('.pkg')
+        target = folders.get(key) or str(GAME if key == 'game' else GAME.parent / 'CUSA00552-patch')
+        check = check_storage(target if package else value, mode='pick_' + key, media=False)
+        if 'roots' in check:
+            selected[key] = check['roots']['game']
+        elif package:
+            packages.append((key, value))
+        else:
+            errors.append(check['detail'])
+    return selected, packages, errors
+
+
 def game_folder(folders):
     return Path(folders.get("game") or GAME)
 
@@ -2153,7 +2181,13 @@ class Launcher(tk.Tk):
             from stragglers_ui import ReleaseView
             self.stragglers_releases = ReleaseView(self)
         self.build()
-        self.refresh_folders()
+        self.pending_packages = []
+        self.copy_choices = managed_choices()
+        self.mp_ready = False
+        if self.copy_choices:
+            self.check_choices()
+        else:
+            self.refresh_folders()
         self.refresh()
         if not self.community_build:
             self.after(3000, lambda: threading.Thread(target=updater.cleanup, args=(ROOT,), daemon=True).start())
@@ -2381,18 +2415,50 @@ class Launcher(tk.Tk):
                 window.destroy()
         self.build()
 
+    def translated(self, text):
+        from stragglers_i18n import translator
+        return translator(self)(text)
+
+    def check_choices(self):
+        self.folder_generation += 1
+        generation = self.folder_generation
+        self.checking_inputs = True
+        choices, folders = dict(self.copy_choices), dict(self.folders)
+        def checked(result):
+            if generation != self.folder_generation:
+                return
+            self.checking_inputs = False
+            if isinstance(result, dict):
+                result = ({}, [], [result['detail']])
+            selected, self.pending_packages, errors = result
+            if selected:
+                from factions_client_settings import ClientSettings
+                try:
+                    ClientSettings().remember_game_folders(selected, inputs=choices)
+                    self.folders.update(selected)
+                except (OSError, ValueError) as exc:
+                    errors.append(str(exc))
+            self.refresh_folders()
+            if errors:
+                messagebox.showerror(self.title(), '\n'.join(self.translated(e) for e in errors), parent=self)
+            if self.pending_packages:
+                self.open_installer()
+        background_check(self, lambda: check_choices(choices, folders), checked)
+
     def storage_selection(self):
         return (str(game_folder(self.folders)), self.folders.get('update') or
                 self.overrides.get('TLOU_UPDATE', os.environ.get('TLOU_UPDATE', '')))
 
     def refresh_folders(self):
         """Refresh readiness only when paths change. The Play action checks again."""
+        self.checking_inputs = False
         self.folder_generation += 1
         generation = self.folder_generation
         game, update = self.storage_selection()
         mp_update = self.folders.get('update')
         self.mp_defaults = {'game': game, 'update': mp_update or ''}
         self.mp_ready = False
+        self.mp_error = ''
         self.ready_message = 'Checking game folders…'
         self.art = None
         self.canvas.delete('game_art')
@@ -2424,6 +2490,7 @@ class Launcher(tk.Tk):
                 roots = report.get('roots', {})
                 self.mp_defaults.update(roots)
                 self.mp_ready = bool(roots.get('update') and not self.ready_message)
+                self.mp_error = self.translated(report.get('detail', ''))
                 # Migrate discovered defaults after validation, without touching a missing drive at startup.
                 if self.community_build:
                     defaults = {k: v for k, v in roots.items() if k not in self.folders}
@@ -2476,7 +2543,7 @@ class Launcher(tk.Tk):
                 fg=BG if ready and not running else TEXT)
             self.multiplayer_hint.configure(text='Game running. Open multiplayer setup for status.' if running else
                 'Online play · Sign in with Discord in multiplayer setup.' if ready else
-                'Choose your base game and 1.11 update folders in multiplayer setup.')
+                getattr(self, 'mp_error', '') or 'Choose your base game and 1.11 update folders in multiplayer setup.')
         # probe_tlou.py deleted the file at the start: the menu's choices go back once it runs.
         if running and not self.was_running and self.disabled:
             self.after(3000, lambda: write_toggles(toggle_mask(self.disabled)))
@@ -2504,7 +2571,7 @@ class Launcher(tk.Tk):
             self.play_button.config(state="normal", text="Play Single Player" if self.community_build else self.t("play"), bg=ACCENT)
 
     def play(self):
-        if self.play_checking:
+        if getattr(self, 'checking_inputs', False) or self.play_checking:
             return
         paths = self.storage_selection()
         self.play_checking = True
@@ -3173,7 +3240,8 @@ class Launcher(tk.Tk):
             shown.set(value or str(default))
             if self.community_build and key in ('game', 'update'):
                 from factions_client_settings import ClientSettings
-                ClientSettings().remember_game_folders({key: value})
+                ClientSettings().remember_game_folders({key: value}, inputs=self.copy_choices)
+                self.pending_packages = [(k, v) for k, v in self.pending_packages if k != key]
             self.save()
             if key in ('game', 'update'):
                 self.refresh_folders()
@@ -3189,8 +3257,9 @@ class Launcher(tk.Tk):
             def checked(result):
                 if generation[0] != current: return
                 if 'roots' in result: apply(result['roots']['game'])
-                else: error.config(text=result['detail'], fg=ERROR)
-            background_check(window, lambda: check_storage(value, mode='base', media=False), checked)
+                else: error.config(text=self.translated(result['detail']), fg=ERROR)
+            mode = ('pick_single' if key == 'game' else 'pick_update') if self.community_build else 'base'
+            background_check(window, lambda: check_storage(value, mode=mode, media=False), checked)
 
         def browse():
             chosen = filedialog.askdirectory(parent=window, initialdir=str(ROOT) if key in ('game','update') else shown.get())
@@ -3232,24 +3301,35 @@ class Launcher(tk.Tk):
             key = "game" if kind=="base" else "update"
             self.folders[key]=str(path)
             from factions_client_settings import ClientSettings
-            ClientSettings().remember_game_folders({key: str(path)})
+            ClientSettings().remember_game_folders({key: str(path)}, inputs=self.copy_choices)
             self.save()
             self.refresh_folders()
+            self.pending_packages = [(k, v) for k, v in self.pending_packages if k != key]
+            if self.pending_packages:
+                self.installer_window.inspect_choice(*self.pending_packages[0])
         self.installer_window=Installer(self,installed,initial)
+        if self.pending_packages:
+            self.installer_window.inspect_choice(*self.pending_packages[0])
 
     def open_multiplayer(self):
+        if getattr(self, 'checking_inputs', False):
+            return
         if self.multiplayer_window is not None and self.multiplayer_window.winfo_exists():
             self.multiplayer_window.lift();return
         import factions_launcher
         defaults=dict(self.mp_defaults)
         def folders_changed(chosen):
-            changed = False
+            changed = {}
             for key in ('game', 'update'):
                 value = chosen.get(key, '')
                 if value and self.folders.get(key) != value:
+                    self.pending_packages = [(k, v) for k, v in self.pending_packages if k != key]
                     self.folders[key] = value
-                    changed = True
+                    changed[key] = value
             if changed:
+                if self.copy_choices:
+                    from factions_client_settings import ClientSettings
+                    ClientSettings().remember_game_folders(changed, inputs=self.copy_choices)
                 self.refresh_folders()
         self.multiplayer_window=factions_launcher.main(parent=self,defaults=defaults,on_folders_changed=folders_changed,
                                                        before_launch=self.save)
@@ -3282,4 +3362,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.

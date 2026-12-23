@@ -139,15 +139,15 @@
     "Настройки сетевой игры",
     "マルチプレイ設定"
   ],
-  "Enable multiplayer beta": [
-    "Ativar multijogador (beta)",
-    "Activar multijugador (beta)",
-    "Activer le multijoueur (bêta)",
-    "Mehrspieler-Beta aktivieren",
-    "Attiva multigiocatore (beta)",
-    "Włącz tryb wieloosobowy (beta)",
-    "Включить сетевой режим (бета)",
-    "マルチプレイ（ベータ版）を有効にする"
+  "Enable multiplayer": [
+    "Ativar multijogador",
+    "Activar multijugador",
+    "Activer le multijoueur",
+    "Mehrspieler aktivieren",
+    "Attiva multigiocatore",
+    "Włącz tryb wieloosobowy",
+    "Включить сетевой режим",
+    "マルチプレイを有効にする"
   ],
   "Multiplayer server": [
     "Servidor multijogador",
@@ -229,15 +229,15 @@
     "Разрешить матчи с высоким пингом",
     "高い Ping のマッチを許可する"
   ],
-  "Find distant players sooner (up to 400 ms). May add delay.": [
-    "Encontre jogadores distantes mais rápido (até 400 ms). Pode haver atraso.",
-    "Encuentra antes a jugadores lejanos (hasta 400 ms). Puede aumentar el retardo.",
-    "Trouvez plus vite des joueurs éloignés (jusqu’à 400 ms). Latence accrue possible.",
-    "Finde weiter entfernte Spieler schneller (bis 400 ms). Kann die Verzögerung erhöhen.",
-    "Trova prima giocatori lontani (fino a 400 ms). Può aumentare la latenza.",
-    "Szybciej znajduj graczy z daleka (do 400 ms). Możliwe większe opóźnienie.",
-    "Быстрее находить игроков издалека (до 400 мс). Возможна задержка.",
-    "遠方のプレイヤーも早く見つかります（最大 400 ms）。遅延が増える場合があります。"
+  "Recommended for distant matches (up to 400 ms). May add delay.": [
+    "Recomendado para jogar com pessoas distantes (até 400 ms). Pode haver atraso.",
+    "Recomendado para jugar con gente lejana (hasta 400 ms). Puede haber retardo.",
+    "Conseillé pour jouer à distance (jusqu’à 400 ms). Latence accrue possible.",
+    "Empfohlen für weit entfernte Gegner (bis 400 ms). Mehr Verzögerung möglich.",
+    "Consigliato per partite con giocatori lontani (fino a 400 ms). Possibili ritardi.",
+    "Zalecane do gry z odległymi graczami (do 400 ms). Możliwe większe opóźnienie.",
+    "Рекомендуется для игры с людьми издалека (до 400 мс). Возможна задержка.",
+    "遠方のプレイヤーとの対戦におすすめ（最大 400 ms）。遅延が増える場合があります。"
   ],
   "In-game overlay": [
     "Sobreposição no jogo",
@@ -299,14 +299,14 @@
     "Положение оверлея",
     "オーバーレイの位置"
   ],
-  "Online count, relay ping and estimated loss.": [
-    "Jogadores online, ping do relay e perda estimada.",
-    "Jugadores en línea, ping al relé y pérdida estimada.",
-    "Joueurs en ligne, ping du relais et pertes estimées.",
+  "Online count, relay ping and estimated packet loss.": [
+    "Jogadores online, ping do relay e perda estimada de pacotes.",
+    "Jugadores en línea, ping al relé y pérdida estimada de paquetes.",
+    "Joueurs en ligne, ping du relais et perte de paquets estimée.",
     "Spieler online, Relay-Ping und geschätzter Paketverlust.",
-    "Giocatori online, ping del relay e perdita stimata.",
+    "Giocatori online, ping del relay e perdita stimata di pacchetti.",
     "Gracze online, ping do przekaźnika i szacowane straty pakietów.",
-    "Игроки в сети, пинг до ретранслятора и оценка потерь.",
+    "Игроки в сети, пинг до ретранслятора и оценка потерь пакетов.",
     "オンライン人数、中継サーバーの Ping、推定パケットロス。"
   ],
   "Ready": [
@@ -469,15 +469,15 @@
     "Сначала заверши вход или диагностику.",
     "先にログインまたはトラブルシューティングを完了してください。"
   ],
-  "Enable the multiplayer beta first.": [
-    "Ative primeiro o modo multijogador (beta).",
-    "Activa primero el modo multijugador (beta).",
-    "Activez d’abord le multijoueur (bêta).",
-    "Aktiviere zuerst die Mehrspieler-Beta.",
-    "Attiva prima la modalità multigiocatore (beta).",
-    "Najpierw włącz tryb wieloosobowy (beta).",
-    "Сначала включи сетевой режим (бета).",
-    "先にマルチプレイ（ベータ版）を有効にしてください。"
+  "Enable multiplayer first.": [
+    "Ative o multijogador primeiro.",
+    "Activa primero el multijugador.",
+    "Activez d’abord le multijoueur.",
+    "Aktiviere zuerst den Mehrspielermodus.",
+    "Attiva prima la modalità multigiocatore.",
+    "Najpierw włącz tryb wieloosobowy.",
+    "Сначала включи сетевой режим.",
+    "先にマルチプレイを有効にしてください。"
   ],
   "Sign in with Discord first.": [
     "Entre com o Discord primeiro.",
@@ -599,15 +599,15 @@
     "Игра использует зашифрованное соединение через ретранслятор. При обновлении на этом ПК настройки и вход сохраняются.",
     "ゲームは暗号化された中継接続を使用します。この PC で更新しても設定とログイン状態は維持されます。"
   ],
-  "Enable the multiplayer beta to get started.": [
-    "Ative o modo multijogador (beta) para começar.",
-    "Activa el modo multijugador (beta) para empezar.",
-    "Activez le multijoueur (bêta) pour commencer.",
-    "Aktiviere die Mehrspieler-Beta, um loszulegen.",
-    "Attiva la modalità multigiocatore (beta) per iniziare.",
-    "Aby rozpocząć, włącz tryb wieloosobowy (beta).",
-    "Для начала включи сетевой режим (бета).",
-    "マルチプレイ（ベータ版）を有効にして始めましょう。"
+  "Enable multiplayer to get started.": [
+    "Ative o multijogador para começar.",
+    "Activa el multijugador para empezar.",
+    "Activez le multijoueur pour commencer.",
+    "Aktiviere den Mehrspielermodus, um loszulegen.",
+    "Attiva la modalità multigiocatore per iniziare.",
+    "Aby rozpocząć, włącz tryb wieloosobowy.",
+    "Для начала включи сетевой режим.",
+    "マルチプレイを有効にして始めましょう。"
   ],
   "Sign in with Discord to continue.": [
     "Entre com o Discord para continuar.",

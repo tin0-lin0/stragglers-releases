@@ -4,6 +4,7 @@ import tkinter as tk
 import webbrowser
 from tkinter import ttk
 from stragglers_i18n import translator
+from stragglers_ui import open_link
 
 from factions_community_presence import DEFAULT, PLAYLISTS, PresenceMonitor, notify
 
@@ -127,7 +128,7 @@ class PresencePanel(tk.Frame):
         links.grid(row=0, column=1, columnspan=2, sticky='e')
         self.discord = ttk.Button(links, text=tr('Find players on Discord ↗'), command=lambda: webbrowser.open(LFG))
         self.discord.grid(row=0, column=0, padx=(0, 6))
-        self.join = ttk.Button(links, text=tr('Join Discord ↗'), command=lambda: webbrowser.open(INVITE))
+        self.join = ttk.Button(links, text=tr('Join Discord ↗'), command=lambda: open_link(self, INVITE))
         self.show_button = ttk.Button(links, text=tr('Community'), command=self.show_details)
         self.show_button.grid(row=0, column=1, sticky='e')
         self.watching = tk.BooleanVar(self)
@@ -446,4 +447,4 @@ class PresencePanel(tk.Frame):
             self.body.insert('end', line + '\n', 'title' if heading else ())
         self.body.configure(state='disabled')
         self.body.yview_moveto(start)
-# Stragglers Online changes on 2026-12-15, 2026-12-20, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-12-15, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.

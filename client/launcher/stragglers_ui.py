@@ -19,24 +19,46 @@ ROOT = Path(__file__).resolve().parent.parent
 BRANDING = Path(__file__).resolve().parent / 'branding'
 UPDATE_HOST = 'stragglers.online'
 GUIDE_URL = 'https://stragglers.online/guide/getting-started'
+TUTORIAL_URL = 'https://youtu.be/9L1Rf_5PMK4'
 UPDATE_PATH = '/downloads/client-latest.json'
 STARTER_NAME = 'TLOU Stragglers Online Launcher.exe'
 
 
-def setup_guide_button(parent, background, accent):
+def open_link(parent, url):
+    try:
+        if webbrowser.open(url):
+            return
+    except (OSError, webbrowser.Error):
+        pass
     tr = translator(parent)
-    def open_guide():
-        try:
-            if webbrowser.open(GUIDE_URL):
-                return
-        except (OSError, webbrowser.Error):
-            pass
-        messagebox.showinfo('Stragglers Online', tr('Open this address in your browser') + '\n' + GUIDE_URL,
-                            parent=parent)
-    return tk.Button(parent, text=tr('Getting Started guide ↗ (Discord sign-in)'), command=open_guide,
-                     bg=background, fg=accent, activebackground=background, activeforeground=accent,
-                     relief='flat', bd=0, padx=0, pady=0, cursor='hand2', font=('Segoe UI', 10, 'underline'),
-                     wraplength=434, justify='left', anchor='w')
+    messagebox.showinfo('Stragglers Online', tr('Open this address in your browser') + '\n' + url,
+                        parent=parent)
+
+
+def setup_guide_button(parent, background, accent):
+    """Keep the upstream Get Started hook and fit both links to its available width."""
+    tr = translator(parent)
+    links = tk.Frame(parent, bg=background)
+
+    def link(label, url):
+        return tk.Button(links, text=label, command=lambda: open_link(parent, url),
+                         bg=background, fg=accent, activebackground=background, activeforeground=accent,
+                         relief='flat', bd=0, padx=0, pady=0, cursor='hand2',
+                         font=('Segoe UI', 10, 'underline'), justify='left', anchor='w')
+
+    guide = link(tr('Getting Started guide ↗ (Discord sign-in)'), GUIDE_URL)
+    video = link(tr('Watch setup tutorial ↗'), TUTORIAL_URL)
+    gap = 16
+    # The launcher places its fixed-width panel before creating the children.
+    width = int(parent.place_info().get('width') or 486) - 2 * parent.winfo_pixels(parent.cget('padx'))
+    if guide.winfo_reqwidth() + gap + video.winfo_reqwidth() > width:
+        for button in (guide, video):
+            button.configure(wraplength=max(1, width - 8))
+            button.pack(anchor='w')
+    else:
+        guide.pack(side='left')
+        video.pack(side='left', padx=(gap, 0))
+    return links
 
 
 def background_check(window, work, finished):
@@ -263,4 +285,4 @@ class ReleaseView:
         self.notes=tk.Text(frame,wrap='word',font=('Segoe UI',10),padx=10,pady=10)
         self.notes.pack(fill='both',expand=True)
         self.render_notes(); self.sync()
-# Stragglers Online changes on 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.

@@ -1,8 +1,64 @@
 {
   "format": 1,
   "handles_discord_presence": true,
-  "saves": ["{data}/analysis/tlou-user", "{data}/client/settings.json"],
+  "saves": [
+    "{data}/analysis/tlou-user",
+    "{data}/client/settings.json"
+  ],
   "start": {
-    "program": ["TLOU Stragglers Online Launcher.exe"]
-  }
+    "program": [
+      "TLOU Stragglers Online Launcher.exe"
+    ],
+    "env": {
+      "STRAGGLERS_GAME": "{input:game}",
+      "STRAGGLERS_UPDATE": "{input:update}"
+    }
+  },
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "US base game 1.00 (CUSA00552) — choose the folder containing eboot.bin or your base PKG.",
+      "formats": [
+        {
+          "type": "folder"
+        },
+        {
+          "type": "file",
+          "extensions": [
+            "pkg"
+          ]
+        }
+      ],
+      "check": {
+        "file": "eboot.bin",
+        "ids": [
+          "CUSA00552"
+        ]
+      }
+    },
+    {
+      "id": "update",
+      "role": "update",
+      "label": "US update 1.11 (required for multiplayer) — choose the update folder or PKG.",
+      "optional": true,
+      "formats": [
+        {
+          "type": "folder"
+        },
+        {
+          "type": "file",
+          "extensions": [
+            "pkg"
+          ]
+        }
+      ],
+      "check": {
+        "file": "eboot.bin",
+        "ids": [
+          "CUSA00552"
+        ]
+      }
+    }
+  ]
 }
