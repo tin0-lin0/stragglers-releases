@@ -1,0 +1,397 @@
+STRAGGLERS CLIENT — VERSION HISTORY
+
+0.6.6-beta.2 — Getting Started guide and Discord link
+
+DEVELOPER'S NOTE
+Open the Getting Started guide in the launcher for help with the campaign and Factions. For multiplayer, join https://stragglers.online/discord with your usual Discord account. Single player needs no sign-in.
+
+WHAT'S NEW
+• Open the illustrated setup guide from the main launcher. If you land on the homepage, sign in and choose Getting started.
+• The Discord invitation now goes through a permanent website address.
+• RecompLauncher manages updates when you run the client from its library.
+• When installing a PKG, leave SHA-256 blank to skip the extra scan. Built-in integrity checks still run.
+
+0.6.6-beta.1 — Faster PKG installation and RecompLauncher support
+
+DEVELOPER'S NOTE
+Installing from a PKG? Leave SHA-256 blank unless you have a trusted checksum. For multiplayer, join https://discord.gg/GFB9M58CD4 with your usual Discord account and accept the rules. Single player needs no sign-in.
+
+WHAT'S NEW
+• Blank SHA-256 fields skip an extra read of the entire package. Built-in integrity checks still run.
+• Invalid checksums are flagged before installation starts.
+• When launched from RecompLauncher, new PKG installs use its persistent data folder and RecompLauncher handles updates.
+• The multiplayer menu follows your launcher language. Move the in-game network overlay in multiplayer settings.
+
+INSTALLATION AND COMPATIBILITY
+Keep your own packages outside the installation folder. You can also select previously extracted folders directly.
+Protocol 2 is unchanged.
+
+0.6.6-alpha.4 — Multiplayer beta and Discord sign-in
+
+DEVELOPER'S NOTE
+We’re moving to Discord membership for multiplayer. Join https://discord.gg/GFB9M58CD4 with the Discord account you already use for Stragglers and accept the rules to keep playing. Your progress stays with that account. Single player needs no sign-in.
+
+WHAT'S NEW
+• The multiplayer menu is now labelled Beta. Existing settings carry over.
+• Connection check results follow your launcher language, including DNS and relay checks.
+• If your saved sign-in is rejected, you can sign in again without signing out first.
+• Players with temporary multiplayer access will see a join link and deadline when the service provides one.
+
+INSTALLATION AND COMPATIBILITY
+If you see a membership prompt, join the Discord server, accept the rules and return to the browser to sign in again.
+If the code has expired, start a new sign-in from Multiplayer. On older builds, sign out of the launcher first if the sign-in button is disabled.
+Protocol 2 is unchanged. The single-player campaign works independently of the multiplayer service.
+
+0.6.6-alpha.3 — Multiplayer menu languages
+
+DEVELOPER'S NOTE
+The multiplayer menu now follows the launcher language. Close and reopen the multiplayer menu to apply a language change.
+
+WHAT'S NEW
+• Multiplayer setup, the fair play agreement, sign-in and connection panels follow the launcher language.
+• Choose English, Portuguese, Spanish, French, German, Italian, Polish, Russian or Japanese.
+• Changing the launcher language leaves an open game and multiplayer window alone.
+
+INSTALLATION AND COMPATIBILITY
+Game language is independent. Release notes, logs and some technical details remain in English.
+Standalone and RecompLauncher profiles stay separate. Multiplayer protocol 2 is unchanged.
+
+0.6.6-alpha.2 — RecompLauncher support
+
+DEVELOPER'S NOTE
+When you start Stragglers through RecompLauncher, it handles updates and keeps your settings separate from standalone installs.
+
+WHAT'S NEW
+• RecompLauncher can start the Windows client directly and track the launcher until it closes.
+• Managed installs show release notes without offering a second update.
+• Standalone installs keep their usual settings and update checks.
+
+INSTALLATION AND COMPATIBILITY
+On first launch through RecompLauncher, select your game and update folders and sign in again.
+Use the Windows build. The managed Proton path still needs testing.
+
+0.6.6-alpha.1 — Client package cleanup
+
+DEVELOPER'S NOTE
+This build removes server and development tools from the client download. Your multiplayer settings stay in your Windows profile.
+
+WHAT'S NEW
+• The launcher now uses dedicated client helpers for multiplayer, profiles and connections.
+• The download leaves out the gateway, server account store, test backend and developer utilities.
+• Detailed network tracing now requires an explicit opt-in for diagnostics.
+
+INSTALLATION AND COMPATIBILITY
+Extract into a fresh folder so old files stay out of the new installation.
+Multiplayer protocol 2 is unchanged. Gameplay and Proton checks are pending.
+
+0.6.5-alpha.3 — Compact overlay and fair play
+
+DEVELOPER'S NOTE
+The overlay is smaller and can sit in either top corner or the center. Before connecting, you’ll see a one-time fair play prompt.
+
+WHAT'S NEW
+• A smaller in-game overlay with a subtle border and tighter spacing. Top center stays the default. Choose Top left or Top right in Multiplayer setup, even during play.
+• Compared with the first preview, Relay uses a higher-resolution timer. Estimated Loss turns yellow above zero and red at 1% in each direction.
+• Before your first multiplayer connection, read the fair play notice, tick the box and choose I agree. Back cancels without connecting. Read the full rules opens the pinned Discord post.
+• Your choice is saved locally across updates. A fresh Windows profile or Proton prefix asks again.
+
+INSTALLATION AND COMPATIBILITY
+Close the game and launcher, extract into a fresh folder and run TLOU Stragglers Online Launcher.exe.
+Multiplayer protocol 2 is unchanged. In-game and Proton checks for this preview are pending.
+
+0.6.5-alpha.2 — Overlay position and network readings
+
+DEVELOPER'S NOTE
+Choose the overlay position in Multiplayer setup. Relay ping now uses a higher-resolution timer, and loss estimates are color-coded.
+
+WHAT'S NEW
+• Move the overlay to the top left, center or right, even during play. The default stays centered to leave both corners free.
+• Relay shows short round trips more precisely. Online still includes you when connected.
+• Gaps is now called Loss. The estimate since connecting is unchanged. Each direction (↓ download, ↑ upload) turns yellow above zero and red at 1% or more.
+
+INSTALLATION AND COMPATIBILITY
+Close the game and launcher, extract into a fresh folder and run TLOU Stragglers Online Launcher.exe.
+Multiplayer protocol 2 is unchanged. In-game and Proton checks for this preview are pending.
+
+0.6.5-alpha.1 — In-game overlay preview
+
+DEVELOPER'S NOTE
+See how many players are online, your relay ping and estimated packet gaps while you play. Toggle In-game overlay in Multiplayer setup.
+
+WHAT'S NEW
+• A small strip at the top center is on by default. You can switch it off during play. The launcher remembers your choice.
+• Online includes you once the game service sees your connection. Allow about 30 seconds for the count to refresh.
+• Relay shows round-trip time in milliseconds. Gaps estimates missing packets since connecting (↓ download, ↑ upload). Late packets can lower the estimate. A dash means no current reading.
+
+INSTALLATION AND COMPATIBILITY
+Close the old game and launcher, extract into a fresh folder and run TLOU Stragglers Online Launcher.exe.
+The Windows runtime has been rebuilt. Multiplayer protocol 2 is unchanged. No account migration is needed.
+Please test HUD placement, readability and performance. In-game and Proton checks are pending.
+
+0.6.4-alpha.7 — Factions menu translations
+
+DEVELOPER'S NOTE
+Factions now uses multiplayer translations from your installed game update. Choose your text language in the game.
+
+WHAT'S NEW
+• Fixed missing multiplayer labels that appeared as UNKNOWN STRING!!! in languages including German and Russian.
+• The launcher prepares the available translations locally. Voice and subtitle settings are unchanged.
+
+BREAKING / BEHAVIOR CHANGES
+• The first multiplayer launch may take a few extra seconds while the launcher caches the translations.
+
+NETWORK COMPATIBILITY
+No changes to gameplay, the relay or matchmaking. Players can keep using 0.6.3.
+
+0.6.4-alpha.6 — Linux folder checks and Proton startup
+
+DEVELOPER'S NOTE
+On Linux, try selecting your game folders directly under Z:\home. The optional Proton helper checks your setup and starts the Windows launcher.
+
+WHAT'S NEW
+• Fixed a folder check that rejected local game files on a separate Linux home partition under Proton.
+• The launcher can now identify some Linux SSDs and hard drives. Unknown media still allows play on verified local folders.
+• See LINUX.txt for instructions on using Stragglers-Proton.sh.
+
+BREAKING / BEHAVIOR CHANGES
+• The helper uses a separate Proton profile. You may need to sign in and select your folders again.
+
+NETWORK COMPATIBILITY
+No changes to gameplay, the relay or matchmaking. Players can keep using 0.6.3.
+
+0.6.4-alpha.5 — Know who gets an alert
+
+DEVELOPER'S NOTE
+Hover over Ready or Search alerts to see who gets notified. You can also click the info icon without changing either setting.
+
+WHAT'S NEW
+• Look for ⓘ in Multiplayer setup and Community. You can also tab to a marked option and press F1 for help.
+• Ready shares a count without names. Two ready players can both receive a quiet desktop alert. Search alerts are local to your PC. Neither option posts to Discord.
+
+BREAKING / BEHAVIOR CHANGES
+• None. Your saved preferences and alert timing are unchanged.
+
+NETWORK COMPATIBILITY
+No changes to gameplay, the relay or matchmaking. Players can keep using 0.6.3.
+
+0.6.4-alpha.4 — See who’s online
+
+DEVELOPER'S NOTE
+You can now see your own connection, who else is online and which public rooms were active recently, all in one place.
+
+WHAT'S NEW
+• Community shows the same four statistics as the website. Online now includes you when your game connects. Look for (you) next to your name under Connected now.
+• Other launchers appear as a separate count. Recent searches and public rooms show what’s happening in Factions.
+• Public rooms and recent room history each have their own section. You can still see past rooms while the live list refreshes.
+
+BREAKING / BEHAVIOR CHANGES
+• No breaking changes. Opening the launcher alone doesn’t put your name on the online list.
+
+NETWORK COMPATIBILITY
+The game runtime, relay and multiplayer protocol are unchanged from 0.6.3.
+
+0.6.4-alpha.3 — Find your community
+
+DEVELOPER'S NOTE
+You can now see who has been playing recently and find a partner without leaving the launcher open on your screen. Keep Multiplayer setup running in the background for alerts.
+
+WHAT'S NEW
+• Open Community for live searches, public rooms and player activity over the past day.
+• See the last three shared public rooms from the past week, including names and local times. Room activity alone cannot confirm a match was played.
+• Check how many other signed-in launchers were recently open. Only players who select Ready are counted as ready for Supply Raid · No Parties.
+
+BREAKING / BEHAVIOR CHANGES
+• Silent search alerts are on for one hour when you open Multiplayer setup. Uncheck Search alerts to turn them off. Your choice is saved on this PC. Alerts pause when you appear connected to the game service.
+• Ready is still optional, lasts 15 minutes and includes its own alerts. Opening the launcher never starts a search or sends a Discord message.
+• Community counts and history need the updated website. Only signed-in players can see public room history. Launcher-only activity is counted without showing names.
+
+NETWORK COMPATIBILITY
+No change to the game runtime, relay or multiplayer protocol. Players can continue using 0.6.3.
+
+0.6.4-alpha.2 — Ready to play
+
+DEVELOPER'S NOTE
+Want to play but waiting for someone else to go first? Mark yourself ready for 15 minutes. Keep Multiplayer setup open and we'll alert you when someone else is ready.
+
+WHAT'S NEW
+• Share a Ready count without your name for Supply Raid · No Parties. When you get a desktop alert, launch the game and search that playlist in Factions.
+• See when the last public search happened in the past hour. It may have been yours, and it may have ended.
+• Open #looking-for-players in Discord from the quiet screen. You choose whether to send a message.
+
+BREAKING / BEHAVIOR CHANGES
+• Ready is optional. It appears on supported servers before you connect to the game. It never starts the game, searches for you or posts to Discord.
+• Changes use the normal refresh cycle, so allow about 30 seconds per launcher. Closing the window stops renewals. A signal can remain on the server for up to 65 seconds after its last renewal.
+• Search alerts for all playlists are still a separate private option. You can launch even when community activity is unavailable.
+
+NETWORK COMPATIBILITY
+The game runtime, relay and multiplayer protocol are unchanged from 0.6.3. No mandatory update.
+
+0.6.4-alpha.1 — Find each other
+
+DEVELOPER'S NOTE
+Finding a match is easier when you know where to look. Check who's online before you launch, or let the launcher alert you when someone starts searching.
+
+WHAT'S NEW
+• See connected players, recent searches and public rooms in Multiplayer setup.
+• Get a playlist suggestion, including the party setting, so you can choose the same queue as other players.
+• Turn on desktop alerts for up to an hour and leave Multiplayer setup open while you wait. Watching for searches doesn't put you online or reserve a spot.
+
+BREAKING / BEHAVIOR CHANGES
+• The activity panel uses your existing Discord sign-in and needs the updated Stragglers website. You can still launch if activity updates are unavailable.
+• Recent searches may have already ended. A public room may be in a match or closed to new players.
+• No account migration or launcher rename is required.
+
+NETWORK COMPATIBILITY
+The game runtime, relay and multiplayer protocol are unchanged from 0.6.3. Players on previous compatible versions can still join the same rooms.
+
+0.6.3-alpha.1 — More ways to build your loadout
+
+DEVELOPER'S NOTE
+More ways to build your loadout: enable the additional multiplayer weapons, survival skills and cosmetics supplied with the supported game update.
+
+WHAT'S NEW
+• Configure 133 individual multiplayer DLC catalogue entries: 87 headgear items, 13 weapons including the originally free Full-Auto Rifle, 13 survival skills, 11 gestures and 9 executions.
+• Use the existing local add-on interface. No game assets are downloaded or included; the supported game/update files must already be present.
+• Retain weapon stats, loadout costs, skill rules, earned progression and the original numeric item IDs.
+• Include the storage checks, helper improvements and optional diagnostics introduced in 0.6.2.
+
+BREAKING / BEHAVIOR CHANGES
+• Additional loadout and customization choices are enabled on recognized stock update data. Unrecognized data keeps its original DLC configuration and is identified in the local diagnostic log.
+• Troubleshooting: start the launcher with environment variable STRAGGLERS_BUNDLED_DLC=0 to disable the additional DLC configuration for that launch.
+• Selecting an item in this version does not make it selectable in an older client. After downgrading, review your loadouts; older clients may reject or substitute DLC choices.
+• Beach and Financial Plaza are not supplied or enabled by this change. Keep avoiding these maps when their separate files are missing.
+• No server update, account migration or change to the launcher filename is required.
+
+NETWORK COMPATIBILITY
+The native runtime, gameplay definitions and network protocol are unchanged from 0.6.2. Existing item IDs are retained. This does not guarantee that every item, installation or mixed-version loadout behaves correctly; compatibility testing remains distinct from the list of configured items.
+
+0.6.2-alpha.1 — Check your setup, help us track the hitches
+
+DEVELOPER’S NOTE
+Catch slow-storage setups, improve helper reliability, and make stutters easier to investigate with diagnostics you choose to record.
+
+WHAT'S NEW
+• Check the extracted base-game and update folders before launch. Internal and external SSDs pass; HDDs or unknown media show a warning. The original PKG archives are only installation inputs.
+• Run storage checks in the background so a slow or missing drive does not freeze the launcher.
+• Keep complete relay messages flowing when the partial-message assembly table is full. Preserve packet validation, replay checks and memory limits.
+• Reuse verified TLS setup for helper requests while retaining separate connections and certificate checks.
+• Optionally record a bounded local helper diagnostic trace for one run, then include it in a manually created support ZIP. It is off by default and is never uploaded automatically.
+
+BREAKING / BEHAVIOR CHANGES
+• Detected network game folders are blocked. Move the extracted base game and update to local storage. An HDD warning does not block play; unverifiable locations require retrying or selecting a local folder.
+• Storage classification is not a speed test. Some USB bridges, virtual disks and storage providers cannot identify their underlying media reliably and may show a warning.
+• No account migration, new launcher filename or server update is required. Existing settings and sign-in remain available.
+
+NETWORK COMPATIBILITY
+The native game runtime and dependencies are unchanged from 0.6.1. Relay packet format, encryption and matchmaking settings are unchanged. Mixed-version play is expected to remain protocol-compatible; no FPS gain or elimination of stutter is promised.
+
+0.6.1-alpha.1 — Get back into the game
+
+DEVELOPER’S NOTE
+Fix the startup problem in 0.6.0 and make early launch errors easier to diagnose. Higher-ping matchmaking and the troubleshooting tools are included.
+
+FIXES
+• Fix the exit-code-1 startup failure caused by the game preparation helper rejecting the launcher's already-created log folder.
+• Preserve the current launcher's log while refusing to overwrite an earlier run's diagnostics.
+• Capture early preparation errors and the helper exit code in client.log so they can be included in a support package.
+• Timestamp client.log output in UTC with milliseconds, including helper errors and process exit, to compare client reports with server events. Timestamps mark output receipt; they do not change native boot.log or earlier logs.
+• Recognize renderer-created compute/graphics pipeline keys, shader variants and warm-up ordering files when preparing shader-cache cleanup. Unexpected files still block cleanup; no files are cleared without confirmation.
+• Explain that a failed early launch may not have created a cache, and caches in other client folders are not searched automatically.
+
+BREAKING / BEHAVIOR CHANGES
+• No new migration or network compatibility change from 0.6.0. The higher-ping default and troubleshooting behavior described below still apply when upgrading from 0.5.1.
+• Standalone helper callers must use a fresh capture directory; only an explicit launcher-owned hand-off may contain an existing client.log.
+• Discord activity remains game name/logo only. Detailed activity states are under investigation and are not included in this fix.
+
+0.6.0-alpha.1 — Find each other, get help
+
+DEVELOPER’S NOTE
+Find distant players sooner, and get help more easily when something goes wrong. Higher-ping matchmaking is on by default; you can turn it off. New troubleshooting tools collect recent logs and help reset a damaged shader cache.
+
+BREAKING / BEHAVIOR CHANGES
+• Allow higher-ping matches defaults ON, including when upgrading. Disable it in Multiplayer setup to retain the original search policy on your next game launch.
+• Wider search can produce more noticeable delay. It does not reduce real latency or fix signaling failures, host refusals or crashes.
+• New helper logs are retained with each run under %LOCALAPPDATA%\Stragglers\client\runs. Use Open log or Troubleshooting > Open logs folder.
+• No account, game-file, shortcut or server migration is required. Existing sign-in and settings remain available.
+
+WHAT'S NEW
+• Validated generated network configuration widens the 21 existing search stages: 100 ms for stages 1–2, 200 ms for 3–6, 300 ms for 7–12 and 400 ms for 13–21. Limits are exclusive and measure peer round trips through the relay, not just relay ping. Stage timing and all other fields stay unchanged.
+• Troubleshooting is available even when signed out or multiplayer is disabled.
+• Create support package saves selected logs from up to three recent runs. Large files retain their beginning and end. Common sensitive fields are redacted; credentials, saves, game files and captures are excluded. Review before sharing; no automatic upload.
+• Clear shader cache moves recognized cache entries to the Recycle Bin after confirmation, with the game closed. The next launch recompiles shaders and may take longer or stutter. Unexpected files or linked cache entries are refused; saves and settings are kept.
+
+NETWORK COMPATIBILITY
+Native game executable, DLLs, relay code and protocol are unchanged from 0.5.1. Only the generated search configuration changes. Mixed old/new clients are expected to remain protocol-compatible; older clients still enforce their own limits. Actual mixed-policy joining and full-match acceptance still require a playtest. No server update is needed.
+
+0.5.1-alpha.1 — Find your fellow Stragglers
+
+DEVELOPER’S NOTE
+Let your friends see that you are playing Stragglers Online. Just the name and logo, with Discord completely optional—even if you open it after starting the game.
+
+BREAKING / MIGRATION CHANGES
+None from 0.5.0. Keep using TLOU Stragglers Online Launcher.exe. Existing settings and Discord sign-in are preserved.
+
+WHAT'S NEW
+Optional Discord activity showing Stragglers Online and its logo while your multiplayer game is running. Quietly connects if Discord starts later, reconnects after a restart, and clears when the game closes. No timers, match details, player lists or extra login. Turn off Show my game in Discord before launch to disable it. Discord's own activity-sharing settings still apply. Passive detection of a different game may require disabling that incorrect Registered Games entry in Discord.
+
+NETWORK COMPATIBILITY
+Native game runtime, relay and multiplayer protocol unchanged from 0.5.0. Compatible 0.4.x/0.5.0 clients can still play together. No game-server update required.
+
+0.5.0-alpha.1 — Your way into Stragglers
+
+DEVELOPER’S NOTE
+Make it easier to choose Single Player or Multiplayer, give Stragglers its own launcher name, and help spot VPN connections that might affect your game without collecting or uploading VPN information.
+
+BREAKING / MIGRATION CHANGES
+• Start TLOU Stragglers Online Launcher.exe instead of TLOU Launcher.exe.
+• Extract into a fresh folder. Recreate shortcuts/taskbar pins and update launch scripts that point to the old EXE.
+• Extracting over an older copy can leave its old EXE behind; we do not delete your files automatically.
+• Discord sign-in and remembered game folders remain in your Windows profile. Game files do not need reinstalling.
+
+WHAT CHANGED
+• The main launcher has a clearly labeled Multiplayer entry, orange when base game and 1.11 update files are ready.
+• Connect and launch now looks like a button at rest: raised border, hand cursor, pressed/hover states and keyboard focus. Enter or Space activates it when focused and enabled.
+• Optional local VPN advisory alongside UPnP. It checks active network interfaces and, when available, the route to the relay. No installed-software scan or VPN information upload.
+• VPN results are best-effort, not proof of the traffic path. A VPN may affect latency or stability, especially for a host; the advisory never blocks play or changes network settings.
+• Existing and renamed launchers are both recognized by duplicate-launcher detection.
+• A Stragglers Online shortcut is created beside the launcher when the folder is writable.
+
+NETWORK COMPATIBILITY
+• Native game runtime and multiplayer protocol unchanged from 0.4.4.
+• Compatible 0.4.x clients can play with 0.5.0; no coordinated client/server upgrade required.
+
+0.4.4-alpha.2 — Ready to play
+
+DEVELOPER’S NOTE
+Focus on UI improvements for new players, implement update-check and publish release notes per client
+
+WHAT CHANGED
+• Larger, bold Connect and launch button, highlighted in green when ready.
+• Update checks say when you’re up to date and only offer newer builds.
+• Developer’s notes appear before the technical details for new updates.
+• 0.4.4 is now the public release, including all launcher improvements below.
+• No game runtime or multiplayer protocol changes; compatible with 0.4.3.
+
+0.4.4-alpha.1 — Launcher clarity
+• Clear sign-in, launch and stop button states.
+• Read-only signed-in name and explicit optional UPnP checks.
+• Connection-check age beside Connect and launch.
+• Version information, release history and a manual update check.
+• One background update check when the application starts.
+• Browser downloads only: no automatic installation or replacement.
+• Stragglers logo, window/taskbar icons and executable icon.
+• Detect an existing launcher or game before opening another copy.
+• The main launcher now says Play Single Player.
+• Multiplayer protocol and game runtime unchanged from 0.4.3.
+
+0.4.3-alpha.1 — Launcher settings
+Multiplayer inherits the main launcher's graphics options and custom keybinds.
+
+0.4.2-alpha.1 — Socket cleanup
+Client-side socket lifetime fix for longer multiplayer sessions.
+
+0.4.1-alpha.1 — Connection compatibility
+Matchmaking connection changes for higher-latency players.
+
+0.4.0-alpha.1 — Community playtesting
+Configurable match-start minimum, up to eight players per room.

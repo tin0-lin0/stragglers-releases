@@ -1,0 +1,13 @@
+{
+  "product": "Stragglers Client",
+  "version": "0.6.6-beta.2",
+  "platform": "windows-x64",
+  "channel": "beta",
+  "maximum_players": 8,
+  "minimum_players_to_start": 6,
+  "supported_minimum_players": [2, 4, 6],
+  "client_protocol": 2,
+  "playtest_status": "Local packaging candidate. Gameplay and Proton tests pending.",
+  "launcher_executable": "TLOU Stragglers Online Launcher.exe",
+  "developer_note": "Open the Getting Started guide in the launcher for help with the campaign and Factions. For multiplayer, join https://stragglers.online/discord with your usual Discord account. Single player needs no sign-in."
+}

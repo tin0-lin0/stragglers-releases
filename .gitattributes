@@ -1,0 +1,2 @@
+# Preserve the original line endings of each client release.
+client/** -text

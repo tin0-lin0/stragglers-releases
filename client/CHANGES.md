@@ -1,0 +1,86 @@
+# Client changes relative to Raven v0.2.4
+
+Stragglers Online adds the Factions client, networking and signaling, profile bridge, multiplayer launcher and setup, managed-launch behavior, local diagnostics, localization and native in-game overlay. The service runs separately.
+
+The following dates are from the recorded development changes. The source packaging adaptation on 2026-12-22 adds a standalone build path, extracts the starter and version routines from historical builders, replaces the old binary input and separates game-dependent acceptance tests. Native submodule patches and attribution are described in NATIVE-BUILD.md.
+
+| Client file | Dates |
+|---|---|
+| gow3_pc/build.sh | 2026-11-16, 2026-11-17 |
+| gow3_pc/gpu/CMakeLists.txt | 2026-11-16, 2026-11-17 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_instance.cpp | 2026-11-16 |
+| gow3_pc/gpu/shim/gow3_overlay.cpp | 2026-12-19, 2026-12-20 |
+| gow3_pc/gpu/shim/stragglers_overlay.h | 2026-12-19, 2026-12-20 |
+| gow3_pc/src/local_peer.h | 2026-11-16 |
+| gow3_pc/src/runtime.c | 2026-11-16 |
+| gow3_pc/src/runtime.h | 2026-11-16, 2026-11-17 |
+| gow3_pc/src/runtime_file.c | 2026-11-17 |
+| gow3_pc/src/runtime_http.c | 2026-11-16 |
+| gow3_pc/src/runtime_net.c | 2026-11-16, 2026-11-17 |
+| gow3_pc/src/runtime_nettrace.c | 2026-11-16, 2026-11-17 |
+| gow3_pc/src/runtime_services.c | 2026-11-16, 2026-11-17 |
+| gow3_pc/tests/dynamic_peer_fixture.h | 2026-11-16 |
+| gow3_pc/tests/test_gpu_runtime_stubs.cpp | 2026-11-16 |
+| gow3_pc/tests/test_http.c | 2026-11-16 |
+| gow3_pc/tests/test_net.c | 2026-11-16 |
+| gow3_pc/tests/test_net_file_close.c | 2026-11-17 |
+| gow3_pc/tests/test_pipeline_binary_initialization.cpp | 2026-11-16 |
+| gow3_pc/tests/test_services.c | 2026-11-16, 2026-11-17 |
+| launcher/README-community.txt | 2026-11-16, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-19, 2026-12-20, 2026-12-21 |
+| launcher/RELEASE-NOTES.txt | 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21 |
+| launcher/branding/stragglers-64.png | 2026-11-17 |
+| launcher/branding/stragglers.ico | 2026-11-17 |
+| launcher/factions_health_panel.py | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21 |
+| launcher/factions_launcher.pyw | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21 |
+| launcher/factions_overlay.py | 2026-12-19, 2026-12-20 |
+| launcher/factions_presence_panel.py | 2026-12-15, 2026-12-20, 2026-12-21 |
+| launcher/factions_support_panel.py | 2026-11-20, 2026-11-22, 2026-12-20 |
+| launcher/factions_telemetry_panel.py | 2026-11-16, 2026-12-19, 2026-12-20 |
+| launcher/locales/diagnostics.json | 2026-12-20, 2026-12-21 |
+| launcher/locales/multiplayer.json | 2026-12-20, 2026-12-21 |
+| launcher/locales/panels.json | 2026-12-20, 2026-12-21 |
+| launcher/locales/signin.json | 2026-12-20, 2026-12-21 |
+| launcher/locales/updates.json | 2026-12-20, 2026-12-21 |
+| launcher/pkg_installer.py | 2026-11-16, 2026-12-20, 2026-12-21 |
+| launcher/recomplauncher.json | 2026-12-20, 2026-12-21 |
+| launcher/stragglers_i18n.py | 2026-12-20 |
+| launcher/stragglers_ui.py | 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21 |
+| launcher/tlou-launcher.c | 2026-11-16, 2026-12-20 |
+| launcher/tlou-starter.rc | 2026-11-16, 2026-11-17, 2026-11-18 |
+| launcher/tlou_launcher.pyw | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21 |
+| tools/build_client_064.py | 2026-12-15, 2026-12-19, 2026-12-21, 2026-12-22 |
+| tools/build_client_066.py | 2026-12-20, 2026-12-21, 2026-12-22 |
+| tools/build_pkg_extractor.py | 2026-11-16 |
+| tools/client_inventory.py | 2026-12-20 |
+| tools/factions_bridge.py | 2026-12-20 |
+| tools/factions_client.py | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21 |
+| tools/factions_client_firewall.ps1 | 2026-12-20 |
+| tools/factions_client_log.py | 2026-11-21 |
+| tools/factions_client_login.py | 2026-11-16 |
+| tools/factions_client_profile.py | 2026-12-20 |
+| tools/factions_client_settings.py | 2026-11-16, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21 |
+| tools/factions_community_presence.py | 2026-12-15, 2026-12-20, 2026-12-21 |
+| tools/factions_dlc.py | 2026-11-22 |
+| tools/factions_dlc_catalog.json | 2026-11-22 |
+| tools/factions_health.py | 2026-11-16, 2026-11-18, 2026-12-20, 2026-12-21 |
+| tools/factions_instance.py | 2026-11-17, 2026-11-18, 2026-12-20 |
+| tools/factions_perf_trace.py | 2026-11-22 |
+| tools/factions_presence.py | 2026-11-18 |
+| tools/factions_profile_bridge.py | 2026-11-16, 2026-12-20 |
+| tools/factions_relay_client.py | 2026-12-20 |
+| tools/factions_storage.py | 2026-11-22, 2026-12-15 |
+| tools/factions_support.py | 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-20 |
+| tools/factions_telemetry.py | 2026-11-16 |
+| tools/factions_vpn.py | 2026-11-18 |
+| tools/linux/README.md | 2026-12-15 |
+| tools/linux/Stragglers-Proton.sh | 2026-12-15 |
+| tools/package_check.py | 2026-11-16, 2026-11-17, 2026-11-18, 2026-12-20 |
+| tools/package_factions.py | 2026-11-16, 2026-11-17, 2026-11-18, 2026-12-19, 2026-12-21, 2026-12-22 |
+| tools/pkg_install.py | 2026-11-16, 2026-12-21 |
+| tools/probe_tlou.py | 2026-11-16, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21 |
+| tools/run_game.py | 2026-12-20 |
+| tools/stragglers_paths.py | 2026-12-20 |
+| tools/tlou_factions_content.py | 2026-11-16 |
+| tools/tlou_factions_downloads.py | 2026-11-16, 2026-12-15, 2026-12-20 |
+| tools/tlou_factions_run.py | 2026-12-20 |
+| tools/tlou_net_config.py | 2026-11-16, 2026-11-20, 2026-11-22, 2026-12-15, 2026-12-20, 2026-12-21 |

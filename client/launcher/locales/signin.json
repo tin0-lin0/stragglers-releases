@@ -1,0 +1,322 @@
+{
+  "Your sign-in ended. Select Sign in with Discord to reconnect.": [
+    "Sua sessão terminou. Selecione Entrar com o Discord para se reconectar.",
+    "Tu sesión ha terminado. Vuelve a iniciar sesión con Discord.",
+    "Ta session est terminée. Reconnecte-toi avec Discord.",
+    "Deine Sitzung ist abgelaufen. Melde dich erneut mit Discord an.",
+    "La sessione è terminata. Accedi di nuovo con Discord.",
+    "Sesja wygasła. Zaloguj się ponownie przez Discord.",
+    "Сеанс завершён. Войдите снова через Discord.",
+    "セッションが終了しました。Discord でもう一度ログインしてください。"
+  ],
+  "Join the Stragglers Discord and accept the rules with the account you use to sign in.": [
+    "Entre no servidor do Stragglers no Discord e aceite as regras com a mesma conta usada para entrar no jogo.",
+    "Únete al Discord de Stragglers y acepta las reglas con la cuenta que usas para iniciar sesión.",
+    "Rejoins le Discord de Stragglers et accepte les règles avec le compte utilisé pour te connecter.",
+    "Tritt dem Stragglers-Discord bei und akzeptiere die Regeln mit dem Konto, mit dem du dich anmeldest.",
+    "Entra nel server Discord di Stragglers e accetta le regole con lo stesso account che usi per accedere.",
+    "Dołącz do serwera Stragglers na Discordzie i zaakceptuj zasady na koncie, którego używasz do logowania.",
+    "Вступите на сервер Stragglers в Discord и примите правила с той же учётной записью, с которой входите в игру.",
+    "ログインに使うアカウントで Stragglers の Discord サーバーに参加し、ルールに同意してください。"
+  ],
+  "Discord launcher sign-in requires an HTTPS server.": [
+    "Para entrar com o Discord pelo launcher, o servidor precisa usar HTTPS.",
+    "Para iniciar sesión con Discord desde el lanzador, el servidor debe usar HTTPS.",
+    "La connexion via Discord dans le lanceur nécessite un serveur HTTPS.",
+    "Für die Anmeldung mit Discord im Launcher ist ein HTTPS-Server erforderlich.",
+    "Per accedere con Discord dal launcher serve un server HTTPS.",
+    "Logowanie przez Discord w programie uruchamiającym wymaga serwera HTTPS.",
+    "Для входа через Discord в лаунчере нужен сервер с поддержкой HTTPS.",
+    "ランチャーからDiscordでログインするには、HTTPS対応のサーバーが必要です。"
+  ],
+  "Sign-in service returned an oversized response.": [
+    "A resposta do serviço de login é grande demais.",
+    "La respuesta del servicio de inicio de sesión es demasiado grande.",
+    "La réponse du service de connexion est trop volumineuse.",
+    "Die Antwort des Anmeldedienstes ist zu groß.",
+    "La risposta del servizio di accesso è troppo grande.",
+    "Odpowiedź usługi logowania jest zbyt duża.",
+    "Слишком большой ответ от службы входа.",
+    "ログインサービスからの応答が大きすぎます。"
+  ],
+  "Sign-in service returned an invalid response.": [
+    "O serviço de login enviou uma resposta inválida.",
+    "El servicio de inicio de sesión devolvió una respuesta no válida.",
+    "Le service de connexion a envoyé une réponse non valide.",
+    "Die Antwort des Anmeldedienstes ist ungültig.",
+    "Il servizio di accesso ha restituito una risposta non valida.",
+    "Usługa logowania zwróciła nieprawidłową odpowiedź.",
+    "Служба входа вернула некорректный ответ.",
+    "ログインサービスからの応答が無効です。"
+  ],
+  "Could not reach the sign-in service securely. Check the server address and try again.": [
+    "Não foi possível se conectar com segurança ao serviço de login. Confira o endereço do servidor e tente de novo.",
+    "No se pudo establecer una conexión segura con el servicio de inicio de sesión. Comprueba la dirección del servidor e inténtalo de nuevo.",
+    "Impossible de se connecter de façon sécurisée au service de connexion. Vérifiez l’adresse du serveur et réessayez.",
+    "Keine sichere Verbindung zum Anmeldedienst möglich. Prüfe die Serveradresse und versuche es erneut.",
+    "Impossibile connettersi in modo sicuro al servizio di accesso. Controlla l’indirizzo del server e riprova.",
+    "Nie udało się nawiązać bezpiecznego połączenia z usługą logowania. Sprawdź adres serwera i spróbuj ponownie.",
+    "Не удалось установить защищённое соединение со службой входа. Проверьте адрес сервера и повторите попытку.",
+    "ログインサービスとの安全な接続を確立できませんでした。サーバーのアドレスを確認して、もう一度お試しください。"
+  ],
+  "This server does not support Discord launcher sign-in yet.": [
+    "Este servidor ainda não permite entrar com o Discord pelo launcher.",
+    "Este servidor aún no permite iniciar sesión con Discord desde el lanzador.",
+    "Ce serveur ne permet pas encore de se connecter via Discord depuis le lanceur.",
+    "Dieser Server unterstützt die Anmeldung mit Discord im Launcher noch nicht.",
+    "Questo server non supporta ancora l’accesso con Discord dal launcher.",
+    "Ten serwer jeszcze nie obsługuje logowania przez Discord w programie uruchamiającym.",
+    "Этот сервер пока не поддерживает вход через Discord в лаунчере.",
+    "このサーバーは、ランチャーからのDiscordログインにまだ対応していません。"
+  ],
+  "Website sign-in must use HTTPS.": [
+    "O login pelo site exige HTTPS.",
+    "El inicio de sesión en la web requiere HTTPS.",
+    "La connexion au site nécessite HTTPS.",
+    "Die Anmeldung auf der Website erfordert HTTPS.",
+    "L’accesso al sito richiede HTTPS.",
+    "Logowanie na stronie wymaga HTTPS.",
+    "Для входа на сайт требуется HTTPS.",
+    "ウェブサイトへのログインにはHTTPSが必要です。"
+  ],
+  "The website does not identify this multiplayer server.": [
+    "O site não reconhece este servidor multijogador.",
+    "El sitio web no reconoce este servidor multijugador.",
+    "Le site ne reconnaît pas ce serveur multijoueur.",
+    "Die Website erkennt diesen Mehrspielerserver nicht.",
+    "Il sito non riconosce questo server multigiocatore.",
+    "Strona nie rozpoznaje tego serwera gry wieloosobowej.",
+    "Сайт не распознаёт этот сервер сетевой игры.",
+    "ウェブサイトでこのマルチプレイサーバーを確認できませんでした。"
+  ],
+  "The website uses an unsupported sign-in protocol.": [
+    "O site usa um protocolo de login incompatível.",
+    "El sitio web usa un protocolo de inicio de sesión no compatible.",
+    "Le site utilise un protocole de connexion non pris en charge.",
+    "Die Website verwendet ein nicht unterstütztes Anmeldeprotokoll.",
+    "Il sito usa un protocollo di accesso non supportato.",
+    "Strona używa nieobsługiwanego protokołu logowania.",
+    "Сайт использует неподдерживаемый протокол входа.",
+    "このウェブサイトのログイン方式には対応していません。"
+  ],
+  "Could not begin sign-in. Please try again shortly.": [
+    "Não foi possível iniciar o login. Tente de novo em instantes.",
+    "No se pudo iniciar el proceso de acceso. Vuelve a intentarlo en unos instantes.",
+    "Impossible de lancer la connexion. Réessayez dans un instant.",
+    "Die Anmeldung konnte nicht gestartet werden. Versuche es gleich noch einmal.",
+    "Impossibile avviare l’accesso. Riprova tra poco.",
+    "Nie udało się rozpocząć logowania. Spróbuj ponownie za chwilę.",
+    "Не удалось начать вход. Повторите попытку чуть позже.",
+    "ログインを開始できませんでした。しばらくしてからもう一度お試しください。"
+  ],
+  "The sign-in service returned an invalid pairing request.": [
+    "O serviço de login enviou uma solicitação de vinculação inválida.",
+    "El servicio de inicio de sesión devolvió una solicitud de vinculación no válida.",
+    "Le service de connexion a envoyé une demande d’association non valide.",
+    "Der Anmeldedienst hat eine ungültige Kopplungsanfrage gesendet.",
+    "Il servizio di accesso ha inviato una richiesta di associazione non valida.",
+    "Usługa logowania zwróciła nieprawidłowe żądanie powiązania urządzenia.",
+    "Служба входа вернула некорректный запрос на привязку устройства.",
+    "ログインサービスからの連携リクエストが無効です。"
+  ],
+  "The sign-in service returned an invalid expiry.": [
+    "O serviço de login informou um prazo de validade inválido.",
+    "El servicio de inicio de sesión devolvió un plazo de validez no válido.",
+    "Le service de connexion a indiqué une durée de validité incorrecte.",
+    "Der Anmeldedienst hat eine ungültige Gültigkeitsdauer gemeldet.",
+    "Il servizio di accesso ha indicato una scadenza non valida.",
+    "Usługa logowania zwróciła nieprawidłowy termin ważności.",
+    "Служба входа вернула некорректный срок действия.",
+    "ログインサービスから受け取った有効期限が無効です。"
+  ],
+  "Sign-in cancelled.": [
+    "Login cancelado.",
+    "Inicio de sesión cancelado.",
+    "Connexion annulée.",
+    "Anmeldung abgebrochen.",
+    "Accesso annullato.",
+    "Anulowano logowanie.",
+    "Вход отменён.",
+    "ログインをキャンセルしました。"
+  ],
+  "Sign-in was declined in the browser.": [
+    "O login foi recusado no navegador.",
+    "Se rechazó el inicio de sesión en el navegador.",
+    "La connexion a été refusée dans le navigateur.",
+    "Die Anmeldung wurde im Browser abgelehnt.",
+    "Accesso negato nel browser.",
+    "Odrzucono logowanie w przeglądarce.",
+    "Вход отклонён в браузере.",
+    "ブラウザーでログインが拒否されました。"
+  ],
+  "Sign-in expired. Click Sign in with Discord to start again.": [
+    "O prazo expirou. Clique em “Entrar com o Discord” para recomeçar.",
+    "El plazo ha caducado. Haz clic en «Entrar con Discord» para empezar de nuevo.",
+    "Le délai a expiré. Cliquez sur « Connexion via Discord » pour recommencer.",
+    "Die Anmeldung ist abgelaufen. Klicke erneut auf „Mit Discord anmelden“.",
+    "Tempo scaduto. Fai clic su «Accedi con Discord» per ricominciare.",
+    "Upłynął czas logowania. Kliknij „Zaloguj przez Discord”, aby zacząć od nowa.",
+    "Время входа истекло. Нажмите «Войти через Discord», чтобы начать заново.",
+    "ログインの有効期限が切れました。「Discord でログイン」をクリックしてやり直してください。"
+  ],
+  "Too many launcher sign-ins. Revoke an old device on the website’s Launcher access page, then try again.": [
+    "Você atingiu o limite de logins no launcher. Revogue o acesso de um dispositivo antigo na página “Launcher access” do site e tente de novo.",
+    "Has alcanzado el límite de sesiones del lanzador. Revoca el acceso de un dispositivo antiguo en la página «Launcher access» del sitio web y vuelve a intentarlo.",
+    "Limite de connexions au lanceur atteinte. Révoquez l’accès d’un ancien appareil sur la page « Launcher access » du site, puis réessayez.",
+    "Zu viele Anmeldungen im Launcher. Entziehe einem alten Gerät auf der Website unter „Launcher access“ den Zugriff und versuche es erneut.",
+    "Hai raggiunto il limite di accessi al launcher. Revoca l’accesso di un vecchio dispositivo nella pagina «Launcher access» del sito e riprova.",
+    "Osiągnięto limit logowań. Na stronie „Launcher access” cofnij dostęp jednemu ze starszych urządzeń i spróbuj ponownie.",
+    "Достигнут лимит входов в лаунчер. На странице «Launcher access» на сайте отзовите доступ у старого устройства и повторите попытку.",
+    "ランチャーのログイン数が上限に達しました。サイトの「Launcher access」で古い端末のアクセス権を取り消してから、もう一度お試しください。"
+  ],
+  "Sign-in could not be verified. Start again.": [
+    "Não foi possível confirmar o login. Recomece.",
+    "No se pudo verificar el inicio de sesión. Empieza de nuevo.",
+    "Impossible de vérifier la connexion. Recommencez.",
+    "Die Anmeldung konnte nicht bestätigt werden. Starte sie erneut.",
+    "Impossibile verificare l’accesso. Ricomincia.",
+    "Nie udało się potwierdzić logowania. Zacznij od nowa.",
+    "Не удалось подтвердить вход. Начните заново.",
+    "ログインを確認できませんでした。やり直してください。"
+  ],
+  "Unexpected sign-in response.": [
+    "Resposta de login inesperada.",
+    "Respuesta de inicio de sesión inesperada.",
+    "Réponse inattendue lors de la connexion.",
+    "Unerwartete Antwort bei der Anmeldung.",
+    "Risposta inattesa durante l’accesso.",
+    "Nieoczekiwana odpowiedź podczas logowania.",
+    "Неожиданный ответ при входе.",
+    "ログイン中に予期しない応答を受け取りました。"
+  ],
+  "Server sign-out failed. Try again when the server is reachable.": [
+    "Não foi possível sair do servidor. Tente de novo quando ele estiver acessível.",
+    "No se pudo cerrar la sesión en el servidor. Vuelve a intentarlo cuando esté disponible.",
+    "Échec de la déconnexion du serveur. Réessayez quand il sera accessible.",
+    "Abmeldung vom Server fehlgeschlagen. Versuche es erneut, sobald der Server erreichbar ist.",
+    "Disconnessione dal server non riuscita. Riprova quando il server sarà raggiungibile.",
+    "Wylogowanie z serwera nie powiodło się. Spróbuj ponownie, gdy serwer będzie dostępny.",
+    "Не удалось выйти из учётной записи на сервере. Повторите попытку, когда сервер станет доступен.",
+    "サーバーからログアウトできませんでした。サーバーに接続できるようになってから再度お試しください。"
+  ],
+  "Protected launcher sign-in currently requires Windows.": [
+    "Por enquanto, o login protegido do launcher exige o Windows.",
+    "Por ahora, el inicio de sesión protegido del lanzador requiere Windows.",
+    "La connexion sécurisée au lanceur nécessite actuellement Windows.",
+    "Die geschützte Anmeldung im Launcher erfordert derzeit Windows.",
+    "Per ora l’accesso protetto al launcher richiede Windows.",
+    "Chronione logowanie w programie uruchamiającym wymaga obecnie systemu Windows.",
+    "Защищённый вход в лаунчер пока доступен только в Windows.",
+    "ランチャーの保護されたログイン機能には、現在Windowsが必要です。"
+  ],
+  "Windows could not unlock this sign-in. Sign in again on this Windows account.": [
+    "O Windows não conseguiu desbloquear os dados de login. Entre de novo usando esta conta do Windows.",
+    "Windows no pudo desbloquear los datos de inicio de sesión. Vuelve a iniciar sesión desde esta cuenta de Windows.",
+    "Windows n’a pas pu déverrouiller ces identifiants. Reconnectez-vous depuis ce compte Windows.",
+    "Windows konnte die Anmeldedaten nicht entschlüsseln. Melde dich mit diesem Windows-Konto erneut an.",
+    "Windows non ha potuto sbloccare i dati di accesso. Accedi di nuovo da questo account Windows.",
+    "System Windows nie mógł odblokować danych logowania. Zaloguj się ponownie z tego konta Windows.",
+    "Windows не удалось расшифровать данные входа. Войдите снова из этой учётной записи Windows.",
+    "Windowsでログイン情報のロックを解除できませんでした。このWindowsアカウントで再度ログインしてください。"
+  ],
+  "Server origin must be text.": [
+    "O endereço do servidor deve ser um texto.",
+    "La dirección del servidor debe ser texto.",
+    "L’adresse du serveur doit être au format texte.",
+    "Die Serveradresse muss als Text vorliegen.",
+    "L’indirizzo del server deve essere in formato testo.",
+    "Adres serwera musi być tekstem.",
+    "Адрес сервера должен быть указан в виде текста.",
+    "サーバーのアドレスは文字列で指定してください。"
+  ],
+  "Enter a server origin such as https://mp.stragglers.online": [
+    "Digite um endereço de servidor como https://mp.stragglers.online",
+    "Introduce una dirección de servidor como https://mp.stragglers.online",
+    "Saisissez une adresse de serveur comme https://mp.stragglers.online",
+    "Gib eine Serveradresse wie https://mp.stragglers.online ein",
+    "Inserisci un indirizzo del server come https://mp.stragglers.online",
+    "Wpisz adres serwera, np. https://mp.stragglers.online",
+    "Укажите адрес сервера, например https://mp.stragglers.online",
+    "https://mp.stragglers.online のようなサーバーアドレスを入力してください。"
+  ],
+  "Unsupported launcher sign-in. Sign in again.": [
+    "Este método de login não é compatível com o launcher. Entre de novo.",
+    "El lanzador no admite este inicio de sesión. Vuelve a iniciar sesión.",
+    "Le lanceur ne prend pas en charge ce mode de connexion. Reconnectez-vous.",
+    "Der Launcher unterstützt diese Anmeldung nicht. Melde dich erneut an.",
+    "Il launcher non supporta questo accesso. Accedi di nuovo.",
+    "Program uruchamiający nie obsługuje tej metody logowania. Zaloguj się ponownie.",
+    "Лаунчер не поддерживает этот способ входа. Войдите снова.",
+    "ランチャーはこのログイン方式に対応していません。再度ログインしてください。"
+  ],
+  "Discord launcher credentials require HTTPS.": [
+    "Os dados de login do Discord no launcher exigem HTTPS.",
+    "Las credenciales de Discord del lanzador requieren HTTPS.",
+    "Les identifiants Discord du lanceur nécessitent HTTPS.",
+    "Die Discord-Anmeldedaten des Launchers erfordern HTTPS.",
+    "Le credenziali Discord del launcher richiedono HTTPS.",
+    "Dane logowania przez Discord w programie uruchamiającym wymagają HTTPS.",
+    "Для передачи данных входа через Discord в лаунчере требуется HTTPS.",
+    "ランチャーでDiscordの認証情報を使用するにはHTTPSが必要です。"
+  ],
+  "This sign-in belongs to another multiplayer server.": [
+    "Este login é de outro servidor multijogador.",
+    "Este inicio de sesión corresponde a otro servidor multijugador.",
+    "Cette connexion correspond à un autre serveur multijoueur.",
+    "Diese Anmeldung gehört zu einem anderen Mehrspielerserver.",
+    "Questi dati di accesso appartengono a un altro server multigiocatore.",
+    "Te dane logowania dotyczą innego serwera gry wieloosobowej.",
+    "Эти данные входа относятся к другому серверу сетевой игры.",
+    "このログイン情報は別のマルチプレイサーバー用です。"
+  ],
+  "Your launcher sign-in has expired. Sign in with Discord again.": [
+    "Sua sessão no launcher expirou. Entre de novo com o Discord.",
+    "Tu sesión del lanzador ha caducado. Vuelve a iniciar sesión con Discord.",
+    "Votre session sur le lanceur a expiré. Reconnectez-vous avec Discord.",
+    "Deine Anmeldung im Launcher ist abgelaufen. Melde dich erneut mit Discord an.",
+    "La sessione del launcher è scaduta. Accedi di nuovo con Discord.",
+    "Sesja w programie uruchamiającym wygasła. Zaloguj się ponownie przez Discord.",
+    "Срок действия сеанса в лаунчере истёк. Войдите через Discord снова.",
+    "ランチャーのログイン期限が切れました。Discordで再度ログインしてください。"
+  ],
+  "Saved sign-in is too large.": [
+    "Os dados de login salvos são grandes demais.",
+    "Los datos de inicio de sesión guardados son demasiado grandes.",
+    "Les identifiants enregistrés sont trop volumineux.",
+    "Die gespeicherten Anmeldedaten sind zu groß.",
+    "I dati di accesso salvati sono troppo grandi.",
+    "Zapisane dane logowania są zbyt duże.",
+    "Размер сохранённых данных входа слишком велик.",
+    "保存されたログイン情報が大きすぎます。"
+  ],
+  "Saved launcher settings are too large.": [
+    "O arquivo de configurações do launcher é grande demais.",
+    "El archivo de ajustes del lanzador es demasiado grande.",
+    "Le fichier des paramètres du lanceur est trop volumineux.",
+    "Die Einstellungsdatei des Launchers ist zu groß.",
+    "Il file delle impostazioni del launcher è troppo grande.",
+    "Plik ustawień programu uruchamiającego jest zbyt duży.",
+    "Файл настроек лаунчера слишком большой.",
+    "保存されたランチャーの設定ファイルが大きすぎます。"
+  ],
+  "Invalid launcher settings.": [
+    "Configurações do launcher inválidas.",
+    "Ajustes del lanzador no válidos.",
+    "Paramètres du lanceur non valides.",
+    "Ungültige Launcher-Einstellungen.",
+    "Impostazioni del launcher non valide.",
+    "Nieprawidłowe ustawienia programu uruchamiającego.",
+    "Некорректные настройки лаунчера.",
+    "ランチャーの設定が無効です。"
+  ],
+  "Invalid game folder.": [
+    "Pasta do jogo inválida.",
+    "Carpeta del juego no válida.",
+    "Dossier du jeu non valide.",
+    "Ungültiger Spielordner.",
+    "Cartella del gioco non valida.",
+    "Nieprawidłowy folder gry.",
+    "Некорректная папка игры.",
+    "ゲームフォルダーが無効です。"
+  ]
+}

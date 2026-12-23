@@ -43,6 +43,14 @@
 
 **Play fair.** Friendly trash talk is fine. Cheating, griefing and deliberate glitch abuse, including crab walking and wall shooting, will get you banned from multiplayer. Accidents happen. Your campaign stays playable.
 
+## Client source
+
+[Browse the client and runtime](client/) for **0.6.6-beta.2**, the Windows build distributed through RecompLauncher. The [build instructions](client/README.md) use `client/` as the working directory. The [matching release](https://github.com/tin0-lin0/stragglers-releases/releases/tag/v0.6.6-beta.2) includes the Windows ZIP, source archives and dependency sources.
+
+On Windows, use a short checkout path or clone with `git clone -c core.longpaths=true https://github.com/tin0-lin0/stragglers-releases.git` for the longer shader filenames.
+
+Each RecompLauncher release gets a snapshot in the same directory so you can [compare versions](https://github.com/tin0-lin0/stragglers-releases/commits/main/client/). The launcher profile in `client/launcher/` matches the shipped build. The root profile can include changes for the next release.
+
 ---
 
 [Website](https://stragglers.online/) · [Client releases](https://github.com/tin0-lin0/stragglers-releases/releases) · [Report a problem](https://github.com/tin0-lin0/stragglers-releases/issues/new/choose)

@@ -1,0 +1,214 @@
+// SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#include <bit>
+#include <cstdlib>
+#include "common/logging/classes.h"
+#include "shader_recompiler/frontend/control_flow_graph.h"
+#include "shader_recompiler/frontend/decode.h"
+#include "shader_recompiler/frontend/structured_control_flow.h"
+#include "shader_recompiler/frontend/translate/translate.h"
+#include "shader_recompiler/ir/ir_emitter.h"
+#include "shader_recompiler/ir/passes/ir_passes.h"
+#include "shader_recompiler/ir/post_order.h"
+#include "shader_recompiler/ir/program.h"
+#include "shader_recompiler/profile.h"
+#include "shader_recompiler/recompiler.h"
+#include "shader_recompiler/render_size_literals.h"
+#include "gow3_movie.h"
+
+namespace Shader {
+
+IR::BlockList GenerateBlocks(const IR::AbstractSyntaxList& syntax_list) {
+    size_t num_syntax_blocks{};
+    for (const auto& [_, type] : syntax_list) {
+        if (type == IR::AbstractSyntaxNode::Type::Block) {
+            ++num_syntax_blocks;
+        }
+    }
+    IR::BlockList blocks{};
+    blocks.reserve(num_syntax_blocks);
+    for (const auto& [data, type] : syntax_list) {
+        if (type == IR::AbstractSyntaxNode::Type::Block) {
+            blocks.push_back(data.block);
+        }
+    }
+    return blocks;
+}
+
+void EmitControlFlowGraph(IR::Program& program, Pools& pools, Gcn::CFG& cfg,
+                          RuntimeInfo& runtime_info, const Profile& profile) {
+    Gcn::Translator translator{program.info, runtime_info, profile};
+    translator.SetProgram(program.ins_list);
+    for (auto& block : cfg) {
+        const u32 start = block.begin_index;
+        const u32 size = block.end_index - start + 1;
+        auto* ir_block = pools.block_pool.Create(pools.inst_pool);
+        ir_block->cfg_block = &block;
+        block.ir_block = ir_block;
+        translator.Translate(ir_block, block.begin, block.cond,
+                             std::span{program.ins_list}.subspan(start, size));
+        program.blocks.push_back(ir_block);
+    }
+    translator.EmitPrologue(program.blocks.front());
+    ASSERT_MSG(!program.info.translation_failed, "Shader translation has failed");
+    for (auto& block : cfg) {
+        auto* ir_block = block.ir_block;
+        if (block.branch_true) {
+            auto* true_block = block.branch_true->ir_block;
+            ir_block->AddBranch(true_block);
+        }
+        if (block.branch_false) {
+            auto* false_block = block.branch_false->ir_block;
+            ir_block->AddBranch(false_block);
+        }
+    }
+    program.post_order_blocks = Shader::IR::PostOrder(program.blocks.front());
+}
+
+IR::Program TranslateProgram(const std::span<const u32>& code, Pools& pools, Info& info,
+                             RuntimeInfo& runtime_info, const Profile& profile) {
+    // Ensure first instruction is expected.
+    constexpr u32 token_mov_vcchi = 0xBEEB03FF;
+    if (code[0] != token_mov_vcchi) {
+        LOG_WARNING(Render_Recompiler, "First instruction is not s_mov_b32 vcc_hi, #imm");
+    }
+
+    // gow3 12 Nov 2026: whether the game wrote its render size into this code (the pipeline cache
+    // records it, render_size_literals.h).
+    info.render_size_literals = RenderSizeLiterals(code);
+
+    Gcn::GcnCodeSlice slice(code.data(), code.data() + code.size());
+    Gcn::GcnDecodeContext decoder;
+
+    // Decode and save instructions
+    IR::Program program{info};
+    program.ins_list.reserve(code.size());
+    while (!slice.atEnd()) {
+        program.ins_list.emplace_back(decoder.decodeInstruction(slice));
+    }
+
+    // Clear any previous pooled data.
+    pools.ReleaseContents();
+
+    // Create control flow graph
+    Common::ObjectPool<Gcn::Block> gcn_block_pool{64};
+    Gcn::CFG cfg{gcn_block_pool, program.ins_list};
+    EmitControlFlowGraph(program, pools, cfg, runtime_info, profile);
+
+    // On NVIDIA GPUs HW interpolation of clip distance values seems broken, and we need to emulate
+    // it with expensive discard in PS.
+    Shader::InjectClipDistanceAttributes(program, runtime_info);
+
+    // Run optimization passes on unstructured graph
+    if (!profile.support_float64) {
+        Shader::Optimization::LowerFp64ToFp32(program);
+    }
+    Shader::Optimization::SsaRewritePass(program);
+    // gow3: the movie conversion shader's 1920x1088 sampling literals at the display size the
+    // movie frames are read with (gow3_movie.h; only with GOW3_MOVIE_SIZE).
+    if (Gow3Movie::IsMovieShader(code.data(), code.size())) {
+        for (IR::Block* const block : program.blocks) {
+            for (IR::Inst& inst : block->Instructions()) {
+                for (size_t arg = 0; arg < inst.NumArgs(); ++arg) {
+                    const IR::Value value = inst.Arg(arg);
+                    float patched;
+                    if (value.IsImmediate() && value.Type() == IR::Type::F32 &&
+                        Gow3Movie::MovieShaderConstant(std::bit_cast<u32>(value.F32()), patched)) {
+                        inst.SetArg(arg, IR::Value{patched});
+                    }
+                }
+            }
+        }
+    }
+    Shader::Optimization::ConstantPropagationPass(program.post_order_blocks);
+    // gow3 12 Nov 2026 (The Last of Us, #5/#66): the quarter-size depth the ambient shadows are
+    // upsampled with matches the pixels they were computed at (quarter_depth_pass.cpp).
+    Shader::Optimization::QuarterDepthPass(program);
+    // And the materials' grid for those shadows follows the texture they sample
+    // (quarter_grid_pass.cpp; tools/probe_tlou.py draws them at half the render size).
+    Shader::Optimization::QuarterGridPass(program);
+    if (info.sw_stage == SwStage::TessellationControl) {
+        Shader::Optimization::TessellationPreprocess(program, runtime_info);
+        Shader::Optimization::HullShaderTransform(program, runtime_info);
+    } else if (info.sw_stage == SwStage::TessellationEval) {
+        Shader::Optimization::TessellationPreprocess(program, runtime_info);
+        Shader::Optimization::DomainShaderTransform(program, runtime_info);
+    }
+    Shader::Optimization::RingAccessElimination(program, runtime_info);
+    Shader::Optimization::ReadLaneEliminationPass(program);
+    Shader::IR::DumpProgram(program, info, "pre-res-discover.");
+    auto resources = Shader::Optimization::ResourceDiscoverPass(program, profile);
+    Shader::Optimization::FlattenExtendedUserdataPass(program);
+    Shader::IR::DumpProgram(program, info, "pre-res-patch.");
+    Shader::Optimization::ResourcePatchingPass(program.info, resources, profile);
+    Shader::Optimization::LowerBufferFormatToRaw(program);
+    Shader::Optimization::SharedMemorySimplifyPass(program, profile);
+    Shader::Optimization::SharedMemoryToStoragePass(program, runtime_info, profile);
+    Shader::Optimization::LowerUserClipPlanes(program, runtime_info);
+    Shader::Optimization::PhiSimplificationPass(program);
+    Shader::Optimization::InverseBallotEliminationPass(program);
+    Shader::Optimization::LowerHardwareIntrinsics(program);
+    Shader::IR::DumpProgram(program, info, "pre-lower-phi.");
+
+    // Prepare for structurization by clearing flow graph and lowering phis
+    for (auto* ir_block : program.blocks) {
+        ir_block->imm_predecessors.clear();
+        ir_block->imm_successors.clear();
+        ir_block->ssa_state.Reset();
+    }
+    Shader::Optimization::LowerPhisToRegsPass(program);
+
+    // Structurize control flow graph and create program.
+    program.syntax_list = Shader::Gcn::BuildASL(pools, cfg, info);
+    program.blocks = GenerateBlocks(program.syntax_list);
+    program.post_order_blocks = Shader::IR::PostOrder(program.syntax_list.front().data.block);
+
+    // Run optimization passes on structured graph
+    Shader::Optimization::SsaRepairPass(program);
+    Shader::Optimization::SsaRewritePass(program);
+    Shader::Optimization::SharedMemoryBarrierPass(program, runtime_info, profile);
+    if (Shader::Optimization::UniformBarriersOn() && info.hw_stage == HwStage::Compute) {
+        // Dead exec-mask ballots left in the ifs would make them look unsafe.
+        Shader::Optimization::DeadCodeEliminationPass(program);
+        Shader::Optimization::UniformBarrierPass(program);
+    }
+    Shader::Optimization::DeadCodeEliminationPass(program);
+    // gow3 10 Nov 2026 (from BilalReloaded's port 0.8.4): the game's LDS accesses checked like
+    // the PS4, before the wave64 lowering adds its own scratch accesses (they go after the spare).
+    Shader::Optimization::SharedMemoryBoundsPass(program, runtime_info, profile);
+    Shader::Optimization::LowerWave64BallotPass(program, runtime_info, profile);
+    Shader::Optimization::ConstantPropagationPass(program.post_order_blocks);
+    Shader::Optimization::DeadCodeEliminationPass(program);
+    if (info.sw_stage == SwStage::Fragment && profile.needs_integer_interpolation_fix) {
+        Shader::Optimization::InterpolatedIntegerPass(program);
+    }
+    // gow3 2 Nov 2026 (The Last of Us, GOW3_RAIN_SCALE sets it, 1 is the game's): rain falls as
+    // solid white streaks. Compared with a PS4 video of the same scene, they are about 8 times
+    // too strong. Why is not known: the noise and the rain shadow test are not it, and the
+    // constants match the shader's formula, so this scales the alpha's strength.
+    if (info.pgm_hash == 0x2288df23) {
+        const char* env = std::getenv("GOW3_RAIN_SCALE");
+        const float scale = env ? std::strtof(env, nullptr) : 0.12f;
+        for (IR::Block* const block : program.blocks) {
+            for (IR::Inst& inst : block->Instructions()) {
+                if (inst.GetOpcode() != IR::Opcode::FPSaturate32 || inst.Arg(0).IsImmediate()) {
+                    continue;
+                }
+                IR::Inst* const alpha = inst.Arg(0).TryInst();
+                if (alpha && alpha->GetOpcode() == IR::Opcode::FPMul32) {
+                    IR::IREmitter ir{*alpha->GetParent(),
+                                     IR::Block::InstructionList::s_iterator_to(*alpha)};
+                    const IR::F32 strength{alpha->Arg(0)};
+                    alpha->SetArg(0, ir.FPMul(strength, ir.Imm32(scale)));
+                }
+            }
+        }
+    }
+    Shader::Optimization::CollectShaderInfoPass(program, profile);
+    Shader::IR::DumpProgram(program, info);
+
+    return program;
+}
+
+} // namespace Shader

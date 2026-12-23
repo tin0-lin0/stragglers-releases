@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "saves": ["{data}/analysis/tlou-user", "{data}/client/settings.json"],
+  "start": {
+    "program": ["TLOU Stragglers Online Launcher.exe"]
+  }
+}

@@ -1,0 +1,1050 @@
+{
+  "module_sha256": "ede1e486d760867c83a94a90af0c23d10e685d8a16c40a7966376871127b31b2",
+  "items": [
+    {
+      "row_index": 11,
+      "inventory_id": 38,
+      "primary": "FLAGHATAUSTRALIA",
+      "category": "cosmetic_headgear",
+      "name": "Australian Flag Hat"
+    },
+    {
+      "row_index": 12,
+      "inventory_id": 12,
+      "primary": "FLAGHATAUSTRIA00",
+      "category": "cosmetic_headgear",
+      "name": "Austrian Flag Hat"
+    },
+    {
+      "row_index": 13,
+      "inventory_id": 13,
+      "primary": "FLAGHATBELGIUM00",
+      "category": "cosmetic_headgear",
+      "name": "Belgian Flag Hat"
+    },
+    {
+      "row_index": 14,
+      "inventory_id": 14,
+      "primary": "FLAGHATBRAZIL000",
+      "category": "cosmetic_headgear",
+      "name": "Brazilian Flag Hat"
+    },
+    {
+      "row_index": 15,
+      "inventory_id": 15,
+      "primary": "FLAGHATCANADA000",
+      "category": "cosmetic_headgear",
+      "name": "Canadian Flag Hat"
+    },
+    {
+      "row_index": 16,
+      "inventory_id": 16,
+      "primary": "FLAGHATCHINA0000",
+      "category": "cosmetic_headgear",
+      "name": "Chinese Flag Hat"
+    },
+    {
+      "row_index": 17,
+      "inventory_id": 17,
+      "primary": "FLAGHATCUBA00000",
+      "category": "cosmetic_headgear",
+      "name": "Cuban Flag Hat"
+    },
+    {
+      "row_index": 18,
+      "inventory_id": 34,
+      "primary": "FLAGHATENGLAND00",
+      "category": "cosmetic_headgear",
+      "name": "United Kingdom Flag Hat"
+    },
+    {
+      "row_index": 19,
+      "inventory_id": 18,
+      "primary": "FLAGHATFINLAND00",
+      "category": "cosmetic_headgear",
+      "name": "Finnish Flag Hat"
+    },
+    {
+      "row_index": 20,
+      "inventory_id": 19,
+      "primary": "FLAGHATFRANCE000",
+      "category": "cosmetic_headgear",
+      "name": "French Flag Hat"
+    },
+    {
+      "row_index": 21,
+      "inventory_id": 20,
+      "primary": "FLAGHATGERMANY00",
+      "category": "cosmetic_headgear",
+      "name": "German Flag Hat"
+    },
+    {
+      "row_index": 22,
+      "inventory_id": 23,
+      "primary": "FLAGHATITALY0000",
+      "category": "cosmetic_headgear",
+      "name": "Italian Flag Hat"
+    },
+    {
+      "row_index": 23,
+      "inventory_id": 24,
+      "primary": "FLAGHATJAPAN0000",
+      "category": "cosmetic_headgear",
+      "name": "Japanese Flag Hat"
+    },
+    {
+      "row_index": 24,
+      "inventory_id": 25,
+      "primary": "FLAGHATKOREA0000",
+      "category": "cosmetic_headgear",
+      "name": "South Korean Flag Hat"
+    },
+    {
+      "row_index": 25,
+      "inventory_id": 26,
+      "primary": "FLAGHATMEXICO000",
+      "category": "cosmetic_headgear",
+      "name": "Mexican Flag Hat"
+    },
+    {
+      "row_index": 26,
+      "inventory_id": 27,
+      "primary": "FLAGHATNETHERLAN",
+      "category": "cosmetic_headgear",
+      "name": "Dutch Flag Hat"
+    },
+    {
+      "row_index": 27,
+      "inventory_id": 28,
+      "primary": "FLAGHATPHILLIPPI",
+      "category": "cosmetic_headgear",
+      "name": "Filipino Flag Hat"
+    },
+    {
+      "row_index": 28,
+      "inventory_id": 30,
+      "primary": "FLAGHATPORTUGAL0",
+      "category": "cosmetic_headgear",
+      "name": "Portuguese Flag Hat"
+    },
+    {
+      "row_index": 29,
+      "inventory_id": 31,
+      "primary": "FLAGHATRUSSIA000",
+      "category": "cosmetic_headgear",
+      "name": "Russian Flag Hat"
+    },
+    {
+      "row_index": 30,
+      "inventory_id": 33,
+      "primary": "FLAGHATSPAIN0000",
+      "category": "cosmetic_headgear",
+      "name": "Spanish Flag Hat"
+    },
+    {
+      "row_index": 31,
+      "inventory_id": 35,
+      "primary": "FLAGHATUNITEDSTA",
+      "category": "cosmetic_headgear",
+      "name": "American Flag Hat"
+    },
+    {
+      "row_index": 32,
+      "inventory_id": 36,
+      "primary": "FLAGHATVIETNAM00",
+      "category": "cosmetic_headgear",
+      "name": "Vietnamese Flag Hat"
+    },
+    {
+      "row_index": 33,
+      "inventory_id": 41,
+      "primary": "DLC1BONEMASK0000",
+      "category": "cosmetic_headgear",
+      "name": "Bone Mask"
+    },
+    {
+      "row_index": 34,
+      "inventory_id": 42,
+      "primary": "DLC1DEADMANSMASK",
+      "category": "cosmetic_headgear",
+      "name": "Deadman's Mask"
+    },
+    {
+      "row_index": 35,
+      "inventory_id": 43,
+      "primary": "DLC1DERBYMASK000",
+      "category": "cosmetic_headgear",
+      "name": "Derby Mask"
+    },
+    {
+      "row_index": 36,
+      "inventory_id": 44,
+      "primary": "DLC1FIREBRANDMAS",
+      "category": "cosmetic_headgear",
+      "name": "Firebrand Mask"
+    },
+    {
+      "row_index": 37,
+      "inventory_id": 45,
+      "primary": "DLC1GHOSTMASK000",
+      "category": "cosmetic_headgear",
+      "name": "Ghost Mask"
+    },
+    {
+      "row_index": 38,
+      "inventory_id": 46,
+      "primary": "DLC1NIGHTMAREMAS",
+      "category": "cosmetic_headgear",
+      "name": "Nightmare Mask"
+    },
+    {
+      "row_index": 39,
+      "inventory_id": 47,
+      "primary": "DLC1PAINTEDSKULL",
+      "category": "cosmetic_headgear",
+      "name": "Painted Skull Mask"
+    },
+    {
+      "row_index": 40,
+      "inventory_id": 48,
+      "primary": "DLC1SKULLHELMET0",
+      "category": "cosmetic_headgear",
+      "name": "Skull Helmet"
+    },
+    {
+      "row_index": 41,
+      "inventory_id": 49,
+      "primary": "DLC1WRAITHMASK00",
+      "category": "cosmetic_headgear",
+      "name": "Wraith Mask"
+    },
+    {
+      "row_index": 42,
+      "inventory_id": 50,
+      "primary": "DLC1ARMYHELMET00",
+      "category": "cosmetic_headgear",
+      "name": "Army Helmet"
+    },
+    {
+      "row_index": 43,
+      "inventory_id": 51,
+      "primary": "DLC1BATTLEMASK00",
+      "category": "cosmetic_headgear",
+      "name": "Battle Mask"
+    },
+    {
+      "row_index": 44,
+      "inventory_id": 52,
+      "primary": "DLC1BIKECOPHELME",
+      "category": "cosmetic_headgear",
+      "name": "Bike Cop Helmet"
+    },
+    {
+      "row_index": 45,
+      "inventory_id": 53,
+      "primary": "DLC1DESERTCAMOHE",
+      "category": "cosmetic_headgear",
+      "name": "Desert Camo Helmet"
+    },
+    {
+      "row_index": 46,
+      "inventory_id": 54,
+      "primary": "DLC1FLIGHTCAP000",
+      "category": "cosmetic_headgear",
+      "name": "Flight Cap"
+    },
+    {
+      "row_index": 47,
+      "inventory_id": 55,
+      "primary": "DLC1HEAVYHELMET0",
+      "category": "cosmetic_headgear",
+      "name": "Heavy Helmet"
+    },
+    {
+      "row_index": 48,
+      "inventory_id": 56,
+      "primary": "DLC1HELICOPTERHE",
+      "category": "cosmetic_headgear",
+      "name": "Helicopter Helmet"
+    },
+    {
+      "row_index": 49,
+      "inventory_id": 57,
+      "primary": "DLC1POLICECAP000",
+      "category": "cosmetic_headgear",
+      "name": "Police Cap"
+    },
+    {
+      "row_index": 50,
+      "inventory_id": 58,
+      "primary": "DLC1TANKERHELMET",
+      "category": "cosmetic_headgear",
+      "name": "Tanker Helmet"
+    },
+    {
+      "row_index": 51,
+      "inventory_id": 59,
+      "primary": "DLC1BLAZEHELMET0",
+      "category": "cosmetic_headgear",
+      "name": "Blaze Helmet"
+    },
+    {
+      "row_index": 52,
+      "inventory_id": 60,
+      "primary": "DLC1CAMODIRTBIKE",
+      "category": "cosmetic_headgear",
+      "name": "Camo Dirt Bike Helmet"
+    },
+    {
+      "row_index": 53,
+      "inventory_id": 61,
+      "primary": "DLC1DESERTMASK00",
+      "category": "cosmetic_headgear",
+      "name": "Desert Mask"
+    },
+    {
+      "row_index": 54,
+      "inventory_id": 62,
+      "primary": "DLC1DIRTBIKEHELM",
+      "category": "cosmetic_headgear",
+      "name": "Dirt Bike Helmet"
+    },
+    {
+      "row_index": 55,
+      "inventory_id": 63,
+      "primary": "DLC1DIVEGOGGLES0",
+      "category": "cosmetic_headgear",
+      "name": "Dive Goggles"
+    },
+    {
+      "row_index": 56,
+      "inventory_id": 64,
+      "primary": "DLC1FLAMEMOTOCYC",
+      "category": "cosmetic_headgear",
+      "name": "Flame Motorcycle Helmet"
+    },
+    {
+      "row_index": 57,
+      "inventory_id": 65,
+      "primary": "DLC1GLOSSYHELMET",
+      "category": "cosmetic_headgear",
+      "name": "Glossy Helmet"
+    },
+    {
+      "row_index": 58,
+      "inventory_id": 66,
+      "primary": "DLC1HAVOCHELMET0",
+      "category": "cosmetic_headgear",
+      "name": "Havoc Helmet"
+    },
+    {
+      "row_index": 59,
+      "inventory_id": 67,
+      "primary": "DLC1MOTORCYCLEHE",
+      "category": "cosmetic_headgear",
+      "name": "Motorcycle Helmet"
+    },
+    {
+      "row_index": 60,
+      "inventory_id": 68,
+      "primary": "DLC1HEROMASK0000",
+      "category": "cosmetic_headgear",
+      "name": "Hero Mask"
+    },
+    {
+      "row_index": 61,
+      "inventory_id": 69,
+      "primary": "DLC1HUNTERCAP000",
+      "category": "cosmetic_headgear",
+      "name": "Hunter Cap"
+    },
+    {
+      "row_index": 62,
+      "inventory_id": 70,
+      "primary": "DLC1KNITCAP00000",
+      "category": "cosmetic_headgear",
+      "name": "Knit Cap"
+    },
+    {
+      "row_index": 63,
+      "inventory_id": 71,
+      "primary": "DLC1LEATHERHAT00",
+      "category": "cosmetic_headgear",
+      "name": "Leather Hat"
+    },
+    {
+      "row_index": 64,
+      "inventory_id": 72,
+      "primary": "DLC1MESHMASK0000",
+      "category": "cosmetic_headgear",
+      "name": "Mesh Mask"
+    },
+    {
+      "row_index": 65,
+      "inventory_id": 73,
+      "primary": "DLC1PIGSKINHAT00",
+      "category": "cosmetic_headgear",
+      "name": "Pigskin Hat"
+    },
+    {
+      "row_index": 66,
+      "inventory_id": 74,
+      "primary": "DLC1ROOSTERHAT00",
+      "category": "cosmetic_headgear",
+      "name": "Rooster Hat"
+    },
+    {
+      "row_index": 67,
+      "inventory_id": 75,
+      "primary": "DLC1SIDECARHELME",
+      "category": "cosmetic_headgear",
+      "name": "Sidecar Helmet"
+    },
+    {
+      "row_index": 68,
+      "inventory_id": 76,
+      "primary": "DLC1WELDINGHELME",
+      "category": "cosmetic_headgear",
+      "name": "Welding Helmet"
+    },
+    {
+      "row_index": 74,
+      "inventory_id": 90,
+      "primary": "DLC3WEAPSPECTER0",
+      "category": "weapon",
+      "name": "Specter"
+    },
+    {
+      "row_index": 75,
+      "inventory_id": 91,
+      "primary": "DLC3WEAPGRENLAUN",
+      "category": "weapon",
+      "name": "Launcher"
+    },
+    {
+      "row_index": 76,
+      "inventory_id": 92,
+      "primary": "DLC3WEAPENFORCER",
+      "category": "weapon",
+      "name": "Enforcer"
+    },
+    {
+      "row_index": 77,
+      "inventory_id": 93,
+      "primary": "DLC3WEAPRIFLEFAU",
+      "category": "free_weapon",
+      "name": "Full-Auto Rifle"
+    },
+    {
+      "row_index": 78,
+      "inventory_id": 94,
+      "primary": "DLC3WEAPDBLEBARL",
+      "category": "weapon",
+      "name": "Double Barrel"
+    },
+    {
+      "row_index": 79,
+      "inventory_id": 95,
+      "primary": "DLC3SKILLEXECUTR",
+      "category": "survival_skill",
+      "name": "Executioner"
+    },
+    {
+      "row_index": 80,
+      "inventory_id": 96,
+      "primary": "DLC3SKILLSCAVENG",
+      "category": "survival_skill",
+      "name": "Scavenger"
+    },
+    {
+      "row_index": 81,
+      "inventory_id": 97,
+      "primary": "DLC3SKILLDMGMRKR",
+      "category": "survival_skill",
+      "name": "Damage Marker"
+    },
+    {
+      "row_index": 82,
+      "inventory_id": 98,
+      "primary": "DLC3SKILLAWARENS",
+      "category": "survival_skill",
+      "name": "Awareness"
+    },
+    {
+      "row_index": 83,
+      "inventory_id": 99,
+      "primary": "DLC3SKILLFORTITU",
+      "category": "survival_skill",
+      "name": "Fortitude"
+    },
+    {
+      "row_index": 84,
+      "inventory_id": 100,
+      "primary": "DLC3SKILLGUNSLIN",
+      "category": "survival_skill",
+      "name": "Gunslinger"
+    },
+    {
+      "row_index": 85,
+      "inventory_id": 101,
+      "primary": "DLC3SKILLSABOTEU",
+      "category": "survival_skill",
+      "name": "Bomb Expert"
+    },
+    {
+      "row_index": 86,
+      "inventory_id": 102,
+      "primary": "DLC3SKILLAGILITY",
+      "category": "survival_skill",
+      "name": "Agility"
+    },
+    {
+      "row_index": 87,
+      "inventory_id": 103,
+      "primary": "DLC3TAUNTBANDERA",
+      "category": "cosmetic_gesture",
+      "name": "The GIF"
+    },
+    {
+      "row_index": 88,
+      "inventory_id": 104,
+      "primary": "DLC3TAUNTSNAP000",
+      "category": "cosmetic_gesture",
+      "name": "Oh Snap!"
+    },
+    {
+      "row_index": 89,
+      "inventory_id": 105,
+      "primary": "DLC3TAUNTVICOTRY",
+      "category": "cosmetic_gesture",
+      "name": "Victory"
+    },
+    {
+      "row_index": 90,
+      "inventory_id": 106,
+      "primary": "DLC3MPHATHELLCOW",
+      "category": "cosmetic_headgear",
+      "name": "Hell Cowboy Hat"
+    },
+    {
+      "row_index": 91,
+      "inventory_id": 107,
+      "primary": "DLC3MPHATSKULCOW",
+      "category": "cosmetic_headgear",
+      "name": "Skull Cowboy Hat"
+    },
+    {
+      "row_index": 92,
+      "inventory_id": 108,
+      "primary": "DLC3MPHATOUTLCOW",
+      "category": "cosmetic_headgear",
+      "name": "Outlaw Cowboy Hat"
+    },
+    {
+      "row_index": 93,
+      "inventory_id": 109,
+      "primary": "DLC3MPHATINFRNBB",
+      "category": "cosmetic_headgear",
+      "name": "Inferno Baseball Cap"
+    },
+    {
+      "row_index": 94,
+      "inventory_id": 110,
+      "primary": "DLC3MPHATMOHAWKT",
+      "category": "cosmetic_headgear",
+      "name": "Mohawk Toque"
+    },
+    {
+      "row_index": 95,
+      "inventory_id": 111,
+      "primary": "DLC3MPMASKBITER0",
+      "category": "cosmetic_headgear",
+      "name": "Biter Mask"
+    },
+    {
+      "row_index": 96,
+      "inventory_id": 112,
+      "primary": "DLC3MPMASKLETHER",
+      "category": "cosmetic_headgear",
+      "name": "Leather Mask"
+    },
+    {
+      "row_index": 97,
+      "inventory_id": 113,
+      "primary": "DLC3MPMASKWELDNG",
+      "category": "cosmetic_headgear",
+      "name": "Welding Mask"
+    },
+    {
+      "row_index": 98,
+      "inventory_id": 114,
+      "primary": "DLC3MPMASKBURLAP",
+      "category": "cosmetic_headgear",
+      "name": "Burlap Mask"
+    },
+    {
+      "row_index": 99,
+      "inventory_id": 115,
+      "primary": "DLC3MPMASKCATCHR",
+      "category": "cosmetic_headgear",
+      "name": "Catcher's Mask"
+    },
+    {
+      "row_index": 100,
+      "inventory_id": 116,
+      "primary": "DLC3MPMASKFIGHTR",
+      "category": "cosmetic_headgear",
+      "name": "Fighter Mask"
+    },
+    {
+      "row_index": 101,
+      "inventory_id": 117,
+      "primary": "DLC3MPMASKSKIN00",
+      "category": "cosmetic_headgear",
+      "name": "Skin Mask"
+    },
+    {
+      "row_index": 102,
+      "inventory_id": 118,
+      "primary": "DLC3MPMASKMANIAC",
+      "category": "cosmetic_headgear",
+      "name": "Maniac Clown Mask"
+    },
+    {
+      "row_index": 103,
+      "inventory_id": 119,
+      "primary": "DLC3MPMASKSADCLN",
+      "category": "cosmetic_headgear",
+      "name": "Sad Clown Mask"
+    },
+    {
+      "row_index": 104,
+      "inventory_id": 120,
+      "primary": "DLC3MPMASKBANDIT",
+      "category": "cosmetic_headgear",
+      "name": "Bandit Mask"
+    },
+    {
+      "row_index": 105,
+      "inventory_id": 121,
+      "primary": "DLC3MPHELMFIREWL",
+      "category": "cosmetic_headgear",
+      "name": "Fire Welding Helmet"
+    },
+    {
+      "row_index": 106,
+      "inventory_id": 122,
+      "primary": "DLC3MPHELMNITEMR",
+      "category": "cosmetic_headgear",
+      "name": "Nightmare Skull Helmet"
+    },
+    {
+      "row_index": 107,
+      "inventory_id": 123,
+      "primary": "DLC3MPHELMHIGHAL",
+      "category": "cosmetic_headgear",
+      "name": "High Altitude Helmet"
+    },
+    {
+      "row_index": 108,
+      "inventory_id": 124,
+      "primary": "DLC3MPHELMFOOTBL",
+      "category": "cosmetic_headgear",
+      "name": "Football Helmet"
+    },
+    {
+      "row_index": 109,
+      "inventory_id": 125,
+      "primary": "DLC3MPHELMSAMURI",
+      "category": "cosmetic_headgear",
+      "name": "Samurai Helmet"
+    },
+    {
+      "row_index": 110,
+      "inventory_id": 126,
+      "primary": "DLC3MPHELMFENCIN",
+      "category": "cosmetic_headgear",
+      "name": "Fencing Helmet"
+    },
+    {
+      "row_index": 111,
+      "inventory_id": 127,
+      "primary": "DLC4SCOPSEMIAUTO",
+      "category": "weapon",
+      "name": "Scoped Semi-Auto"
+    },
+    {
+      "row_index": 112,
+      "inventory_id": 128,
+      "primary": "DLC4SCOPFULLAUTO",
+      "category": "weapon",
+      "name": "Scoped Full-Auto"
+    },
+    {
+      "row_index": 113,
+      "inventory_id": 129,
+      "primary": "DLC4SCOPBURSTRFL",
+      "category": "weapon",
+      "name": "Scoped Burst"
+    },
+    {
+      "row_index": 114,
+      "inventory_id": 130,
+      "primary": "DLC4SCOPVARIRIFL",
+      "category": "weapon",
+      "name": "Variable Rifle"
+    },
+    {
+      "row_index": 115,
+      "inventory_id": 132,
+      "primary": "DLC5WEPSCROSSBOW",
+      "category": "weapon",
+      "name": "Crossbow"
+    },
+    {
+      "row_index": 116,
+      "inventory_id": 133,
+      "primary": "DLC5WEPSSHRTRIFL",
+      "category": "weapon",
+      "name": "Frontier Rifle"
+    },
+    {
+      "row_index": 117,
+      "inventory_id": 135,
+      "primary": "DLC5WEPSBRSTPSTL",
+      "category": "weapon",
+      "name": "Burst Pistol"
+    },
+    {
+      "row_index": 118,
+      "inventory_id": 134,
+      "primary": "DLC5WEPSTACTSHTG",
+      "category": "weapon",
+      "name": "Tactical Shotgun"
+    },
+    {
+      "row_index": 119,
+      "inventory_id": 136,
+      "primary": "DLC5SURVSKILWOLF",
+      "category": "survival_skill",
+      "name": "Lone Wolf"
+    },
+    {
+      "row_index": 120,
+      "inventory_id": 137,
+      "primary": "DLC5SURVSKIL2NDC",
+      "category": "survival_skill",
+      "name": "Second Chance"
+    },
+    {
+      "row_index": 121,
+      "inventory_id": 138,
+      "primary": "DLC5SURVSKILJACK",
+      "category": "survival_skill",
+      "name": "Jack of All Trades"
+    },
+    {
+      "row_index": 122,
+      "inventory_id": 139,
+      "primary": "DLC5SURVSKILLUCK",
+      "category": "survival_skill",
+      "name": "Lucky Break"
+    },
+    {
+      "row_index": 123,
+      "inventory_id": 140,
+      "primary": "DLC5SURVSKILLTHL",
+      "category": "survival_skill",
+      "name": "Lethal Efficiency"
+    },
+    {
+      "row_index": 124,
+      "inventory_id": 141,
+      "primary": "DLC5HATSVIKING00",
+      "category": "cosmetic_headgear",
+      "name": "Viking Hat"
+    },
+    {
+      "row_index": 125,
+      "inventory_id": 142,
+      "primary": "DLC5MASKPLAGUE00",
+      "category": "cosmetic_headgear",
+      "name": "Plague Mask"
+    },
+    {
+      "row_index": 126,
+      "inventory_id": 143,
+      "primary": "DLC5MASKSMILEY00",
+      "category": "cosmetic_headgear",
+      "name": "Smiley Mask"
+    },
+    {
+      "row_index": 127,
+      "inventory_id": 144,
+      "primary": "DLC5MASKOUTLAW00",
+      "category": "cosmetic_headgear",
+      "name": "Outlaw Mask"
+    },
+    {
+      "row_index": 128,
+      "inventory_id": 145,
+      "primary": "DLC5MASKSKIGOGLS",
+      "category": "cosmetic_headgear",
+      "name": "Ski Goggles"
+    },
+    {
+      "row_index": 129,
+      "inventory_id": 146,
+      "primary": "DLC5MASKBROKNGAS",
+      "category": "cosmetic_headgear",
+      "name": "Broken Gas Mask"
+    },
+    {
+      "row_index": 130,
+      "inventory_id": 147,
+      "primary": "DLC5HELMURBNCAMO",
+      "category": "cosmetic_headgear",
+      "name": "Urban Camo Helmet"
+    },
+    {
+      "row_index": 131,
+      "inventory_id": 148,
+      "primary": "DLC5HELMBALISTIC",
+      "category": "cosmetic_headgear",
+      "name": "Ballistic Helmet"
+    },
+    {
+      "row_index": 132,
+      "inventory_id": 149,
+      "primary": "DLC5GESTDUSTMSLF",
+      "category": "cosmetic_gesture",
+      "name": "Dust Myself Off"
+    },
+    {
+      "row_index": 133,
+      "inventory_id": 150,
+      "primary": "DLC5GESTEVILLAGH",
+      "category": "cosmetic_gesture",
+      "name": "Evil Laugh"
+    },
+    {
+      "row_index": 134,
+      "inventory_id": 151,
+      "primary": "DLC5GESTGAMEOVER",
+      "category": "cosmetic_gesture",
+      "name": "Game Over"
+    },
+    {
+      "row_index": 135,
+      "inventory_id": 152,
+      "primary": "DLC5GESTINTMDATN",
+      "category": "cosmetic_gesture",
+      "name": "Intimidation"
+    },
+    {
+      "row_index": 136,
+      "inventory_id": 153,
+      "primary": "DLC5GESTYOURDONE",
+      "category": "cosmetic_gesture",
+      "name": "You're Done"
+    },
+    {
+      "row_index": 137,
+      "inventory_id": 154,
+      "primary": "DLC5GESTCMBTFORM",
+      "category": "cosmetic_gesture",
+      "name": "Combat Formation"
+    },
+    {
+      "row_index": 138,
+      "inventory_id": 155,
+      "primary": "DLC5GESTSTRETCH0",
+      "category": "cosmetic_gesture",
+      "name": "Stretch"
+    },
+    {
+      "row_index": 139,
+      "inventory_id": 156,
+      "primary": "DLC5GESTWATCHYOU",
+      "category": "cosmetic_gesture",
+      "name": "I'm Watching You"
+    },
+    {
+      "row_index": 140,
+      "inventory_id": 157,
+      "primary": "DLC5EXECUTESRIFL",
+      "category": "execution_animation",
+      "name": "Rifle execution"
+    },
+    {
+      "row_index": 141,
+      "inventory_id": 158,
+      "primary": "DLC5EXECUTESAUTO",
+      "category": "execution_animation",
+      "name": "Automatic weapon execution"
+    },
+    {
+      "row_index": 142,
+      "inventory_id": 159,
+      "primary": "DLC5EXECUTESSNPR",
+      "category": "execution_animation",
+      "name": "Sniper execution"
+    },
+    {
+      "row_index": 143,
+      "inventory_id": 160,
+      "primary": "DLC5EXECUTESBOW0",
+      "category": "execution_animation",
+      "name": "Bow execution"
+    },
+    {
+      "row_index": 144,
+      "inventory_id": 161,
+      "primary": "DLC5EXECUTESRVLR",
+      "category": "execution_animation",
+      "name": "Revolver execution"
+    },
+    {
+      "row_index": 145,
+      "inventory_id": 162,
+      "primary": "DLC5EXECUTESPSTL",
+      "category": "execution_animation",
+      "name": "Pistol execution"
+    },
+    {
+      "row_index": 146,
+      "inventory_id": 163,
+      "primary": "DLC5EXECUTESGSHV",
+      "category": "execution_animation",
+      "name": "Ground Shiv execution"
+    },
+    {
+      "row_index": 147,
+      "inventory_id": 164,
+      "primary": "DLC5EXECUTESSSHV",
+      "category": "execution_animation",
+      "name": "Stealth Shiv execution"
+    },
+    {
+      "row_index": 148,
+      "inventory_id": 165,
+      "primary": "DLC5EXECUTESSHTG",
+      "category": "execution_animation",
+      "name": "Shotgun execution"
+    }
+  ],
+  "excluded": [
+    {
+      "row_index": 0,
+      "inventory_id": 40,
+      "primary": "PROMOSPUPGRADESF",
+      "name": "Single-player upgrades",
+      "reason": "Administrative, campaign or progression/promotion entry."
+    },
+    {
+      "row_index": 1,
+      "inventory_id": 81,
+      "primary": "PROMOJOELSKIN001",
+      "name": "Joel skin",
+      "reason": "Administrative, campaign or progression/promotion entry."
+    },
+    {
+      "row_index": 2,
+      "inventory_id": 82,
+      "primary": "PROMOELLIESKIN01",
+      "name": "Ellie skin",
+      "reason": "Administrative, campaign or progression/promotion entry."
+    },
+    {
+      "row_index": 3,
+      "inventory_id": 5,
+      "primary": "THELASTOFUSONPAS",
+      "name": "Online pass",
+      "reason": "Administrative, campaign or progression/promotion entry."
+    },
+    {
+      "row_index": 4,
+      "inventory_id": 6,
+      "primary": "PROMOEXTRASUPPLY",
+      "name": "Extra supplies",
+      "reason": "Administrative, campaign or progression/promotion entry."
+    },
+    {
+      "row_index": 5,
+      "inventory_id": 131,
+      "primary": "DUMMYPROMOCODE00",
+      "name": "Dummy promotion",
+      "reason": "Administrative, campaign or progression/promotion entry."
+    },
+    {
+      "row_index": 6,
+      "inventory_id": 7,
+      "primary": "PROMOLOADOUTPOIN",
+      "name": "Loadout points",
+      "reason": "Administrative, campaign or progression/promotion entry."
+    },
+    {
+      "row_index": 7,
+      "inventory_id": 8,
+      "primary": "PROMOEARLYBRAWLR",
+      "name": "Early Brawler",
+      "reason": "Administrative, campaign or progression/promotion entry."
+    },
+    {
+      "row_index": 8,
+      "inventory_id": 9,
+      "primary": "PROMOHATSHELMETS",
+      "name": "Promotional hats and helmets",
+      "reason": "Administrative, campaign or progression/promotion entry."
+    },
+    {
+      "row_index": 9,
+      "inventory_id": 11,
+      "primary": "PROMOFLAGHATS000",
+      "name": "Promotional flag hats",
+      "reason": "Administrative, campaign or progression/promotion entry."
+    },
+    {
+      "row_index": 10,
+      "inventory_id": 85,
+      "primary": "THELASTOFUSDLC04",
+      "name": "Beach and Financial Plaza",
+      "reason": "Map requires separate assets."
+    },
+    {
+      "row_index": 69,
+      "inventory_id": 77,
+      "primary": "DLC1NIGHTMAREBUN",
+      "name": "Nightmare",
+      "reason": "Bundle-only alias; individual cosmetic rows are configured separately."
+    },
+    {
+      "row_index": 70,
+      "inventory_id": 78,
+      "primary": "DLC1GOVBUNDLE000",
+      "name": "Government (short label)",
+      "reason": "Bundle-only alias; individual cosmetic rows are configured separately."
+    },
+    {
+      "row_index": 71,
+      "inventory_id": 78,
+      "primary": "DLC1GOVERNMNTBUN",
+      "name": "Government (alternate label)",
+      "reason": "Bundle-only alias; individual cosmetic rows are configured separately."
+    },
+    {
+      "row_index": 72,
+      "inventory_id": 79,
+      "primary": "DLC1RALLYMASKBUN",
+      "name": "Rally",
+      "reason": "Bundle-only alias; individual cosmetic rows are configured separately."
+    },
+    {
+      "row_index": 73,
+      "inventory_id": 80,
+      "primary": "DLC1BYGONESBUNDL",
+      "name": "Bygones",
+      "reason": "Bundle-only alias; individual cosmetic rows are configured separately."
+    }
+  ]
+}
