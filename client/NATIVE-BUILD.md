@@ -1,4 +1,4 @@
-# Stragglers 0.6.6-beta.2 Windows runtime
+# Stragglers 0.6.7-beta.1 Windows runtime
 
 This guide covers the native runtime in the Windows x64 package. Use the separate client packaging instructions for the launcher and remaining dependencies.
 

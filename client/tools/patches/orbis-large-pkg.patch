@@ -1,0 +1,283 @@
+diff --git a/orbis-cli/Cargo.toml b/orbis-cli/Cargo.toml
+index f296b6b..1f25707 100644
+--- a/orbis-cli/Cargo.toml
++++ b/orbis-cli/Cargo.toml
+@@ -37,7 +37,7 @@ rustix = { version = "1", features = ["fs"] }
+ 
+ [target.'cfg(windows)'.dependencies]
+ winx = "0.36.4"
+-windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem"] }
++windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Memory"] }
+ 
+ # SHA-256 runtime detection with software fallback; leave x86 backends unchanged.
+ [target.'cfg(all(target_arch = "aarch64", any(target_os = "macos", target_os = "linux")))'.dependencies]
+diff --git a/orbis-cli/src/commands.rs b/orbis-cli/src/commands.rs
+index dbca014..49d6c04 100644
+--- a/orbis-cli/src/commands.rs
++++ b/orbis-cli/src/commands.rs
+@@ -18,7 +18,7 @@ mod install;
+ mod verify;
+ 
+ type Result<T> = std::result::Result<T, Box<dyn StdError>>;
+-type Package = orbis_pkg::Pkg<memmap2::Mmap>;
++type Package = orbis_pkg::Pkg<orbis_cli::PkgMap>;
+ 
+ #[derive(Debug, Snafu)]
+ enum Error {
+diff --git a/orbis-cli/src/lib.rs b/orbis-cli/src/lib.rs
+index 0087a28..8d206fb 100644
+--- a/orbis-cli/src/lib.rs
++++ b/orbis-cli/src/lib.rs
+@@ -31,6 +31,7 @@ pub mod extract;
+ mod fs_output;
+ pub mod install;
+ mod inventory;
++mod mapping;
+ pub mod progress;
+ 
+ #[cfg(test)]
+@@ -41,6 +42,7 @@ pub use self::extract::{
+     ExtractError, ExtractOptions, ExtractionReport, IntegrityReport, ListedItem, PkgExtractor,
+     SkippedEntry,
+ };
++pub use self::mapping::PkgMap;
+ pub use self::progress::{ExtractProgress, SilentProgress};
+ 
+ #[cfg(feature = "cli")]
+@@ -79,7 +81,7 @@ pub enum OpenPkgError {
+ /// This function uses `unsafe` internally to create a memory map. The caller
+ /// must ensure the file is not modified or truncated while the returned `Pkg`
+ /// is in use.
+-pub unsafe fn open_pkg(path: &Path) -> Result<orbis_pkg::Pkg<memmap2::Mmap>, OpenPkgError> {
++pub unsafe fn open_pkg(path: &Path) -> Result<orbis_pkg::Pkg<PkgMap>, OpenPkgError> {
+     let mut pkg = unsafe { inspect_pkg(path)? };
+     pkg.load_entry_keys().context(ParsePkgSnafu)?;
+     pkg.load_pfs_key().context(ParsePkgSnafu)?;
+@@ -92,7 +94,7 @@ pub unsafe fn open_pkg(path: &Path) -> Result<orbis_pkg::Pkg<memmap2::Mmap>, Ope
+ ///
+ /// The input file must not be modified or truncated while the returned package
+ /// is in use, as with [`open_pkg`].
+-pub unsafe fn inspect_pkg(path: &Path) -> Result<orbis_pkg::Pkg<memmap2::Mmap>, OpenPkgError> {
++pub unsafe fn inspect_pkg(path: &Path) -> Result<orbis_pkg::Pkg<PkgMap>, OpenPkgError> {
+     // Check before opening: opening a directory fails on Windows, and opening
+     // a FIFO can block on Unix. Recheck the actual handle below as well.
+     snafu::ensure!(
+@@ -104,6 +106,6 @@ pub unsafe fn inspect_pkg(path: &Path) -> Result<orbis_pkg::Pkg<memmap2::Mmap>,
+         file.metadata().context(MetadataSnafu)?.is_file(),
+         NotFileSnafu
+     );
+-    let raw = unsafe { memmap2::Mmap::map(&file).context(MmapFileSnafu)? };
++    let raw = unsafe { PkgMap::map(&file).context(MmapFileSnafu)? };
+     orbis_pkg::Pkg::parse(raw).context(ParsePkgSnafu)
+ }
+diff --git a/orbis-cli/src/mapping.rs b/orbis-cli/src/mapping.rs
+new file mode 100644
+index 0000000..5acaba0
+--- /dev/null
++++ b/orbis-cli/src/mapping.rs
+@@ -0,0 +1,205 @@
++//! Read-only view of a whole package file as one continuous byte range.
++
++use memmap2::Mmap;
++use std::fs::File;
++use std::io;
++
++/// A memory-mapped package file.
++///
++/// The file is mapped as one block when the system allows it. Wine turns that into a private,
++/// writable mapping, which Linux refuses when the file is larger than RAM plus swap (a 43 GB
++/// package on a Steam Deck). Linux judges each mapping on its own, so on Windows builds the
++/// fallback maps the file as adjacent pieces that still read as one block.
++pub struct PkgMap(Inner);
++
++enum Inner {
++    Whole(Mmap),
++    #[cfg(windows)]
++    Pieces(pieces::Pieces),
++}
++
++impl PkgMap {
++    /// # Safety
++    ///
++    /// The file must not be modified or truncated while the map is in use.
++    pub(crate) unsafe fn map(file: &File) -> io::Result<Self> {
++        match unsafe { Mmap::map(file) } {
++            Ok(map) => Ok(Self(Inner::Whole(map))),
++            #[cfg(windows)]
++            Err(error) if pieces::out_of_memory(&error) => {
++                unsafe { pieces::Pieces::map(file, pieces::PIECE) }
++                    .map(|map| Self(Inner::Pieces(map)))
++            }
++            Err(error) => Err(error),
++        }
++    }
++}
++
++impl AsRef<[u8]> for PkgMap {
++    fn as_ref(&self) -> &[u8] {
++        match &self.0 {
++            Inner::Whole(map) => map,
++            #[cfg(windows)]
++            Inner::Pieces(map) => map.as_slice(),
++        }
++    }
++}
++
++#[cfg(windows)]
++mod pieces {
++    use std::fs::File;
++    use std::io;
++    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
++    use std::ptr::{null, null_mut};
++    use windows_sys::Win32::Foundation::{ERROR_COMMITMENT_LIMIT, ERROR_NOT_ENOUGH_MEMORY};
++    use windows_sys::Win32::System::Memory::{
++        CreateFileMappingW, FILE_MAP_READ, MEM_RELEASE, MEM_RESERVE, MEMORY_MAPPED_VIEW_ADDRESS,
++        MapViewOfFileEx, PAGE_NOACCESS, PAGE_READONLY, UnmapViewOfFile, VirtualAlloc, VirtualFree,
++    };
++
++    /// Small enough for a PC with little memory, large enough to keep the number of views low.
++    /// A multiple of the 64 KB that views have to start on.
++    pub(super) const PIECE: usize = 1 << 30;
++
++    /// Another thread can take the address range between freeing and mapping it.
++    const ATTEMPTS: usize = 8;
++
++    pub(super) fn out_of_memory(error: &io::Error) -> bool {
++        matches!(
++            error.raw_os_error().map(|code| code as u32),
++            Some(ERROR_NOT_ENOUGH_MEMORY | ERROR_COMMITMENT_LIMIT)
++        )
++    }
++
++    /// Adjacent read-only views of one file. The views keep the file mapping alive.
++    pub(super) struct Pieces {
++        base: *mut u8,
++        /// Bytes mapped so far, from `base` on. The whole file once `map` has returned.
++        len: usize,
++        piece: usize,
++    }
++
++    // The views are read-only and stay in place until drop.
++    unsafe impl Send for Pieces {}
++    unsafe impl Sync for Pieces {}
++
++    impl Pieces {
++        /// # Safety
++        ///
++        /// The file must not be modified or truncated while the views are in use.
++        pub(super) unsafe fn map(file: &File, piece: usize) -> io::Result<Self> {
++            let size = usize::try_from(file.metadata()?.len()).map_err(io::Error::other)?;
++            let handle = unsafe {
++                CreateFileMappingW(file.as_raw_handle(), null(), PAGE_READONLY, 0, 0, null())
++            };
++            if handle.is_null() {
++                return Err(io::Error::last_os_error());
++            }
++            let mapping = unsafe { OwnedHandle::from_raw_handle(handle) };
++
++            let mut attempt = 1;
++            loop {
++                match unsafe { Self::map_at_free_range(&mapping, size, piece) } {
++                    Err(_) if attempt < ATTEMPTS => attempt += 1,
++                    result => return result,
++                }
++            }
++        }
++
++        unsafe fn map_at_free_range(
++            mapping: &OwnedHandle,
++            size: usize,
++            piece: usize,
++        ) -> io::Result<Self> {
++            // Reserving finds a free range that fits the whole file. It uses no memory.
++            let base = unsafe { VirtualAlloc(null(), size, MEM_RESERVE, PAGE_NOACCESS) };
++            if base.is_null() {
++                return Err(io::Error::last_os_error());
++            }
++            if unsafe { VirtualFree(base, 0, MEM_RELEASE) } == 0 {
++                return Err(io::Error::last_os_error());
++            }
++
++            // Dropped on an error below, which takes away the views made so far.
++            let mut views = Self {
++                base: base.cast(),
++                len: 0,
++                piece,
++            };
++            while views.len < size {
++                let offset = views.len as u64;
++                let bytes = piece.min(size - views.len);
++                let view = unsafe {
++                    MapViewOfFileEx(
++                        mapping.as_raw_handle(),
++                        FILE_MAP_READ,
++                        (offset >> 32) as u32,
++                        offset as u32,
++                        bytes,
++                        views.base.add(views.len).cast(),
++                    )
++                };
++                if view.Value.is_null() {
++                    return Err(io::Error::last_os_error());
++                }
++                views.len += bytes;
++            }
++            Ok(views)
++        }
++
++        pub(super) fn as_slice(&self) -> &[u8] {
++            unsafe { std::slice::from_raw_parts(self.base, self.len) }
++        }
++    }
++
++    impl Drop for Pieces {
++        fn drop(&mut self) {
++            for offset in (0..self.len).step_by(self.piece) {
++                let view = MEMORY_MAPPED_VIEW_ADDRESS {
++                    Value: unsafe { self.base.add(offset) }.cast(),
++                };
++                unsafe { UnmapViewOfFile(view) };
++            }
++            self.base = null_mut();
++        }
++    }
++
++    #[cfg(test)]
++    mod tests {
++        use super::*;
++        use std::io::Write;
++
++        const GRANULE: usize = 64 * 1024;
++
++        fn file_with(bytes: &[u8]) -> tempfile::NamedTempFile {
++            let mut file = tempfile::NamedTempFile::new().unwrap();
++            file.write_all(bytes).unwrap();
++            file
++        }
++
++        #[test]
++        fn pieces_read_as_one_block() {
++            for size in [1, GRANULE, 3 * GRANULE, 5 * GRANULE + 123] {
++                let bytes: Vec<u8> = (0..size).map(|i| (i / 7 % 251) as u8).collect();
++                let file = file_with(&bytes);
++                let map = unsafe { Pieces::map(file.as_file(), GRANULE) }.unwrap();
++                assert_eq!(map.as_slice(), bytes, "{size} bytes");
++            }
++        }
++
++        #[test]
++        fn dropping_the_pieces_lets_go_of_the_file() {
++            let file = file_with(&vec![1; 3 * GRANULE]);
++            drop(unsafe { Pieces::map(file.as_file(), GRANULE) }.unwrap());
++            // Windows refuses to shorten a file while any view of it is left.
++            file.as_file().set_len(0).unwrap();
++        }
++
++        #[test]
++        fn only_memory_errors_use_the_fallback() {
++            assert!(out_of_memory(&io::Error::from_raw_os_error(8)));
++            assert!(out_of_memory(&io::Error::from_raw_os_error(1455)));
++            assert!(!out_of_memory(&io::Error::from_raw_os_error(5)));
++        }
++    }
++}

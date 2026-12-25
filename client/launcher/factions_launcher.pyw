@@ -155,7 +155,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     from stragglers_ui import brand, open_link, ReleaseView
     brand(root)
     releases = getattr(parent, 'stragglers_releases', None) or ReleaseView(root, auto=not smoke)
-    releases.header(root)
+    releases.header(root, lambda: close())   # defined below
     tabs = ttk.Notebook(root); tabs.pack(fill='both', expand=True)
     panel = ttk.Frame(tabs); tabs.add(panel, text=tr('Multiplayer setup'))
     load_error = None
@@ -247,6 +247,10 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     from factions_telemetry_panel import TelemetryPanel
     telemetry = TelemetryPanel(tabs, ROOT, snapshot_path=settings.folder/'factions-telemetry.json')
     tabs.add(telemetry, text=tr('Live connection'))
+    from factions_trophy_panel import TrophyPanel
+    trophies = TrophyPanel(tabs, settings.folder, choice=saved.get('trophies_choice'),
+                           save=lambda choice: save_preference('trophies_choice', choice, tr('Trophies')))
+    tabs.add(trophies, text=tr('Trophies'))
     overlay = OverlayPublisher()
     results = queue.Queue()
     state = {'process': None, 'log': None, 'credential': None, 'cancel': threading.Event(), 'busy': False, 'closed': False, 'last_exit': None, 'auth_action': None}
@@ -458,6 +462,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         # Drop the roster immediately on sign-out, server changes and disable.
         available = enabled.get() and not smoke and not (state['busy'] and state['auth_action'])
         community.set_credential(state['credential'] if available else None)
+        trophies.set_credential(state['credential'] if available else None)
 
     def sync_controls():
         running = bool(state['process'] and state['process'].poll() is None)
@@ -485,7 +490,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         def descendants(widget):
             for child in widget.winfo_children():
                 # Players can read the rules and join before enabling multiplayer.
-                if child in (support, community, picker, membership): continue
+                if child in (support, community, picker, membership, trophies): continue
                 if isinstance(child, (ttk.Button, tk.Button, ttk.Entry, tk.Entry, ttk.Checkbutton)):
                     switch(child, active)
                 descendants(child)
@@ -597,6 +602,8 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         assert health.winfo_reqheight() <= health.winfo_height(), 'Health checks clipped'
         tabs.select(telemetry); telemetry.refresh(); root.update()
         assert telemetry.winfo_reqheight() <= telemetry.winfo_height(), 'Live telemetry clipped'
+        tabs.select(trophies); root.update()
+        assert trophies.winfo_reqheight() <= trophies.winfo_height(), 'Trophies clipped'
         tabs.select(support); root.update()
         assert support.winfo_reqheight() <= support.winfo_height(), 'Troubleshooting clipped'
         health.close(); root.destroy(); return
@@ -608,4 +615,4 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
 if __name__ == '__main__':
     from factions_instance import guard_startup
     if '--smoke-test' in sys.argv or guard_startup(): main('--smoke-test' in sys.argv)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25. See CHANGES.md.

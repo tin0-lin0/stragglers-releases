@@ -23,11 +23,13 @@ def profile_url(url, account):
     parsed = urlsplit(url)
     if parsed.scheme not in ('http', 'https') or parsed.username or parsed.password or parsed.fragment:
         return False
-    # Exact observed PS4 proxy, path-style S3 and virtual-hosted S3 routes.
-    suffix = f"/profiles/{account}/profile.21"
-    return ((parsed.hostname in ('127.0.0.1', 'localhost') and parsed.path == '/s3/t1ps4.final.prod' + suffix) or
-            (parsed.hostname == 's3.amazonaws.com' and parsed.path == '/t1ps4.final.prod' + suffix) or
-            (parsed.hostname == 't1ps4.final.prod.s3.amazonaws.com' and parsed.path == suffix))
+    # Exact observed PS4 proxy, path-style S3 and virtual-hosted S3 routes. The
+    # game writes the account ID as unpadded hex; the server may send either form.
+    short = account.lstrip('0')
+    suffixes = [f"/profiles/{name}/profile.21" for name in {short, short.zfill(16)}] if short else []
+    return ((parsed.hostname in ('127.0.0.1', 'localhost') and parsed.path in ['/s3/t1ps4.final.prod' + s for s in suffixes]) or
+            (parsed.hostname == 's3.amazonaws.com' and parsed.path in ['/t1ps4.final.prod' + s for s in suffixes]) or
+            (parsed.hostname == 't1ps4.final.prod.s3.amazonaws.com' and parsed.path in suffixes))
 
 
 class ProfileBridge(socketserver.ThreadingTCPServer):
@@ -89,4 +91,4 @@ class ProfileHandler(socketserver.BaseRequestHandler):
             print(f'Profile transport failed ({type(exc).__name__})', flush=True)
         try: self.request.sendall(struct.pack('!4sII', b'FPR1', status, len(response)) + response)
         except OSError: pass
-# Stragglers Online changes on 2026-11-16, 2026-12-20. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-12-20, 2026-12-25. See CHANGES.md.

@@ -1,5 +1,42 @@
 STRAGGLERS CLIENT — VERSION HISTORY
 
+0.6.7-beta.2 — Easier installation
+
+DEVELOPER'S NOTE
+This is a test build. Please tell us how aiming and movement feel, and report new graphics errors or stutter. Even frame delivery can be turned off in the main launcher. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in.
+
+WHAT'S NEW
+• Installing from PKG no longer stops with "Not enough memory" on Linux PCs and handhelds that have less memory than the package size.
+• RecompLauncher's Easy Setup now checks and unpacks your game. This can take 30 minutes or more. If your game is already set up, it is only checked.
+• The launcher windows have a Close button.
+
+INSTALLATION AND COMPATIBILITY
+With RecompLauncher, update RecompLauncher itself first. Old versions show no progress while your game is unpacked.
+Without RecompLauncher, extract into a new folder. Your sign-in, game folders, multiplayer settings and multiplayer progress carry over.
+Campaign saves and the main launcher's settings stay in the old folder. To take them along, copy analysis\tlou-user from the old client folder to the same place in the new one before your first start.
+Keep your previous client folder in case you want to go back.
+You can play together with people on earlier 0.6 versions. Protocol 2 is unchanged.
+
+0.6.7-beta.1 — Smoother frames, a freeze fix and trophies
+
+DEVELOPER'S NOTE
+This is a test build. Please tell us how aiming and movement feel, and report new graphics errors or stutter. Even frame delivery can be turned off in the main launcher. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in.
+
+WHAT'S NEW
+• Less micro-stutter in multiplayer on NVIDIA graphics cards. Controls may respond about 2 ms later. Other cards work as before. Change it under Even frame delivery in the main launcher.
+• Fixed a bug that could freeze the game for good while it was loading or playing.
+• New Trophies tab in Multiplayer: the 18 Factions trophies, how to earn them and which ones you have. Trophies you already earned are included.
+• Your trophies are shown to other members on stragglers.online. This is on by default. Untick the option in the Trophies tab to keep them on your PC. That also removes your list from the website.
+• Multiplayer checks the game and update folders before connecting. It flags the wrong edition, a mismatched update or missing files.
+• Watch the setup video from the main launcher and see clearer multiplayer options in every supported language.
+• You can opt in to sharing the launcher version when connected. This is off by default.
+
+INSTALLATION AND COMPATIBILITY
+Extract into a new folder. Your sign-in, game folders, multiplayer settings and multiplayer progress carry over.
+Campaign saves and the main launcher's settings stay in the old folder. To take them along, copy analysis\tlou-user from the old client folder to the same place in the new one before your first start.
+Keep your previous client folder in case you want to go back.
+You can play together with people on earlier 0.6 versions. Protocol 2 is unchanged.
+
 0.6.6-beta.3 — Game folder checks and guided setup
 
 DEVELOPER'S NOTE

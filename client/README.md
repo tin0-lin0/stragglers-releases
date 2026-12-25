@@ -1,4 +1,4 @@
-# Stragglers Online · 0.6.6-beta.3 for Windows x64
+# Stragglers Online · 0.6.7-beta.2 for Windows x64
 
 This snapshot contains the Stragglers launcher, native runtime and multiplayer client. The matching library sources, build recipes and notices are in the unchanged dependency archive linked below. See [CHANGES.md](CHANGES.md) for changes to [Raven's port](https://github.com/ravencaio/tlou-remastered-pc/tree/v0.2.4).
 
@@ -12,15 +12,15 @@ SHA-256 `63fa632e38362e23716a66e5b17b9af94c5674af6b465ee99cfabd58f2b098d3`
 Use a short writable path, Windows x64, Python 3.11 or newer and MSYS2 CLANG64. Keep file names and line endings intact. Run the following from the extracted directory in PowerShell.
 
 1. Install the packages in [NATIVE-BUILD.md](NATIVE-BUILD.md). Run the native build command below. The vendored submodules and FSR patches are in place.
-2. Supply the third-party redistributables. The simplest option uses the published Windows ZIP as an input for the portable Python environment, iced-x86, MSYS2 DLLs, Orbis and license files. Only third-party paths in `vendor-inputs.json` are read. Neither the Stragglers launcher nor the game runtime is taken from that ZIP. See below for a directory-based build.
+2. Supply the third-party redistributables. The simplest option uses the matching Windows ZIP as an input for the portable Python environment, iced-x86, MSYS2 DLLs, Orbis and license files. Only third-party paths in `vendor-inputs.json` are read. Neither the Stragglers launcher nor the game runtime is taken from that ZIP. See below for a directory-based build.
 3. Use a new output directory. The packager compiles the starter and Windows resources, installs scripts and dependencies, checks the inventory and writes a ZIP and SHA-256 file.
 
 ```powershell
 .\build-native.ps1 -MsysRoot C:\msys64 -BuildDir ..\native-build -Jobs 4
-python -B tools\build_client_066.py --native ..\native-build\gow3-probe.exe --release ..\Stragglers-Client-0.6.6-beta.3-windows-x64.zip --output ..\client-build
+python -B tools\build_client_067.py --native ..\native-build\gow3-probe.exe --release ..\Stragglers-Client-0.6.7-beta.2-windows-x64.zip --output ..\client-build
 ```
 
-The original Windows ZIP has SHA-256 `13fd47b04a0ca43c626624a2a5e85b3aea1db553c93c902f5661007a103e36ed`. The source build includes dated modification notices, a corrected DLL inventory and the GPLv3 text. Compiler and linker versions, timestamps, file order and build IDs can also affect the result. Rebuilt ZIPs have their own digests.
+The original Windows ZIP has SHA-256 `87180e241957759160501fc1d9111dba34d6caafaf4702a7cc84c4d9a8343c9f`. The source build includes dated modification notices, a corrected DLL inventory and the GPLv3 text. Compiler and linker versions, timestamps, file order and build IDs can also affect the result. Rebuilt ZIPs have their own digests.
 
 ## Supply or modify the third-party components
 
@@ -28,7 +28,7 @@ Instead of `--release`, pass `--dependencies ..\vendor`. Place third-party files
 
 - See the companion archive under `msys2/` for packages, recipes, patches and matching DLL names. Its `static/` directory supplies additional native library sources. DLLs go under `gow3_pc/out/`. Windows system components and build tools come from your installation.
 - Use a Windows x64 CPython 3.10.11 installation with Tk under `python/`. The Python packages are cffi 2.0.0, cryptography 46.0.7, Pillow 12.3.0 and pycparser 2.23. Put iced-x86 1.21.0 in `gow3_pc/out/pydeps/`. Their source distributions are under `portable/`.
-- For Orbis, use `python tools/build_pkg_extractor.py` with Git and a Rust toolchain, or build the matching companion snapshot with Cargo as described in the companion README. Copy the contents of the generated `gow3_pc/out/orbis/` to `tools/orbis/` under the dependency directory, retaining notices and updating the manifest digest if needed.
+- For Orbis, run `python tools/build_pkg_extractor.py` from the snapshot with Git and Rust installed. The script checks out acf5f5d64cd5095fd6227cafe995863c7750b833 and applies tools/patches/orbis-large-pkg.patch before compiling. To use a clean local Git checkout at this revision, add --source with its path. In directory mode copy the generated gow3_pc/out/orbis/ contents to tools/orbis/ under the dependency directory and use --modified-dependencies for a local build. Keep the notices.
 - Use the original third-party license files under `licenses/`. The package inventory in this archive's `THIRD-PARTY.txt` supersedes the list in the original Windows ZIP. Keep the notices and license texts with the copies they cover.
 
 ## Installation and checks

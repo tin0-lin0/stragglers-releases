@@ -1,6 +1,6 @@
 {
   "product": "Stragglers Client",
-  "version": "0.6.6-beta.3",
+  "version": "0.6.7-beta.2",
   "platform": "windows-x64",
   "channel": "beta",
   "maximum_players": 8,
@@ -11,7 +11,7 @@
     6
   ],
   "client_protocol": 2,
-  "playtest_status": "Local packaging candidate. Gameplay and Proton tests pending.",
+  "playtest_status": "Local release candidate. Playtester acceptance pending.",
   "launcher_executable": "TLOU Stragglers Online Launcher.exe",
-  "developer_note": "For multiplayer, use the US base game (CUSA00552) and update 1.11. If you already extracted them, choose the folder containing eboot.bin for each. Single player needs no sign-in."
+  "developer_note": "This is a test build. Please tell us how aiming and movement feel, and report new graphics errors or stutter. Even frame delivery can be turned off in the main launcher. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in."
 }

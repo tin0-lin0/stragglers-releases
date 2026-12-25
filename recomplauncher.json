@@ -8,11 +8,33 @@
   "start": {
     "program": [
       "TLOU Stragglers Online Launcher.exe"
+    ]
+  },
+  "prepare": {
+    "program": [
+      "python/python.exe"
     ],
-    "env": {
-      "STRAGGLERS_GAME": "{input:game}",
-      "STRAGGLERS_UPDATE": "{input:update}"
-    }
+    "args": [
+      "-I",
+      "-B",
+      "{install}/tools/pkg_setup.py",
+      "--game={input:game}",
+      "--update={input:update}"
+    ],
+    "label": "Checking and unpacking your game. This can take 30 minutes or more.",
+    "timeout": 14400,
+    "done": [
+      "{data}/analysis/setup-complete.json"
+    ],
+    "keeps_copy": true
+  },
+  "folders": {
+    "game": [
+      {
+        "path": "{data}/CUSA00552",
+        "if": "{data}/analysis/packages-unpacked.json"
+      }
+    ]
   },
   "inputs": [
     {

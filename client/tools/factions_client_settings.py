@@ -159,11 +159,16 @@ class ClientSettings:
         if not isinstance(data, dict): raise ValueError('Invalid launcher settings.')
         return self._managed_paths(data, storing=False)
 
+    def managed_inputs(self):
+        """Digests of the SDK selections that were saved as folders."""
+        saved = self._folder_settings().get('managed_inputs')
+        return saved if isinstance(saved, dict) else {}
+
     def new_inputs(self, choices):
         """Let later manual choices win until the SDK selection changes."""
         data = self._folder_settings()
-        previous = data.get('managed_inputs')
-        if not isinstance(previous, dict):
+        previous = self.managed_inputs()
+        if not previous:
             return choices
         return {k: v for k, v in choices.items()
                 if not data.get(k) or previous.get(k) != hashlib.sha256(v.encode()).hexdigest()}
@@ -198,4 +203,4 @@ class ClientSettings:
 
     def forget_credential(self, server):
         self._protected_path('accounts', server).unlink(missing_ok=True)
-# Stragglers Online changes on 2026-11-16, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25. See CHANGES.md.

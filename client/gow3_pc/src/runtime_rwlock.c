@@ -82,6 +82,15 @@ static int32_t acquire(Rwlock **handle, enum Operation op, const GuestTime *time
         pthread_mutex_unlock(&registry_lock); return error(attempt ? EBUSY : EDEADLK);
     }
     if (h && h->readers==UINT_MAX) { pthread_mutex_unlock(&registry_lock); return error(EAGAIN); }
+    if (h && h->readers) {
+        /* This thread already reads. The console grants it another read even with a writer
+         * waiting; the host lock would block it behind that writer, which waits for this very
+         * thread: neither ever continues. Count it; only the last unlock releases the host lock. */
+        static int logged;
+        if (!logged) { logged=1; printf("Runtime: rwlock read again by a reading thread (writer or other calls in flight: %u)\n",r->inflight); }
+        ++h->readers; ++reads;
+        pthread_mutex_unlock(&registry_lock); return 0;
+    }
     if (!h) {
         h=calloc(1,sizeof(*h));
         if (!h) { pthread_mutex_unlock(&registry_lock); return error(ENOMEM); }
@@ -122,7 +131,7 @@ static ABI int32_t rw_unlock(Rwlock **handle) {
     Holder *h=r->holders;
     while (h && !pthread_equal(h->thread,pthread_self())) h=h->next;
     if (!h || (!h->readers && !h->writer)) { pthread_mutex_unlock(&registry_lock); return error(EPERM); }
-    int e=pthread_rwlock_unlock(&r->native);
+    int e=h->readers>1 ? 0 : pthread_rwlock_unlock(&r->native);
     if (!e) { if (h->writer) h->writer=0; else --h->readers; ++unlocks; }
     prune_locked(r,h);
     pthread_mutex_unlock(&registry_lock); return error(e);
@@ -159,4 +168,4 @@ void runtime_rwlock_report(void) {
     printf("Runtime: rwlocks created=%zu, reads=%zu, writes=%zu, unlocks=%zu\n",created,reads,writes,unlocks);
     pthread_mutex_unlock(&registry_lock);
 }
-
+// Stragglers Online changes on 2026-12-25. See CHANGES.md.

@@ -24,6 +24,11 @@ UPDATE_PATH = '/downloads/client-latest.json'
 STARTER_NAME = 'TLOU Stragglers Online Launcher.exe'
 
 
+def close_button(parent, close):
+    """Steam Deck's Game Mode shows no title bar, so every window needs its own way out."""
+    return ttk.Button(parent, text=translator(parent)('Close'), command=close)
+
+
 def open_link(parent, url):
     try:
         if webbrowser.open(url):
@@ -193,7 +198,7 @@ class ReleaseView:
         for label, translate in self._headers:
             label.configure(text=translate(key, **values))
 
-    def header(self, parent):
+    def header(self, parent, close=None):
         tr = translator(parent)
         frame = tk.Frame(parent, bg='#17201a', padx=18, pady=10)
         frame.pack(fill='x')
@@ -204,6 +209,8 @@ class ReleaseView:
         text = tk.Frame(frame, bg='#17201a'); text.pack(side='left')
         tk.Label(text, text='STRAGGLERS', font=('Segoe UI',18,'bold'), fg='#ede9db', bg='#17201a').pack(anchor='w')
         tk.Label(text, text=tr('Community multiplayer · Beta'), fg='#b9c4b7', bg='#17201a').pack(anchor='w')
+        if close:
+            close_button(frame, close).pack(side='right', anchor='n', padx=(8,0))
         right=tk.Frame(frame,bg='#17201a'); right.pack(side='right')
         ttk.Button(right, text=tr('Version {version}  ·  What’s new', version=self.version), command=lambda: self.show(parent)).pack(anchor='e')
         key, values = self._status
@@ -272,7 +279,9 @@ class ReleaseView:
         self.checked.set(tr('Last checked: {time}', time=self.last_check) if self.last_check else tr('Last checked: never'))
         self.window = tk.Toplevel(self.root); self.window.title(tr('Stragglers · Versions and updates')); brand(self.window)
         self.window.geometry('680x540'); self.window.minsize(550,400)
+        self.window.bind('<Escape>', lambda _: self.window.destroy())
         frame=ttk.Frame(self.window,padding=18); frame.pack(fill='both',expand=True)
+        close_button(frame, self.window.destroy).pack(side='bottom',anchor='e',pady=(12,0))
         ttk.Label(frame,text=tr('Installed version: {version}', version=self.version),font=('Segoe UI',14,'bold')).pack(anchor='w')
         ttk.Label(frame,textvariable=self.status,wraplength=610).pack(anchor='w',pady=(12,4))
         if not self.managed:
@@ -285,4 +294,4 @@ class ReleaseView:
         self.notes=tk.Text(frame,wrap='word',font=('Segoe UI',10),padx=10,pady=10)
         self.notes.pack(fill='both',expand=True)
         self.render_notes(); self.sync()
-# Stragglers Online changes on 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.
+# Stragglers Online changes on 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25. See CHANGES.md.

@@ -10,14 +10,14 @@ factions_bridge factions_client factions_client_log factions_client_login
 factions_client_profile factions_client_settings factions_community_presence
 factions_dlc factions_health factions_instance factions_perf_trace factions_presence
 factions_profile_bridge factions_relay_client factions_storage factions_support
-factions_telemetry factions_vpn stragglers_paths pkg_install probe_tlou run_game tlou_factions_content
+factions_telemetry factions_trophies factions_trophy_sync factions_vpn stragglers_paths pkg_install pkg_setup probe_tlou run_game tlou_factions_content
 tlou_factions_downloads tlou_factions_run tlou_net_config
 """.split()
 LAUNCHER = """
 factions_health_panel.py factions_launcher.pyw factions_overlay.py factions_presence_panel.py
-factions_support_panel.py factions_telemetry_panel.py pkg_installer.py stragglers_ui.py stragglers_i18n.py
-locales/multiplayer.json locales/panels.json locales/diagnostics.json locales/updates.json locales/signin.json
-tlou_launcher.pyw RELEASE-NOTES.txt branding/stragglers-64.png branding/stragglers.ico
+factions_support_panel.py factions_telemetry_panel.py factions_trophy_panel.py pkg_installer.py stragglers_ui.py stragglers_i18n.py
+locales/multiplayer.json locales/panels.json locales/diagnostics.json locales/updates.json locales/signin.json locales/trophies.json
+tlou_launcher.pyw RELEASE-NOTES.txt branding/stragglers-64.png branding/trophies.png branding/stragglers.ico
 """.split()
 SOURCES = {f'tools/{name}.py': f'tools/{name}.py' for name in TOOLS}
 SOURCES.update({f'launcher/{name}': f'launcher/{name}' for name in LAUNCHER})
@@ -88,4 +88,4 @@ def check_inventory(files, read):
         elif path.suffix.lower() in ('.sh', '.ps1', '.cmd', '.bat'):
             if _PRIVATE_REF.search(read(name).decode('utf-8')):
                 raise ValueError(f'Server reference in script {name}')
-# Stragglers Online changes on 2026-12-20. See CHANGES.md.
+# Stragglers Online changes on 2026-12-20, 2026-12-25. See CHANGES.md.

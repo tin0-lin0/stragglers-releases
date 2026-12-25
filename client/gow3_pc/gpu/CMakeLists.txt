@@ -237,6 +237,11 @@ if (WIN32)
     target_compile_options(net-file-close-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
     target_include_directories(net-file-close-test PRIVATE .. ../src)
     target_link_libraries(net-file-close-test PRIVATE ws2_32 onecore bcrypt -pthread)
+    add_executable(rwlock-nested-test EXCLUDE_FROM_ALL ../tests/test_rwlock_nested.c)
+    set_target_properties(rwlock-nested-test PROPERTIES C_STANDARD 11 C_EXTENSIONS OFF)
+    target_compile_options(rwlock-nested-test PRIVATE -Wall -Wextra -Werror)
+    target_include_directories(rwlock-nested-test PRIVATE .. ../src)
+    target_link_libraries(rwlock-nested-test PRIVATE -pthread)
     add_executable(clocks-test EXCLUDE_FROM_ALL ../tests/test_clocks.c ../src/compat_win.c)
     set_target_properties(clocks-test PROPERTIES C_STANDARD 11 C_EXTENSIONS OFF)
     target_compile_options(clocks-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
@@ -471,4 +476,4 @@ target_link_libraries(fsr4-bench PRIVATE ffx-vulkan::fsr4-v07-vulkan ffx-vulkan:
 
 add_executable(cheat-hook-test ../tests/test_cheat_hook.cpp)
 target_compile_options(cheat-hook-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
-# Stragglers Online changes on 2026-11-16, 2026-11-17. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-25. See CHANGES.md.

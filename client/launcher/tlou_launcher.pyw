@@ -27,7 +27,8 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from stragglers_paths import data_root, managed
 from factions_storage import check_storage, existing
-from stragglers_ui import background_check
+from stragglers_ui import background_check, close_button
+from stragglers_i18n import translator
 ICON = HERE / "branding/stragglers.ico"   # Community branding; game artwork is never packaged.
 GAME_ICON = "sce_sys/icon0.png"   # without it, the icon of the player's own dump, read at run time
 USER = data_root(ROOT) / "analysis/tlou-user"
@@ -46,10 +47,15 @@ PRESETS = {"q_native": "0", "q_quality": "1", "q_balanced": "2", "q_performance"
 RESOLUTIONS = ["1280x720", "1600x900", "1920x1080", "2560x1440", "2880x1620", "3200x1800", "3840x2160",
                "2560x1080", "3440x1440", "3840x1600", "3840x1080", "5120x1440"]
 DEFAULT_SWITCHES = {"motion_blur": False, "job_sleep": True, "profile": False, "background_shaders": True,
-                    "pro_shadows": True, "ambient_half": True, "quarter_depth": True, "low_vram": "auto"}
+                    "pro_shadows": True, "ambient_half": True, "quarter_depth": True, "low_vram": "auto",
+                    "frame_pacing": "auto"}
 # Video memory (GOW3_LOW_VRAM, gpu/shadps4/video_core/renderer_vulkan/vk_low_vram.h): auto turns the
 # low video memory mode on for cards of 3 GB or less; 2-3 GB forces it, 4 GB or more turns it off.
 LOW_VRAM = {"vram_auto": "auto", "vram_low": "on", "vram_normal": "off"}
+# Even frame delivery (GOW3_EARLY_SUBMIT, vk_rasterizer.cpp MaybeSubmitEarly): auto is the game's own
+# choice, on for NVIDIA only.
+FRAME_PACING = {"pacing_auto": "auto", "pacing_on": "on", "pacing_off": "off"}
+CHOICES = {"low_vram": LOW_VRAM, "frame_pacing": FRAME_PACING}   # switches with more than on and off
 DEFAULT_LANGUAGE = "en"
 # What Start-TLOU-Profile.cmd sets, for the "profiler" switch.
 PROFILE_ENV = {"GOW3_PROFILE": "10", "GOW3_THREAD_IDS": "1", "GOW3_COMPUTE_WAIT_STATS": "1",
@@ -1275,6 +1281,29 @@ VRAM_TEXT = {
 }
 for _code, (_label, _auto, _low, _normal) in VRAM_TEXT.items():
     TEXTS[_code].update({"vram": _label, "vram_auto": _auto, "vram_low": _low, "vram_normal": _normal})
+# Even frame delivery (FRAME_PACING): the label, its three choices and the (i) text.
+PACING_TEXT = {
+    "pt": ("Entrega uniforme de quadros", "Automático", "Ligado", "Desligado",
+           "Envia o trabalho à placa de vídeo em partes menores, para menos microtravadas no multijogador. Os controles podem responder cerca de 2 ms mais tarde. Automático liga apenas em placas NVIDIA, as únicas em que já medimos melhora. Desligue se notar erros gráficos novos ou controles mais lentos. Vale a partir do próximo início do jogo."),
+    "en": ("Even frame delivery", "Automatic", "On", "Off",
+           "Hands work to the graphics card in smaller portions, for less micro-stutter in multiplayer. Controls may respond about 2 ms later. Automatic turns it on for NVIDIA cards only, the ones where we measured a gain so far. Turn it off if you see new graphics errors or the controls feel slower. Applies the next time the game starts."),
+    "es": ("Entrega uniforme de fotogramas", "Automático", "Activado", "Desactivado",
+           "Envía el trabajo a la tarjeta gráfica en partes más pequeñas, para menos microtirones en el multijugador. Los controles pueden responder unos 2 ms más tarde. Automático lo activa solo en tarjetas NVIDIA, las únicas en las que hemos medido una mejora hasta ahora. Desactívalo si ves errores gráficos nuevos o notas los controles más lentos. Se aplica la próxima vez que inicies el juego."),
+    "fr": ("Affichage régulier des images", "Automatique", "Activé", "Désactivé",
+           "Envoie le travail à la carte graphique en parties plus petites, pour moins de micro-saccades en multijoueur. Les commandes peuvent répondre environ 2 ms plus tard. Automatique l'active uniquement sur les cartes NVIDIA, les seules où nous avons mesuré un gain pour l'instant. Désactivez-le si vous voyez de nouveaux défauts graphiques ou si les commandes semblent plus lentes. S'applique au prochain lancement du jeu."),
+    "de": ("Gleichmäßige Bildausgabe", "Automatisch", "Ein", "Aus",
+           "Übergibt der Grafikkarte die Arbeit in kleineren Portionen, für weniger Mikroruckler im Mehrspielermodus. Die Steuerung kann etwa 2 ms später reagieren. Automatisch schaltet es nur bei NVIDIA-Karten ein, bisher haben wir nur dort eine Verbesserung gemessen. Schalte es aus, wenn neue Grafikfehler auftreten oder sich die Steuerung träger anfühlt. Gilt ab dem nächsten Spielstart."),
+    "it": ("Fotogrammi più regolari", "Automatico", "Attivo", "Disattivato",
+           "Invia il lavoro alla scheda grafica in parti più piccole, per meno microscatti nel multigiocatore. I comandi possono rispondere circa 2 ms più tardi. Automatico lo attiva solo sulle schede NVIDIA, le uniche su cui finora abbiamo misurato un miglioramento. Disattivalo se vedi nuovi errori grafici o se i comandi sembrano più lenti. Si applica al prossimo avvio del gioco."),
+    "pl": ("Równe wyświetlanie klatek", "Automatycznie", "Włączone", "Wyłączone",
+           "Przekazuje pracę karcie graficznej w mniejszych porcjach, co zmniejsza mikroprzycięcia w trybie wieloosobowym. Sterowanie może reagować o około 2 ms później. Automatycznie włącza się tylko na kartach NVIDIA, bo jak dotąd tylko na nich zmierzyliśmy poprawę. Wyłącz, jeśli zobaczysz nowe błędy grafiki lub sterowanie wyda się wolniejsze. Działa od następnego uruchomienia gry."),
+    "ru": ("Равномерный вывод кадров", "Автоматически", "Вкл.", "Выкл.",
+           "Передаёт работу видеокарте меньшими частями, чтобы в сетевой игре было меньше микрорывков. Управление может откликаться примерно на 2 мс позже. «Автоматически» включает режим только на картах NVIDIA: пока улучшение измерено только на них. Выключите, если появятся новые ошибки графики или управление станет медленнее. Действует со следующего запуска игры."),
+    "ja": ("フレーム表示の均一化", "自動", "オン", "オフ",
+           "グラフィックカードへの処理を小分けに送り、マルチプレイの細かなカクつきを減らします。操作の反応が約2 ms遅くなることがあります。「自動」ではNVIDIA製カードでのみオンになります（これまでに改善を測定できたのはNVIDIAのみです）。新しい描画の乱れが出たり操作が遅く感じる場合はオフにしてください。次回のゲーム起動時に適用されます。"),
+}
+for _code, _values in PACING_TEXT.items():
+    TEXTS[_code].update(zip(("frame_pacing", *FRAME_PACING), _values))
 # What each option of the main screen does, shown by its (i) icon (English for a missing text).
 INFO_TEXT = {
     "pt": {
@@ -1417,6 +1446,8 @@ SYSTEM_LANGUAGE_TEXT = {
 for _code, (_label, _info) in SYSTEM_LANGUAGE_TEXT.items():
     TEXTS[_code]["system_language"] = _label
     INFO_TEXT.setdefault(_code, {})["system_language"] = _info
+for _code, _values in PACING_TEXT.items():
+    INFO_TEXT[_code]["frame_pacing"] = _values[-1]
 # Updates from the GitHub releases (launcher/updater.py): {} is the version, then the size in MB.
 UPDATE_KEYS = "update_button update_available update_confirm update_downloading update_installing update_failed update_close_game".split()
 UPDATE_TABLE = {
@@ -1626,8 +1657,8 @@ def read_switches(path=None):
     values = dict(DEFAULT_SWITCHES)
     try:
         for k, v in json.loads(path.read_text(encoding="utf-8")).items():
-            if k == "low_vram":
-                values[k] = v if v in LOW_VRAM.values() else "auto"
+            if k in CHOICES:
+                values[k] = v if v in CHOICES[k].values() else "auto"
             elif k in DEFAULT_SWITCHES:
                 values[k] = bool(v)
     except (OSError, ValueError):
@@ -1821,6 +1852,8 @@ def game_env(switches, base=None, overrides=None, folders=None):
     env["TLOU_AMBIENT_SHADOWS"] = "half" if switches.get("ambient_half", True) else "quarter"
     env["GOW3_QUARTER_DEPTH"] = "1" if switches.get("quarter_depth", True) else "0"
     env["GOW3_LOW_VRAM"] = {"on": "1", "off": "0"}.get(switches.get("low_vram", "auto"), "auto")
+    if switches.get("frame_pacing", "auto") != "auto":   # auto: not set, the game decides by graphics card
+        env["GOW3_EARLY_SUBMIT"] = "idle" if switches["frame_pacing"] == "on" else "0"
     if switches["background_shaders"]:
         # Draws are skipped while their pipeline compiles: it pauses less. It flashed white and
         # crashed the game on 22 Oct 2026 and this switch turns it off if that comes back.
@@ -2142,7 +2175,7 @@ class PadView:
 
 
 class Launcher(tk.Tk):
-    WIDTH, HEIGHT = 1180, 690   # 690: room for Video memory (14 Nov 2026)
+    WIDTH, HEIGHT = 1180, 690   # 690: more does not fit a 1366x768 screen
 
     def __init__(self, seconds=0):
         # Its own taskbar entry and icon, not those of pythonw.exe.
@@ -2236,7 +2269,7 @@ class Launcher(tk.Tk):
                            font=("Segoe UI Semibold", 10))
 
         panel = tk.Frame(self, bg=BG)
-        panel.place(x=x, y=124, width=460)
+        panel.place(x=x, y=114, width=460)
         panel.columnconfigure(1, weight=1)
         row = self.section(panel, 0, self.t("language"))
         self.ui_labels = {name: code for code, name in UI_LANGUAGES.items()}
@@ -2287,6 +2320,10 @@ class Launcher(tk.Tk):
         self.info(panel, row + 2, "profile")
         self.info(panel, row + 3, "background_shaders")
         self.info(panel, row + 4, "pro_shadows")
+        self.pacing_labels = {self.t(key): value for key, value in FRAME_PACING.items()}
+        self.frame_pacing = self.choice(panel, row + 5, self.t("frame_pacing"), list(self.pacing_labels),
+                                        key_for(self.pacing_labels, switches["frame_pacing"], self.t("pacing_auto")))
+        self.info(panel, row + 5, "frame_pacing")
 
         self.play_button = tk.Button(self, text="Play Single Player" if self.community_build else self.t("play"), command=self.play, bg=ACCENT, fg=BG,
                                      activebackground=ACCENT_HOT, activeforeground=BG, bd=0, relief="flat",
@@ -2324,7 +2361,9 @@ class Launcher(tk.Tk):
         self.status = canvas.create_text(self.WIDTH - 300, self.HEIGHT - 96, anchor="sw", width=256, fill=MUTED,
                                          font=("Segoe UI", 9))
         x = self.WIDTH - 44
-        for text, command in ((self.t("debug"), self.open_debug), (self.t("log"), self.open_log),
+        for text, command in (# Later, because Tk crashes when a canvas goes away during a click on it.
+                              (translator(self)("Close"), lambda: self.after_idle(self.close_launcher)),
+                              (self.t("debug"), self.open_debug), (self.t("log"), self.open_log),
                               (self.t("folders"), self.open_folders), (self.t("controls"), self.open_controls)):
             x = canvas.bbox(self.link(canvas, x, text, command))[0] - 18
 
@@ -2348,7 +2387,7 @@ class Launcher(tk.Tk):
 
     def section(self, parent, row, title):
         tk.Label(parent, text=title.upper(), bg=BG, fg=ACCENT, font=("Segoe UI Semibold", 9)).grid(
-            row=row, column=0, columnspan=2, sticky="w", pady=(10, 3))
+            row=row, column=0, columnspan=2, sticky="w", pady=(6, 2))
         return row + 1
 
     def choice(self, parent, row, text, values, current, command=None):
@@ -2510,7 +2549,8 @@ class Launcher(tk.Tk):
         return {"motion_blur": self.motion_blur.get(), "job_sleep": self.job_sleep.get(), "profile": self.profile.get(),
                 "background_shaders": self.background_shaders.get(), "pro_shadows": self.pro_shadows.get(),
                 "ambient_half": self.ambient_half.get(), "quarter_depth": self.quarter_depth.get(),
-                "low_vram": self.vram_labels.get(self.low_vram.get(), "auto")}
+                "low_vram": self.vram_labels.get(self.low_vram.get(), "auto"),
+                "frame_pacing": self.pacing_labels.get(self.frame_pacing.get(), "auto")}
 
     def change_vram(self):
         """Video memory: 2-3 GB also unticks the PS4 Pro's larger shadow maps."""
@@ -2729,6 +2769,7 @@ class Launcher(tk.Tk):
         window.title(self.t("debug"))
         window.geometry(f"640x640+{self.winfo_rootx() + 40}+{self.winfo_rooty() + 20}")
         tk.Label(window, text=self.t("warn"), bg=BG, fg=ERROR, font=("Segoe UI", 10)).pack(anchor="w", padx=14, pady=(12, 8))
+        close_button(window, window.destroy).pack(side="bottom", anchor="e", padx=14, pady=10)
         tabs = ttk.Notebook(window)
         tabs.pack(fill="both", expand=True, padx=14)
         self.live_tab(tabs)
@@ -2829,6 +2870,7 @@ class Launcher(tk.Tk):
         self.controls_window = window = tk.Toplevel(self, bg=BG)
         window.title(self.t("controls"))
         window.geometry(f"780x720+{self.winfo_rootx() + 40}+{self.winfo_rooty() + 20}")
+        close_button(window, window.destroy).pack(side="bottom", anchor="e", padx=14, pady=(0, 10))
         tabs = ttk.Notebook(window)
         tabs.pack(fill="both", expand=True, padx=14, pady=14)
         # Aim assist (aim_assist in tlou.ini; tools/probe_tlou.py patches the game's aim settings
@@ -3219,6 +3261,7 @@ class Launcher(tk.Tk):
             self.folder_row(window, row, key, text, default)
         tk.Label(window, text=self.t("folders_note"), bg=BG, fg=MUTED, font=("Segoe UI", 9), justify="left",
                  wraplength=640).grid(row=len(FOLDERS), column=0, columnspan=3, sticky="w", padx=16, pady=(4, 14))
+        close_button(window, window.destroy).grid(row=len(FOLDERS) + 1, column=0, sticky="e", padx=16, pady=(0, 14))
 
     def folder_row(self, window, row, key, text, default):
         area = tk.Frame(window, bg=BG)
@@ -3362,4 +3405,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25. See CHANGES.md.

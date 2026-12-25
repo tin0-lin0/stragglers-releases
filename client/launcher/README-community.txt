@@ -26,6 +26,8 @@ The main launcher's base-game and update selections use that same settings.json.
 Existing multiplayer selections are reused automatically; legacy main-launcher
 folder choices migrate when that installation is opened with the updated launcher.
 Moving the ZIP does not move your game files, saves or shader cache.
+Campaign saves and the main launcher's settings are in analysis\tlou-user inside the
+client folder. Copy that folder into the new client before its first start.
 The launcher checks the extracted base and update folders before launch. Local
 SSDs (including external SSDs) pass; HDDs or unknown media show a warning.
 Detected network folders cannot launch. Keep extracted game files on local
@@ -68,6 +70,13 @@ The illustrated guide covers the campaign and Factions. If the homepage opens,
 sign in with Discord and select Getting started. Campaign play needs no sign-in.
 
 INSTALL FROM PKG
+With RecompLauncher, Easy Setup does this for you. Choose both packages there and
+press Set Up. It checks and unpacks them and shows the progress. Unpacking can take 30
+minutes or more. On a slow drive or memory card, RecompLauncher may stop it after an hour.
+Use a faster drive or choose extracted game folders then. Afterwards, Free Up Space in
+RecompLauncher can remove the packages. Keep them if it is not offered. The steps below are
+for standalone installations and for adding a package later.
+
 Choose Install from PKG, select your package, then choose its installation parent
 folder. Standalone installs default to the folder above the launcher.
 RecompLauncher installs use its persistent data folder. The installer creates:
@@ -103,6 +112,12 @@ The scrolling Installation log displays extractor output, stage timings, hash
 progress and verification results. Quiet stages show elapsed time, not an invented
 completion percentage. The same activity is saved in analysis/pkg-install.log.
 
+EVEN FRAME DELIVERY
+This main launcher option reduces micro-stutter, mostly in multiplayer. Automatic
+turns it on for NVIDIA cards only. Controls may respond about 2 ms later. Choose
+Off if they feel slower or you see new graphics errors, then restart the game.
+The game log (boot.log) shows "Early submit" with the state that was used.
+
 SINGLE PLAYER
 Choose Play Single Player for the campaign. No Discord or Stragglers sign-in
 is required. Multiplayer access restrictions do not affect this mode.
@@ -123,6 +138,12 @@ signed-in multiplayer activity checks include the launcher release number.
 The server operator can see the latest report for your account for 24 hours.
 This adds no device ID, OS details, overlay usage or single-player reports.
 Uncheck the option to stop sending it. Your last report will expire.
+
+Multiplayer > Trophies lists the 18 Factions trophies. The game saves the ones
+you earn on this PC. When you are signed in, the launcher sends their numbers and
+dates to stragglers.online, where other members can see your list. Sharing is on
+by default. Untick "Show my trophies to other members" to stop it. That removes
+your list from the website, also for your other PCs.
 
 The server assigns a connection slot automatically. The game starts even when
 you are alone. Enter Factions to search; peers can arrive after you launch.

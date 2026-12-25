@@ -6,6 +6,8 @@ Existing installations are never merged into or overwritten.
 from contextlib import contextmanager
 from dataclasses import dataclass
 import codecs
+import ctypes
+import errno
 import hashlib
 import json
 import os
@@ -22,14 +24,75 @@ from stragglers_paths import data_root, managed
 
 ROOT = Path(__file__).resolve().parents[1]
 GIB = 1024**3
+STAGING = re.compile(r"\.CUSA00552(-patch)?\.install-[0-9a-f]{32}")
+BUSY = "Another installation is already running. Wait for it to finish, then try again."
 CONTENT_ID = "UP9000-CUSA00552_00-THELASTOFUS00000"
 
 
 class InstallError(Exception): pass
 class Cancelled(InstallError): pass
+class WrongPackage(InstallError): "The chosen file itself is the problem. Another file can fix it."
+class Busy(InstallError): pass
 
 
 def gib(size): return f"{size/GIB:.2f} GiB"
+
+
+@contextmanager
+def only_installer(root):
+    """One installation at a time in a managed data folder. Windows drops the lock if we are killed."""
+    if os.name!="nt" or not managed():
+        yield;return
+    import msvcrt
+    path=root/"analysis/pkg-install.lock";path.parent.mkdir(parents=True,exist_ok=True)
+    with path.open("a+b") as lock:
+        lock.seek(0)
+        try: msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+        except OSError as exc:
+            if exc.errno in (errno.EACCES,errno.EDEADLK): raise Busy(BUSY) from exc
+            raise InstallError(f"Could not lock the installation folder: {exc}") from exc
+        try: yield
+        finally:
+            lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
+
+
+def clear_unfinished(root):
+    """Remove what a killed installation left in the managed data folder. Call it with the lock held."""
+    if not managed(): return
+    for path in root.glob(".CUSA00552*.install-*"):
+        if STAGING.fullmatch(path.name) and path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path,ignore_errors=True)
+
+
+def end_with_us(process):
+    """If this process is killed, Windows and Wine end the extractor too. Returns the clean-up call."""
+    if os.name!="nt": return lambda: None
+    class Limits(ctypes.Structure):   # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+        _fields_=[("times",ctypes.c_int64*2),("flags",ctypes.c_uint32),("sets",ctypes.c_size_t*2),
+                  ("active",ctypes.c_uint32),("affinity",ctypes.c_size_t),("classes",ctypes.c_uint32*2),
+                  ("io",ctypes.c_uint64*6),("memory",ctypes.c_size_t*4)]
+    kernel=ctypes.WinDLL("kernel32",use_last_error=True)
+    kernel.CreateJobObjectW.restype=ctypes.c_void_p
+    kernel.CreateJobObjectW.argtypes=[ctypes.c_void_p,ctypes.c_wchar_p]
+    kernel.SetInformationJobObject.argtypes=[ctypes.c_void_p,ctypes.c_int,ctypes.c_void_p,ctypes.c_uint32]
+    kernel.AssignProcessToJobObject.argtypes=[ctypes.c_void_p,ctypes.c_void_p]
+    kernel.CloseHandle.argtypes=[ctypes.c_void_p]
+    job=kernel.CreateJobObjectW(None,None)
+    if not job: return lambda: None   # only an extra safeguard, so carry on without it
+    limits=Limits(flags=0x2000)   # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if kernel.SetInformationJobObject(job,9,ctypes.byref(limits),ctypes.sizeof(limits)):
+        kernel.AssignProcessToJobObject(job,int(process._handle))
+    return lambda: kernel.CloseHandle(job)
+
+
+def folder_size(folder):
+    """Bytes written so far. Files can move while Orbis finishes them."""
+    total=0
+    for parent,_,names in os.walk(folder):
+        for name in names:
+            try: total+=os.stat(os.path.join(parent,name)).st_size
+            except OSError: pass
+    return total
 
 
 def identity(path):
@@ -148,7 +211,7 @@ class Orbis:
         except (OSError,ValueError,KeyError) as exc:
             raise InstallError("Bundled PKG extractor is missing or invalid. Re-extract the full launcher bundle.") from exc
 
-    def run(self, args, cancel, progress, phase, *, as_json=True):
+    def run(self, args, cancel, progress, phase, *, as_json=True, measure=None):
         check_cancel(cancel)
         # Files avoid pipe deadlocks and keep the streamed integrity report off RAM
         # until completion. The GUI only touches Tk on its main thread.
@@ -156,6 +219,7 @@ class Orbis:
             self.log(f"orbis.exe: {phase}")
             p=subprocess.Popen([str(self.exe),*map(str,args)],stdout=output if as_json else subprocess.PIPE,stderr=subprocess.PIPE,
                 stdin=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW if os.name=="nt" else 0)
+            release=end_with_us(p)
             def drain(pipe, capture):
                 decoder=codecs.getincrementaldecoder("utf-8")("replace"); pending=""
                 try:
@@ -173,8 +237,13 @@ class Orbis:
             if not as_json: readers.append(threading.Thread(target=drain,args=(p.stdout,output),daemon=True))
             for reader in readers: reader.start()
             try:
+                fraction=None;next_look=0
                 while p.poll() is None:
-                    check_cancel(cancel); progress(phase,None); cancel.wait(.2)
+                    check_cancel(cancel)
+                    if measure and time.monotonic()>=next_look:
+                        # A file that is just being renamed can be missing from one measurement.
+                        fraction=max(fraction or 0,measure());next_look=time.monotonic()+1
+                    progress(phase,fraction); cancel.wait(.2)
                 for reader in readers: reader.join()
                 check_cancel(cancel)
                 output.seek(0); errors.seek(0)
@@ -199,10 +268,10 @@ class Orbis:
                     return data
                 if p.returncode:
                     message=data.get("error") or "; ".join(data.get("warnings",[])) or detail
-                    if "key" in message.lower() or "decrypt" in message.lower():
-                        raise InstallError("This encrypted PKG cannot be unpacked by the included tool. Choose a supported package or use an already-extracted game folder. Nothing was installed.") from InstallError(message)
-                    if args[0]=="verify":
-                        raise InstallError("Package integrity verification failed or was incomplete. Nothing was installed. Details are in analysis/pkg-install.log.") from InstallError(message or "Incomplete verification")
+                    if args[0]!="extract" and ("key" in message.lower() or "decrypt" in message.lower()):
+                        raise WrongPackage("This encrypted PKG cannot be unpacked by the included tool. Choose a supported package or use an already-extracted game folder. Nothing was installed.") from InstallError(message)
+                    if args[0]=="verify" and data.get("summary"):   # checked and failed, not a crash or a read error
+                        raise WrongPackage("Package integrity verification failed or was incomplete. Nothing was installed. Details are in analysis/pkg-install.log.") from InstallError(message or "Incomplete verification")
                     raise InstallError(message.strip()[:1800] or f"Extractor failed (exit {p.returncode}).")
                 return data
             except json.JSONDecodeError as exc:
@@ -212,6 +281,7 @@ class Orbis:
                 try: p.wait(timeout=5)
                 except subprocess.TimeoutExpired: p.kill(); p.wait()
                 for reader in readers: reader.join()
+                release()
 
 
 @dataclass(frozen=True)
@@ -231,23 +301,23 @@ class Plan:
 
 def package_kind(report, size):
     if report.get("schema_version")!=1 or report.get("warnings"):
-        raise InstallError("Package metadata is incomplete or unsupported.")
+        raise WrongPackage("Package metadata is incomplete or unsupported.")
     app=report.get("application") or {}; header=report.get("metadata") or {}
     if app.get("title_id")!="CUSA00552" or header.get("title_id")!="CUSA00552":
-        raise InstallError("This build supports The Last of Us Remastered CUSA00552 only.")
+        raise WrongPackage("This build supports The Last of Us Remastered CUSA00552 only.")
     if app.get("content_id")!=CONTENT_ID or header.get("content_id")!=CONTENT_ID:
-        raise InstallError("The package content ID does not match this game.")
+        raise WrongPackage("The package content ID does not match this game.")
     if header.get("pkg_size")!=size:
-        raise InstallError("PKG length does not match its header. The file may be truncated or modified.")
+        raise WrongPackage("PKG length does not match its header. The file may be truncated or modified.")
     category,version=app.get("category"),app.get("app_version")
     if (category,version)==("gd","01.00"): return "base",version
     if (category,version)==("gp","01.11"): return "update",version
-    raise InstallError(f"Unsupported package: category {category}, version {version}. Use base 1.00 or update 1.11.")
+    raise WrongPackage(f"Unsupported package: category {category}, version {version}. Use base 1.00 or update 1.11.")
 
 
 def file_inventory(report):
     if report.get("schema_version")!=1 or report.get("warnings"):
-        raise InstallError("The full package filesystem is unavailable; metadata-only extraction cannot install the game.")
+        raise WrongPackage("The full package filesystem is unavailable; metadata-only extraction cannot install the game.")
     files=[]; seen=set()
     for item in report.get("items",[]):
         name=item.get("path")
@@ -268,7 +338,7 @@ def file_inventory(report):
             files.append(("/".join(parts),size))
     names={name.casefold() for name,_ in files}
     if not {"eboot.bin","sce_sys/param.sfo"} <= names:
-        raise InstallError("Package is missing the game executable or PARAM.SFO.")
+        raise WrongPackage("Package is missing the game executable or PARAM.SFO.")
     return tuple(files)
 
 
@@ -278,7 +348,7 @@ def inspect(package, runner, cancel, progress):
         stamp=identity(package)
         with package.open("rb") as source:
             if source.read(4)!=b"\x7fCNT" or stamp[0]<4096:
-                raise InstallError("This is not a complete PS4 PKG (invalid magic/header).")
+                raise WrongPackage("This is not a complete PS4 PKG (invalid magic/header).")
         info=runner.run(["info",package,"--json"],cancel,progress,"Reading package details")
         kind,version=package_kind(info,stamp[0])
         listing=runner.run(["list",package,"--json"],cancel,progress,"Reading extracted file sizes")
@@ -305,7 +375,7 @@ def verified_omissions(plan, report):
             summary.get('failed',1) or summary.get('unavailable',1) or summary.get('digests',0)<1 or
             readable.get('status')!=('incomplete' if omitted else 'passed') or
             readable.get('bytes')!=expected_bytes):
-        raise InstallError('Full game-file integrity verification did not pass. Nothing was installed.')
+        raise WrongPackage('Full game-file integrity verification did not pass. Nothing was installed.')
     return omitted
 
 
@@ -322,10 +392,15 @@ def extraction_paths(files, omitted):
     return sorted(selected)
 
 
-def destination(plan, root):
+def installation_parent(root):
     root=Path(root).resolve(strict=True)
     if managed() and root != data_root(ROOT).resolve(strict=True):
         raise InstallError("Install packages in the RecompLauncher data folder.")
+    return root
+
+
+def destination(plan, root):
+    root=installation_parent(root)
     if not root.is_dir(): raise InstallError("Choose an existing installation parent folder.")
     target=root/plan.directory
     if target.exists() or target.is_symlink():
@@ -349,6 +424,13 @@ def normalize_hash(value):
 
 def install(plan, root, runner, cancel, progress, expected_hash=""):
     expected_hash = normalize_hash(expected_hash)
+    root=installation_parent(root)   # before anything is cleaned up there
+    with only_installer(root):
+        clear_unfinished(root)
+        return _install(plan, root, runner, cancel, progress, expected_hash)
+
+
+def _install(plan, root, runner, cancel, progress, expected_hash):
     root,target,_=destination(plan,root)
     stage=None
     with locked_package(plan.package):
@@ -379,7 +461,8 @@ def install(plan, root, runner, cancel, progress, expected_hash=""):
             args=["extract",plan.package,"--output",stage]
             if omitted:
                 for path in extraction_paths(plan.files,omitted): args.extend(['--path',path])
-            runner.run(args,cancel,progress,"Extracting game files",as_json=False)
+            runner.run(args,cancel,progress,"Extracting game files",as_json=False,
+                       measure=lambda: min(1,folder_size(stage)/max(1,plan.unpacked)))
             for name,size in plan.files:
                 if name in omitted: continue
                 check_cancel(cancel)
@@ -414,4 +497,4 @@ def install(plan, root, runner, cancel, progress, expected_hash=""):
                 if resolved.parent!=root or resolved!=stage or not stage.name.startswith("."+plan.directory+".install-"):
                     raise InstallError("Unexpected staging path; automatic cleanup was refused.")
                 shutil.rmtree(stage)
-# Stragglers Online changes on 2026-11-16, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-12-21, 2026-12-25. See CHANGES.md.
