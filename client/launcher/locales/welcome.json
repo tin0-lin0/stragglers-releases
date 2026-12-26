@@ -1,0 +1,82 @@
+{
+  "{page} of {count}": [
+    "{page} de {count}",
+    "{page} de {count}",
+    "{page} sur {count}",
+    "{page} von {count}",
+    "{page} di {count}",
+    "{page} z {count}",
+    "{page} из {count}",
+    "{page}/{count}"
+  ],
+  "Voice chat is here": [
+    "O chat de voz chegou",
+    "Ya puedes usar el chat de voz",
+    "Le chat vocal est arrivé",
+    "Der Sprachchat ist da",
+    "La chat vocale è arrivata",
+    "Czat głosowy już działa",
+    "Голосовой чат уже работает",
+    "ボイスチャットが使えるようになりました"
+  ],
+  "You now hear players who use their microphone. You can mute anyone in the pause menu.": [
+    "Agora você ouve quem usa o microfone. Você pode silenciar qualquer um no menu de pausa.",
+    "Ahora oyes a quienes usan su micrófono. Puedes silenciar a cualquiera en el menú de pausa.",
+    "Vous entendez maintenant ceux qui utilisent leur micro. Vous pouvez couper le son de chacun dans le menu pause.",
+    "Du hörst jetzt alle, die ihr Mikrofon benutzen. Im Pausenmenü kannst du jeden stummschalten.",
+    "Ora senti chi usa il microfono. Puoi silenziare chiunque nel menu di pausa.",
+    "Teraz słyszysz graczy, którzy używają mikrofonu. W menu pauzy możesz wyciszyć każdego.",
+    "Теперь вы слышите тех, кто использует микрофон. В меню паузы можно заглушить любого.",
+    "マイクを使っているプレイヤーの声が聞こえるようになりました。ポーズメニューで誰でもミュートできます。"
+  ],
+  "Just listen": [
+    "Só ouvir",
+    "Solo escuchar",
+    "Écouter seulement",
+    "Nur zuhören",
+    "Solo ascoltare",
+    "Tylko słuchaj",
+    "Только слушать",
+    "聞くだけ"
+  ],
+  "You can change this later in the Voice chat tab.": [
+    "Você pode mudar isso depois na aba Chat de voz.",
+    "Puedes cambiarlo más tarde en la pestaña Chat de voz.",
+    "Vous pourrez changer cela plus tard dans l’onglet Chat vocal.",
+    "Du kannst das später im Reiter „Sprachchat“ ändern.",
+    "Puoi cambiarlo più tardi nella scheda Chat vocale.",
+    "Możesz to później zmienić w karcie Czat głosowy.",
+    "Позже это можно изменить на вкладке «Голосовой чат».",
+    "あとで「ボイスチャット」タブで変更できます。"
+  ],
+  "In the lobby everyone hears you. In a match only your team does.": [
+    "No lobby, todos ouvem você. Na partida, só a sua equipe.",
+    "En la sala te oyen todos. En la partida, solo tu equipo.",
+    "Dans le salon, tout le monde vous entend. En partie, seulement votre équipe.",
+    "In der Lobby hören dich alle. Im Match hört dich nur dein Team.",
+    "Nella lobby ti sentono tutti. In partita solo la tua squadra.",
+    "W poczekalni słyszą cię wszyscy. W meczu tylko twoja drużyna.",
+    "В лобби вас слышат все. В матче — только ваша команда.",
+    "ロビーでは全員に、試合中は自分のチームにだけ声が聞こえます。"
+  ],
+  "Done": [
+    "Concluir",
+    "Listo",
+    "Terminé",
+    "Fertig",
+    "Fatto",
+    "Gotowe",
+    "Готово",
+    "完了"
+  ],
+  "Got it": [
+    "Entendi",
+    "Entendido",
+    "Compris",
+    "Verstanden",
+    "Ho capito",
+    "Rozumiem",
+    "Понятно",
+    "わかりました"
+  ]
+}

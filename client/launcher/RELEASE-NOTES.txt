@@ -1,5 +1,33 @@
 STRAGGLERS CLIENT — VERSION HISTORY
 
+0.6.7-beta.4 — Voice chat test
+
+DEVELOPER'S NOTE
+This is a small test build for voice chat. You hear the others without setting anything up. Under Multiplayer, Voice chat you choose whether they hear you. Please wear a headset and tell us how well you hear each other. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in.
+
+WHAT'S NEW
+• Voice chat in Factions, like on PlayStation. In the lobby everyone hears everyone. In a match only your team hears you.
+• You hear everyone who uses a microphone, without setting anything up. Your own microphone stays off until you say yes. You are asked once, and can change it in Multiplayer, Voice chat.
+• Players on versions without voice chat neither hear nor send voice. You can play together as usual.
+• Very loud voices are turned down.
+• To mute one player or everyone, open the pause menu in the game.
+• There is a radio voice, just for fun.
+• Voice travels encrypted through our server. We don't record it.
+• When players join, the game now always learns about the connection in the right order.
+• Fixed two crashes that could happen in menus and when leaving a match.
+• New features are introduced in one short window when you start multiplayer.
+• The launcher fits on small screens and with large text: every button can be reached.
+• Steam Deck: after signing in with Discord you are led back to the launcher.
+• Clearer messages when a game folder is wrong.
+• Linux and Steam Deck: game folders on a second disk or memory card should no longer be refused. Please tell us if one still is.
+• Russian: long booster names are shown in full.
+
+INSTALLATION AND COMPATIBILITY
+Extract into a new folder. Your sign-in, game folders, multiplayer settings and multiplayer progress carry over.
+Campaign saves and the main launcher's settings stay in the old folder. To take them along, copy analysis\tlou-user from the old client folder to the same place in the new one before your first start.
+Keep your previous client folder in case you want to go back.
+You can play together with people on earlier 0.6 versions. Protocol 2 is unchanged.
+
 0.6.7-beta.2 — Easier installation
 
 DEVELOPER'S NOTE

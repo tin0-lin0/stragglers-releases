@@ -63,7 +63,7 @@ class Console:
 
     def __init__(self, out=None, sleep=time.sleep):
         self.out, self.sleep, self.last = out or sys.stdout, sleep, None
-        self.say('', '  STRAGGLERS ONLINE', '', '  Setting up your game. This can take 30 minutes or more.',
+        self.say('', '  STRAGGLERS ONLINE', '', '  Checking your game files.',
                  '  Keep this window open and the device plugged in.', '')
 
     def say(self, *lines):
@@ -75,6 +75,10 @@ class Console:
         if line != self.last:
             print('\r' + line[:self.WIDTH].ljust(self.WIDTH), end='', file=self.out, flush=True)
             self.last = line
+
+    def unpacking(self):
+        self.say('', '', '  Unpacking your PKG files. This can take 30 minutes or more.', '')
+        self.last = None
 
     def failed(self, reason):
         self.say('', '', '  Setup stopped.', '', *textwrap.wrap(reason, self.WIDTH - 4, initial_indent='  ', subsequent_indent='  '),
@@ -232,7 +236,7 @@ class Log:
             pass   # a log that cannot be written must not stop the installation
 
 
-def setup(choices, runner=None, progress=None, cancel=None):
+def setup(choices, runner=None, progress=None, cancel=None, unpacking=lambda: None):
     progress, cancel = progress or Progress(), cancel or threading.Event()
     root = data_root(ROOT)
     root.mkdir(parents=True, exist_ok=True)
@@ -310,6 +314,7 @@ def setup(choices, runner=None, progress=None, cancel=None):
         if free < needed:
             raise InstallError(f'Not enough free space. The game needs {gib(needed)}, but only {gib(free)} is free. '
                                'Free up space, then set up again.')
+        unpacking()
         total, start = sum(plan.unpacked for plan in plans.values()), 0
         for key, plan in plans.items():
             span = plan.unpacked / total
@@ -357,7 +362,8 @@ def main(argv=None):
     console = Console() if in_console_window() else None
     try:
         setup({key: value for key, value in vars(args).items() if value}, progress=console,
-              cancel=cancelled_with(ROOT / '.recomplauncher-tmp'))
+              cancel=cancelled_with(ROOT / '.recomplauncher-tmp'),
+              unpacking=console.unpacking if console else lambda: None)
         return 0
     except (WrongInput, InstallError, OSError, ValueError) as exc:
         if not isinstance(exc, (WrongInput, InstallError)):
@@ -378,4 +384,4 @@ def main(argv=None):
 
 if __name__ == '__main__':
     raise SystemExit(main())
-# Stragglers Online changes on 2026-12-25. See CHANGES.md.
+# Stragglers Online changes on 2026-12-25, 2026-12-26. See CHANGES.md.

@@ -1,4 +1,4 @@
-# Stragglers Online · 0.6.7-beta.2 for Windows x64
+# Stragglers Online · 0.6.7-beta.4 for Windows x64
 
 This snapshot contains the Stragglers launcher, native runtime and multiplayer client. The matching library sources, build recipes and notices are in the unchanged dependency archive linked below. See [CHANGES.md](CHANGES.md) for changes to [Raven's port](https://github.com/ravencaio/tlou-remastered-pc/tree/v0.2.4).
 
@@ -17,10 +17,10 @@ Use a short writable path, Windows x64, Python 3.11 or newer and MSYS2 CLANG64. 
 
 ```powershell
 .\build-native.ps1 -MsysRoot C:\msys64 -BuildDir ..\native-build -Jobs 4
-python -B tools\build_client_067.py --native ..\native-build\gow3-probe.exe --release ..\Stragglers-Client-0.6.7-beta.2-windows-x64.zip --output ..\client-build
+python -B tools\build_client_067.py --native ..\native-build\gow3-probe.exe --release ..\Stragglers-Client-0.6.7-beta.4-windows-x64.zip --output ..\client-build
 ```
 
-The original Windows ZIP has SHA-256 `87180e241957759160501fc1d9111dba34d6caafaf4702a7cc84c4d9a8343c9f`. The source build includes dated modification notices, a corrected DLL inventory and the GPLv3 text. Compiler and linker versions, timestamps, file order and build IDs can also affect the result. Rebuilt ZIPs have their own digests.
+The original Windows ZIP has SHA-256 `36cd3d6bad2b6df7c818238f7f8cf8f426bc5fb94e2d3cf24ce9df9a465789d5`. The source build includes dated modification notices, a corrected DLL inventory and the GPLv3 text. Compiler and linker versions, timestamps, file order and build IDs can also affect the result. Rebuilt ZIPs have their own digests.
 
 ## Supply or modify the third-party components
 

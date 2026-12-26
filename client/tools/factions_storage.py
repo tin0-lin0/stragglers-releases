@@ -9,13 +9,19 @@ import stat
 import struct
 import subprocess
 import sys
+import time
+import unicodedata
 
 
 class LocationError(ValueError):
     pass
 
 
-class MissingGame(LocationError):
+class WrongFolder(LocationError):
+    """The location itself is fine, so a closer look can tell the player what to choose instead."""
+
+
+class MissingGame(WrongFolder):
     pass
 
 
@@ -90,31 +96,66 @@ def _mount_table():
     return b''
 
 
-def _check_mount(path, table, *, exact=False, require_disk=False):
+# Linux file systems that live on another computer. Under Proton only these are refused: a disk that
+# cannot be identified is allowed with the usual warning, because it is most likely a second disk.
+NETWORK_MOUNTS = frozenset(b"""nfs nfs4 cifs smb3 smbfs ncpfs 9p afs ceph davfs glusterfs lustre beegfs orangefs pvfs2 coda
+fuse.sshfs fuse.rclone fuse.gvfsd-fuse fuse.kio-fuse fuse.smbnetfs fuse.curlftpfs fuse.davfs fuse.davfs2 fuse.ceph fuse.ceph-fuse
+fuse.glusterfs fuse.s3fs fuse.goofys fuse.gcsfuse fuse.juicefs fuse.nfs""".split())
+
+
+def _network_mount(mount, sysfs):
+    fs, source, _ = mount
+    if fs in NETWORK_MOUNTS or fs.startswith(b'fuse') and re.match(rb'//|[^/:]+:/', source):   # user@host:/folder
+        return True
+    if re.match(rb'/dev/(?:nbd|rbd|drbd)[0-9]', source):
+        return True
+    disk = re.match(rb'/dev/(nvme[0-9]+n[0-9]+)', source)
     try:
-        mount = _linux_mount(_wine_path(path), table, exact=exact)
-        if mount and mount[0] in (b'nfs', b'nfs4', b'cifs', b'smb3', b'smbfs',
-                                  b'fuse.sshfs', b'9p', b'ceph', b'afs', b'davfs'):
+        return bool(disk) and (sysfs / 'class/block' / disk[1].decode() / 'device/transport').read_bytes().strip() in (
+            b'tcp', b'rdma', b'fc')
+    except OSError:
+        return False
+
+
+def _final_path(path):
+    """Where an opened folder really is. Wine then knows the Unix path without links, also behind a drive letter."""
+    from ctypes import wintypes
+    kernel = ctypes.windll.kernel32
+    kernel.CreateFileW.restype = wintypes.HANDLE
+    handle = kernel.CreateFileW(str(path), 0, 7, None, 3, 0x02000000, None)   # FILE_FLAG_BACKUP_SEMANTICS
+    if handle == ctypes.c_void_p(-1).value:
+        raise OSError('Folder cannot be opened')
+    try:
+        name = ctypes.create_unicode_buffer(32768)
+        if not 0 < kernel.GetFinalPathNameByHandleW(wintypes.HANDLE(handle), name, len(name), 0) < len(name):
+            raise OSError('No final path')
+        return name.value
+    finally:
+        kernel.CloseHandle(wintypes.HANDLE(handle))
+
+
+def _check_network(path):
+    """Without a readable mount table (no Z: drive) there is no telling, so nothing is refused."""
+    if not _wine():
+        return
+    for find in (lambda: path, lambda: _final_path(path)):   # as written, then without Linux links
+        try:
+            place = _wine_path(find())   # first: opening the folder may mount a share
+            mounts = _linux_mounts(place, _mount_table())
+        except (OSError, ValueError, AttributeError):
+            continue
+        if any(_network_mount(mount, Path('Z:/sys')) for mount in mounts):
             raise LocationError(NETWORK)
-        if require_disk and not _linux_local_disk(mount, Path('Z:/sys')):
-            raise LocationError(UNVERIFIED)
-    except LocationError:
-        raise
-    except (OSError, ValueError, AttributeError):
-        if require_disk:
-            raise LocationError(UNVERIFIED)
 
 
-def _read_link(current, tag, table):
+def _read_link(current, tag):
     try:
         return windows_path(os.readlink(current))
     except OSError as exc:
-        # Proton can flag a Linux mount boundary as a junction with no link
-        # target. Only accept ERROR_NOT_A_REPARSE_POINT on a proven local mount.
-        if (tag != stat.IO_REPARSE_TAG_MOUNT_POINT or getattr(exc, 'winerror', None) != 4390
-                or not table or not _wine()):
+        # Proton flags a folder on another Linux file system as a junction with no link target:
+        # another disk, /run, a link, or a Btrfs subvolume, which is no mount. The network check follows.
+        if tag != stat.IO_REPARSE_TAG_MOUNT_POINT or getattr(exc, 'winerror', None) != 4390 or not _wine():
             raise
-        _check_mount(current, table, exact=True, require_disk=True)
         return None
 
 
@@ -127,8 +168,6 @@ def local_path(value):
             raise LocationError(NETWORK)
         return Path(value).resolve(strict=True)
     path = Path(os.path.abspath(windows_path(value)))
-    table = _mount_table()
-    crossed_mount = False
     for _ in range(64):
         target = drive_root(path)
         if target is not None:
@@ -142,16 +181,15 @@ def local_path(value):
             if tag & 0x20000000:  # IO_REPARSE_TAG_NAME_SURROGATE
                 if tag not in (stat.IO_REPARSE_TAG_SYMLINK, stat.IO_REPARSE_TAG_MOUNT_POINT):
                     raise LocationError(UNVERIFIED)
-                destination = _read_link(current, tag, table)
+                destination = _read_link(current, tag)
                 if destination is None:
-                    crossed_mount = True
+                    _check_network(current)   # before a dead server can stop the walk
                     continue
                 target = destination if GUID.match(destination) else current.parent / destination
                 path = Path(os.path.abspath(target)).joinpath(*parts[i + 1:])
                 break
         else:
-            if table:
-                _check_mount(path, table, require_disk=crossed_mount)
+            _check_network(path)   # again: walking the path may have mounted a share
             return path
     raise LocationError(UNVERIFIED)
 
@@ -181,6 +219,25 @@ BAD_BASE = 'Choose the US base game (CUSA00552, version 1.00).'
 BAD_UPDATE = 'Choose the US 1.11 update (CUSA00552).'
 BAD_METADATA = 'Missing or damaged sce_sys/param.sfo. Check the extracted folder.'
 BAD_FILES = 'Incomplete game files. Check the extraction and try again.'
+SAME_BASE = ('Both fields point to the same folder, the base game 1.00. Keep it as the base game '
+             'and choose the separate update 1.11 folder in the update field.')
+SAME_UPDATE = ('Both fields point to the same folder, the update 1.11. Keep it as the update '
+               'and choose the separate base game 1.00 folder in the base game field.')
+SWAPPED = ('The two folders are swapped. Put the base game 1.00 folder in the base game field '
+           'and the update 1.11 folder in the update field.')
+MERGED = ('The update 1.11 was copied into this base game folder. That can be enough for single player, but multiplayer '
+          'needs a separate base game 1.00 folder. Choose that folder in the base game field. '
+          'If you do not have one, unpack the base game again into a new, empty folder.')
+BASE_IS_UPDATE = 'The base game field points to the update 1.11. Choose the base game 1.00 folder there.'
+UPDATE_IS_BASE = 'The update field points to the base game. Choose the separate update 1.11 folder there.'
+REGION_BASE = ('The base game folder is from another region or another game. '
+               'Choose the US version (CUSA00552) of both the base game 1.00 and the update 1.11.')
+REGION_UPDATE = ('The update folder is from another region or another game. '
+                 'Choose the US update 1.11 (CUSA00552), which matches the US base game.')
+# Added after one of the messages above, or shown alone. Always in this order.
+FOUND = {'game': 'The base game is in the subfolder “{folder}”. Choose that subfolder as the base game.',
+         'update': 'The update 1.11 is in the subfolder “{folder}”. Choose that subfolder as the update.'}
+SEARCH_TIME = 1.5   # seconds since the start of the check, well within its time limit
 
 
 def copy_metadata(path):
@@ -224,11 +281,188 @@ def verify_copy(folder, update=False, allow_merged=False):
         if archive and archive.is_file() and archive.stat().st_size:
             wanted = fields
     if fields != wanted:
-        raise LocationError(BAD_UPDATE if update else BAD_BASE)
+        raise WrongFolder(BAD_UPDATE if update else BAD_BASE)
     for name in ('eboot.bin', 'patch.psarc' if update else 'data.psarc'):
         item = existing(root / name)
         if not item or not item.is_file() or not item.stat().st_size:
-            raise LocationError(BAD_FILES)
+            raise WrongFolder(BAD_FILES)
+
+
+def suits(folder, role, allow_merged=False):
+    """Whether the unchanged checks accept this folder for the role."""
+    try:
+        verify_copy(folder, role == 'update', allow_merged)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def contents(folder):
+    """Name what is in a rejected folder, only to explain the rejection."""
+    def present(name):
+        item = existing(folder / name)
+        return bool(item and item.is_file() and item.stat().st_size)
+    try:
+        title, category, version = copy_metadata(local_path(folder / 'sce_sys' / 'param.sfo'))
+        if title != 'CUSA00552':
+            return 'region'
+        if (category, version) not in (('gd', '01.00'), ('gp', '01.11')):
+            return None
+        # An interrupted or partial copy can leave the base game's own metadata in place.
+        if present('data.psarc') and present('patch.psarc'):
+            return 'merged'
+        if category == 'gp' and present('data.psarc'):
+            return None   # neither one: the update's archive is missing
+        return 'base' if category == 'gd' else 'update'
+    except (KeyError, OSError, ValueError, struct.error):
+        return None
+
+
+def linked(path):
+    """True for anything that can lead out of its parent folder. Proton may set the attribute without a tag."""
+    info = os.lstat(path)
+    tag = getattr(info, 'st_reparse_tag', 0)
+    return bool(stat.S_ISLNK(info.st_mode) or tag & 0x20000000 or
+                getattr(info, 'st_file_attributes', 0) & 0x400 and not tag and _wine())
+
+
+def mount_of(path, table):
+    try:
+        return _linux_mount(_wine_path(path), table)
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def leaves(path, home):
+    """True for links and, under Proton, for other mounts, before anything touches them.
+
+    home is the chosen folder's (mount, mount table), or None on Windows.
+    """
+    return bool(home and mount_of(path, home[1]) != home[0]) or linked(path)
+
+
+def folders_below(top, home, deadline):
+    """Yield (folder, depth) up to two levels down, nearest first. Never enters links or other mounts."""
+    level = [top]
+    for depth in (1, 2):
+        following = []
+        for parent in level:
+            names = []
+            try:
+                with os.scandir(parent) as entries:
+                    for entry in entries:
+                        if time.monotonic() > deadline:
+                            return
+                        try:
+                            if entry.is_dir(follow_symlinks=False) and not leaves(entry.path, home):
+                                names.append(entry.name)
+                        except (OSError, ValueError):
+                            continue
+            except OSError:
+                continue
+            for name in sorted(names, key=str.casefold):
+                following.append(parent / name)
+                yield parent / name, depth
+        level = following
+
+
+def copy_inside(folder, depth, home):
+    """The root of a copy that lies in this folder itself, or None. A nested uroot counts as a level."""
+    root = folder / 'uroot'
+    if home and mount_of(root, home[1]) not in (None, home[0]):   # None can also mean there is no uroot
+        return None
+    if os.path.lexists(root):
+        if depth == 2 or leaves(root, home):
+            return None
+    else:
+        root = folder
+    if not os.path.lexists(root / 'eboot.bin'):
+        return None
+    for name in ('eboot.bin', 'data.psarc', 'patch.psarc', 'sce_sys', 'sce_sys/param.sfo'):
+        if os.path.lexists(root / name) and leaves(root / name, home):
+            return None
+    return root
+
+
+def suitable_subfolder(value, role, allow_merged, deadline):
+    """The name of a folder inside the chosen one that would pass, or None. Never selects it."""
+    try:
+        top, table, home = local_path(value), _mount_table(), None
+        if table or _wine():
+            home = mount_of(top, table), table
+            # No telling where a subfolder would lead, or opening one would connect a share.
+            if not home[0] or home[0][0] == b'autofs':
+                return None
+        for folder, depth in folders_below(top, home, deadline):
+            if time.monotonic() > deadline:
+                break
+            try:
+                root = copy_inside(folder, depth, home)
+            except OSError:
+                continue
+            name = str(folder.relative_to(top))
+            # A mixed folder can pass for one of the two. Never recommend it for multiplayer.
+            if (root and suits(root, role, allow_merged) and (allow_merged or contents(root) != 'merged')
+                    and len(name) <= 150 and not any(unicodedata.category(c) in ('Cc', 'Cf', 'Cs', 'Zl', 'Zp') for c in name)):
+                return name
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def explain(request, error, deadline):
+    """Turn a rejection into the player's next step. The rejection itself always stands."""
+    mode = request['mode']
+    allow_merged = mode == 'pick_single'
+    chosen = ({'update': request['game']} if mode == 'pick_update' else
+              {'game': request['game'], 'update': request['update']} if mode in ('multiplayer', 'defaults') else
+              {'game': request['game']})
+    roots, holds, fits, searchable = {}, {}, {}, set()
+    for role, value in chosen.items():
+        roots[role] = None
+        try:
+            # A rejected folder can come here before its drive was checked, and uroot can be on another one.
+            if value and network_bus(volume_name(folder_text(local_path(value)))):
+                return NETWORK
+            root = game_folder(value) if value else None
+            if root and network_bus(volume_name(folder_text(root))):
+                return NETWORK
+            roots[role] = root
+            if value:
+                searchable.add(role)
+        except MissingGame:
+            searchable.add(role)
+        except (OSError, ValueError):
+            pass
+        holds[role] = contents(roots[role]) if roots[role] else None
+        fits[role] = bool(roots[role]) and suits(roots[role], role, allow_merged)
+    game, update = roots.get('game'), roots.get('update')
+    base, patch = holds.get('game'), holds.get('update')
+    same = bool(game and update) and os.path.normcase(game) == os.path.normcase(update)
+    problem = None
+    if game and base == 'region':
+        problem = REGION_BASE
+    elif same:
+        problem = (MERGED if base == 'merged' else SAME_BASE if base == 'base' and fits['game'] else
+                   SAME_UPDATE if fits['update'] else BASE_IS_UPDATE if base == 'update' else None)
+    elif game and not fits['game']:
+        if update and patch != 'merged' and suits(update, 'game') and suits(game, 'update'):
+            return SWAPPED
+        problem = (BASE_IS_UPDATE if base == 'update' else
+                   MERGED if base == 'merged' and not allow_merged else None)
+    elif update and not fits['update'] and (game or 'game' not in chosen):
+        problem = (REGION_UPDATE if patch == 'region' else
+                   UPDATE_IS_BASE if patch in ('base', 'merged') else None)
+    found = {}
+    for role, value in chosen.items():
+        if role in searchable and (not fits[role] or role == 'game' and problem == MERGED):
+            name = suitable_subfolder(value, role, allow_merged, deadline)
+            if name:
+                found[role] = FOUND[role].format(folder=name)
+    missing = next((role for role in chosen if not roots[role]), None)
+    if not problem and missing not in found:
+        problem = str(error)
+    return ' '.join(([problem] if problem else []) + list(found.values()))
 
 
 def update_candidates(game):
@@ -286,7 +520,7 @@ def find_folders(game, update='', mode='multiplayer'):
     if mode in ('base', 'pick_game', 'pick_update', 'pick_single') or (mode == 'single' and update == '0'):
         return roots
     if mode == 'multiplayer' and not update:
-        raise LocationError('Select the extracted update folder.')
+        raise WrongFolder('Select the extracted update folder.')
     candidates = [Path(update)] if update else update_candidates(base)
     if not update and mode == 'single' and base.name.lower() == 'uroot':
         # probe_tlou first looked beside the effective base, including uroot-patch.
@@ -296,7 +530,7 @@ def find_folders(game, update='', mode='multiplayer'):
             patch = game_folder(candidate)
         except (FileNotFoundError, NotADirectoryError, MissingGame):
             if update and mode != 'single':
-                raise LocationError('The selected update folder is unavailable. Reconnect the drive or select another folder.')
+                raise WrongFolder('The selected update folder is unavailable. Reconnect the drive or select another folder.')
             continue
         marker = None if mode == 'multiplayer' else existing(
             patch / ('patch.psarc' if mode == 'defaults' else 'sce_sys/param.sfo'))
@@ -357,27 +591,32 @@ def _wine_path(value):
         kernel.HeapFree(kernel.GetProcessHeap(), 0, addr)
 
 
-def _linux_mount(path, table, *, exact=False):
-    """Match POSIX components as bytes, with mountinfo octal escaping."""
-    if not path.startswith(b'/') or b'..' in path.split(b'/'):
-        return None
-    matches = []
+def _mount_lines(table):
+    """(mount point, (file system, source, device number)) for each line, None for one that makes no sense."""
     for line in table.splitlines():
         before, _, after = line.partition(b' - ')
         fields, fs = before.split(), after.split()
         if len(fields) < 6 or len(fs) < 3:
-            return None
-        mount = re.sub(rb'\\([0-7]{3})', lambda m: bytes([int(m[1], 8)]), fields[4])
-        if path == mount or path.startswith(mount.rstrip(b'/') + b'/'):
-            matches.append((len(mount), fs[0], fs[1], fields[2]))
-    if not matches:
-        return None
-    matches.sort(reverse=True)
-    if exact and matches[0][0] != len(path):
-        return None
-    if len(matches) > 1 and matches[0][0] == matches[1][0]:
-        return None
-    return matches[0][1:]
+            yield None
+        else:
+            mount = re.sub(rb'\\([0-7]{3})', lambda m: bytes([int(m[1], 8)]), fields[4])   # mountinfo octal escaping
+            yield mount, (fs[0], fs[1], fields[2])
+
+
+def _linux_mounts(path, table):
+    """All mounts at the deepest mount point above the path. Containers and automounts list one more than once."""
+    if not path.startswith(b'/') or b'..' in path.split(b'/'):   # POSIX components as bytes
+        return []
+    matches = [line for line in _mount_lines(table) if line and
+               (path == line[0] or path.startswith(line[0].rstrip(b'/') + b'/'))]
+    deepest = max((len(mount) for mount, _ in matches), default=None)
+    return [details for mount, details in matches if len(mount) == deepest]
+
+
+def _linux_mount(path, table):
+    """The one mount the path is on, or None when there is no telling."""
+    mounts = set(_linux_mounts(path, table))
+    return mounts.pop() if len(mounts) == 1 and None not in _mount_lines(table) else None
 
 
 def _linux_local_disk(mount, sysfs):
@@ -473,6 +712,12 @@ def storage_report(roots, volumes, media, hints=None):
     return {'state': state, 'detail': detail, 'roots': roots}
 
 
+def last_result(output):
+    """The helper prints a plain rejection first and a better explanation after it."""
+    text = output.decode('utf-8') if isinstance(output, bytes) else output or ''
+    return json.loads(text.strip().rpartition('\n')[2])
+
+
 def check_storage(game, update='', mode='multiplayer', media=True):
     """Run blocking Windows folder queries in a disposable, bounded child process."""
     python = Path(sys.executable)
@@ -484,7 +729,7 @@ def check_storage(game, update='', mode='multiplayer', media=True):
         # Inherit the caller's working directory for relative game and update paths.
         process = subprocess.run([str(python), '-I', '-B', str(script)], input=json.dumps(request),
                                  text=True, capture_output=True, timeout=4, check=True, creationflags=FLAGS)
-        result = json.loads(process.stdout)
+        result = last_result(process.stdout)
         if not isinstance(result, dict):
             raise ValueError('Invalid folder result')
         if result.get('state') == 'fail':
@@ -504,13 +749,18 @@ def check_storage(game, update='', mode='multiplayer', media=True):
         if any(not types.get(volume) for volume in volumes.values()):
             hints = wine_media_worker(python, script, roots)
         return storage_report(roots, volumes, types, hints)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as exc:
+        try:   # the rejection itself was known, only the closer look took too long
+            return {'state': 'fail', 'detail': str(last_result(exc.stdout)['detail'])}
+        except (ValueError, KeyError, TypeError):
+            pass
         return {'state': 'fail', 'detail': 'Folder check timed out. Reconnect the drive or select a local folder and retry.'}
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         return {'state': 'fail', 'detail': UNVERIFIED}
 
 
-def inspect(request):
+def inspect(request, rejected=lambda result: None):
+    deadline = time.monotonic() + SEARCH_TIME
     try:
         roots = find_folders(request['game'], request['update'], request['mode'])
         volumes = {k: volume_name(v) for k, v in roots.items()}
@@ -524,6 +774,15 @@ def inspect(request):
             if 'update' in roots:
                 verify_copy(roots['update'], True)
         return {'roots': roots, 'volumes': volumes}
+    except WrongFolder as exc:
+        detail = str(exc)
+        if request['mode'] not in ('single', 'base'):
+            rejected({'state': 'fail', 'detail': detail})
+            try:
+                detail = explain(request, exc, deadline)
+            except Exception:   # whatever goes wrong here, the known reason is still right
+                pass
+        return {'state': 'fail', 'detail': detail}
     except LocationError as exc:
         return {'state': 'fail', 'detail': str(exc)}
     except (FileNotFoundError, NotADirectoryError):
@@ -537,5 +796,5 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['--wine-media']:
         print(json.dumps(wine_media(request)))
     else:
-        print(json.dumps(inspect(request)))
-# Stragglers Online changes on 2026-11-22, 2026-12-15, 2026-12-23. See CHANGES.md.
+        print(json.dumps(inspect(request, lambda early: print(json.dumps(early), flush=True))))
+# Stragglers Online changes on 2026-11-22, 2026-12-15, 2026-12-23, 2026-12-26. See CHANGES.md.

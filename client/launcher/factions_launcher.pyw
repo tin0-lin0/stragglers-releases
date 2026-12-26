@@ -17,123 +17,9 @@ from stragglers_i18n import translator
 from factions_client_settings import ClientSettings, canonical_origin
 from factions_client_log import ClientLog
 from factions_storage import check_storage
-from stragglers_ui import background_check, current_version
-
-
-# Independent of the launcher build. Bump only when the agreement changes materially.
-FAIR_PLAY_VERSION = 1
-RULES_URL = 'https://discord.com/channels/1572236973781942345/1582414623544447059/1584174659509944433'
-
-
-def fair_play_accepted(preferences):
-    version = preferences.get('fair_play_accepted_version')
-    return type(version) is int and version == FAIR_PLAY_VERSION
-
-
-def _work_area(parent):
-    """Keep the dialog on the launcher's monitor and clear of its taskbar."""
-    if os.name == 'nt':
-        import ctypes
-        from ctypes import wintypes
-
-        class MonitorInfo(ctypes.Structure):
-            _fields_ = [('size', wintypes.DWORD), ('monitor', wintypes.RECT),
-                        ('work', wintypes.RECT), ('flags', wintypes.DWORD)]
-
-        user = ctypes.WinDLL('user32')
-        user.MonitorFromWindow.restype = wintypes.HANDLE
-        user.MonitorFromWindow.argtypes = (wintypes.HWND, wintypes.DWORD)
-        user.GetMonitorInfoW.argtypes = (wintypes.HANDLE, ctypes.POINTER(MonitorInfo))
-        monitor = user.MonitorFromWindow(parent.winfo_id(), 2)  # nearest monitor
-        info = MonitorInfo(ctypes.sizeof(MonitorInfo))
-        if user.GetMonitorInfoW(monitor, ctypes.byref(info)):
-            return info.work.left, info.work.top, info.work.right, info.work.bottom
-    return 0, 0, parent.winfo_screenwidth(), parent.winfo_screenheight()
-
-
-class FairPlayDialog(tk.Toplevel):
-    def __init__(self, parent):
-        super().__init__(parent)
-        tr = translator(parent)
-        self.withdraw()
-        self.transient(parent)
-        self.title(tr('Stragglers — Fair play'))
-        self.resizable(False, False)
-        self.accepted = False
-        self.pledge = tk.BooleanVar(self, False)
-        self.protocol('WM_DELETE_WINDOW', self.destroy)
-        self.bind('<Escape>', lambda _: self.destroy())
-        width = min(round(self.winfo_fpixels('5.1i')), self.winfo_screenwidth() - 80)
-        tk.Label(self, text=tr('We missed Factions too.'), anchor='w', padx=20, pady=14,
-                 font=('Segoe UI', 15, 'bold'), bg='#17201a', fg='#ede9db').pack(fill='x')
-        body = ttk.Frame(self, padding=(20, 16))
-        body.pack(fill='both', expand=True)
-        for paragraph in (
-            tr('We’ve kept the original weapon balance and left the game’s glitches unpatched.'),
-            tr('Play to win, give newcomers room to learn and keep the banter friendly. '
-               'Cheating, griefing or deliberately exploiting glitches will get you banned. '
-               'It ruins the game for everyone else.'),
-            tr('Accidents happen. Being good at the game is fine. You don’t have to play badly '
-               'on purpose. Just remember that the rookie on the other team is here to have fun, too.'),
-            tr('Now get out there, Straggler! Your clan is starving…'),
-        ):
-            ttk.Label(body, text=paragraph, wraplength=width, justify='left').pack(
-                anchor='w', pady=(0, 12))
-        ttk.Separator(body).pack(fill='x')
-        self.checkbox = ttk.Checkbutton(body, variable=self.pledge,
-            text=tr('I’m here to have fun, and I want everyone else to have fun too.'),
-            command=self.update_agree)
-        self.checkbox.pack(anchor='w', pady=14)
-        buttons = ttk.Frame(body)
-        buttons.pack(fill='x')
-        self.rules = ttk.Button(buttons, text=tr('Read the full rules'), command=self.open_rules)
-        self.rules.pack(side='left')
-        self.back = ttk.Button(buttons, text=tr('Back'), command=self.destroy)
-        self.agree = ttk.Button(buttons, text=tr('I agree'), command=self.accept, state='disabled')
-        self.agree.pack(side='right')
-        self.back.pack(side='right', padx=8)
-        # No default action or focus jump when the checkbox is toggled.
-        for control in (self.checkbox, self.rules, self.back, self.agree):
-            control.bind('<Return>', self.invoke_focused)
-
-    @staticmethod
-    def invoke_focused(event):
-        event.widget.invoke()
-        return 'break'
-
-    def open_rules(self):
-        try:
-            if webbrowser.open(RULES_URL):
-                return
-        except (OSError, webbrowser.Error):
-            pass
-        tr = translator(self.master)
-        messagebox.showinfo(tr('Stragglers — Rules'), tr('Open #rules in the Stragglers Online Discord.'), parent=self)
-
-    def update_agree(self):
-        self.agree.configure(state='normal' if self.pledge.get() else 'disabled')
-
-    def accept(self):
-        if self.pledge.get():
-            self.accepted = True
-            self.destroy()
-
-    def show(self):
-        self.update_idletasks()
-        parent = self.master
-        left, top, right, bottom = _work_area(parent)
-        width, height = self.winfo_reqwidth(), self.winfo_reqheight()
-        pad = round(self.winfo_fpixels('0.45i'))  # non-client title bar and frame
-        x = parent.winfo_rootx() + (parent.winfo_width() - width) // 2
-        y = parent.winfo_rooty() + (parent.winfo_height() - height) // 2
-        x = max(left, min(x, right - width - pad))
-        y = max(top, min(y, bottom - height - pad))
-        self.geometry(f'+{x}+{y}')
-        self.deiconify()
-        self.grab_set()
-        self.checkbox.focus_set()
-        self.wait_window()
-        return self.accepted
+from factions_welcome import introduce
+from stragglers_ui import (ScrollArea, background_check, current_version, return_from_steam_browser, steam_return_command,
+                           work_area)
 
 
 def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, before_launch=None):
@@ -146,7 +32,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     # Translated labels wrap sooner with larger Windows text. Grow the window
     # on high-DPI displays while keeping it inside the monitor's work area.
     dpi = root.winfo_fpixels('1i')
-    left, top, right, bottom = _work_area(parent or root)
+    left, top, right, bottom = work_area(parent or root)
     width = min(max(920, round(dpi * 7.4)), right - left - 24)
     height = min(max(800, round(dpi * 6.5)), bottom - top - round(dpi * .45))
     compact = dpi > 110 or height < 780
@@ -157,7 +43,14 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     releases = getattr(parent, 'stragglers_releases', None) or ReleaseView(root, auto=not smoke)
     releases.header(root, lambda: close())   # defined below
     tabs = ttk.Notebook(root); tabs.pack(fill='both', expand=True)
-    panel = ttk.Frame(tabs); tabs.add(panel, text=tr('Multiplayer setup'))
+    def page(text):
+        """A tab that scrolls when the screen is too short for it."""
+        frame = ttk.Frame(tabs); tabs.add(frame, text=text)
+        area = ScrollArea(frame, ttk.Style(root).lookup('TFrame', 'background') or root.cget('bg'), width)
+        area.fill()
+        return frame, area.body
+
+    panel = page(tr('Multiplayer setup'))[1]
     load_error = None
     try:
         saved = settings.load(None if managed() else ROOT / 'analysis/factions-client.json')
@@ -242,29 +135,34 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     status = tk.StringVar(value=load_error or tr('Ready'))
     ttk.Label(panel, textvariable=status, wraplength=790).pack(anchor='w', padx=18, pady=2 if compact else (10,6))
     from factions_health_panel import HealthPanel, storage_detail
-    health = HealthPanel(tabs, values, ROOT, smoke=smoke, settings=settings, allowed=enabled.get)
-    tabs.add(health, text=tr('Connection checks'))
+    health_page, body = page(tr('Connection checks'))
+    health = HealthPanel(body, values, ROOT, smoke=smoke, settings=settings, allowed=enabled.get)
+    health.pack(fill='both', expand=True)
     from factions_telemetry_panel import TelemetryPanel
-    telemetry = TelemetryPanel(tabs, ROOT, snapshot_path=settings.folder/'factions-telemetry.json')
-    tabs.add(telemetry, text=tr('Live connection'))
+    telemetry_page, body = page(tr('Live connection'))
+    telemetry = TelemetryPanel(body, ROOT, snapshot_path=settings.folder/'factions-telemetry.json')
+    telemetry.pack(fill='both', expand=True)
     from factions_trophy_panel import TrophyPanel
     trophies = TrophyPanel(tabs, settings.folder, choice=saved.get('trophies_choice'),
                            save=lambda choice: save_preference('trophies_choice', choice, tr('Trophies')))
     tabs.add(trophies, text=tr('Trophies'))
+    from factions_voice_panel import VoicePanel
+    voice_page, body = page(tr('Voice chat'))
+    voice = VoicePanel(body, saved, lambda choice: save_preferences(choice, None), page=voice_page)
+    voice.pack(fill='both', expand=True)
     overlay = OverlayPublisher()
     results = queue.Queue()
     state = {'process': None, 'log': None, 'credential': None, 'cancel': threading.Event(), 'busy': False, 'closed': False, 'last_exit': None, 'auth_action': None}
     from factions_support_panel import SupportPanel
-    support = SupportPanel(tabs, settings, ROOT,
+    support_page, body = page(tr('Troubleshooting'))
+    support = SupportPanel(body, settings, ROOT,
                            can_clear=lambda: not state['busy'] and not (state['process'] and state['process'].poll() is None))
-    tabs.add(support, text=tr('Troubleshooting'))
+    support.pack(fill='both', expand=True)
 
-    def persist(*, accept_fair_play=False):
-        # Merge from disk so subsequent edits and sign-out keep the agreement.
+    def persist():
+        # Merge from disk so subsequent edits and sign-out keep the agreement and the seen introductions.
         data = settings.load()
         data.update({k: v.get().strip() for k, v in values.items()})
-        if accept_fair_play:
-            data['fair_play_accepted_version'] = FAIR_PLAY_VERSION
         data.update(experimental_multiplayer=enabled.get(), auth_mode='discord', discord_presence=discord_presence.get(),
                     share_launcher_version=share_version.get(),
                     allow_high_ping=high_ping.get(), search_alerts=community.auto_watch,
@@ -326,6 +224,10 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
             if action == 'signout' and not credential: return
             if action == 'signin' and credential and not needs_signin(credential):
                 raise ValueError(tr('Already signed in. Sign out first to change accounts.'))
+            if action == 'signin' and steam_return_command():
+                # Before the browser: Steam shows it over this window.
+                messagebox.showinfo(tr('Stragglers sign-in'), tr('Steam’s browser opens next. After you approve the sign-in there, Steam’s game menu appears. Choose its first entry, Resume game, to come back here. If the menu doesn’t appear, press the STEAM button and select the running game.'), parent=root)
+                if state['closed'] or state['busy']: return
             persist()
             state['busy'] = True; state['auth_action'] = action; state['cancel'] = threading.Event()
             sync_community()
@@ -386,15 +288,17 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
                 return
             from factions_instance import ensure_no_game
             ensure_no_game()
-            needs_agreement = not fair_play_accepted(settings.load())
-            if needs_agreement and not FairPlayDialog(root).show():
+            voice.stop_test()   # the microphone belongs to the window below, then to the game
+            ready = introduce(root, settings)
+            if state['closed']:
                 return
-            if state['closed'] or paths != selected() or not enabled.get():
+            voice.show_saved(settings.load())
+            if not ready or paths != selected() or not enabled.get():
                 return
             for key, folder in checked['roots'].items():
                 if values[key].get() != folder:
                     values[key].set(folder)
-            persist(accept_fair_play=needs_agreement)
+            persist()
             if before_launch: before_launch()
             settings.folder.mkdir(parents=True, exist_ok=True)
             if state['log']: state['log'].close()
@@ -422,13 +326,19 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
             messagebox.showerror(tr('Multiplayer'), tr(str(exc)), parent=root)
 
     def save_preference(key, value, label):
+        save_preferences({key: value}, label)
+
+    def save_preferences(changes, label):
         # Keep in-progress edits to the other form fields out of this write.
         try:
             latest = settings.load()
-            latest[key] = value
+            latest.update(changes)
             settings.save(latest)
+            return True
         except (OSError, ValueError, RuntimeError):
-            status.set(tr('{label} changed for this session. Could not save that preference.', label=label))
+            if label:   # without one the caller tells the player itself
+                status.set(tr('{label} changed for this session. Could not save that preference.', label=label))
+            return False
 
     community = PresencePanel(panel, auto_watch=saved.get('search_alerts', True) is True,
                               save_alerts=lambda value: save_preference('search_alerts', value, tr('Search alerts')))
@@ -453,7 +363,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     ttk.Button(buttons, text=tr('Open log'), command=lambda: os.startfile(log_path) if log_path.exists() else None).pack(side='left')
     ttk.Label(buttons, textvariable=health.brief, wraplength=360).pack(side='left', padx=12)
     checks = ttk.Frame(panel); checks.pack(fill='x', padx=18)
-    ttk.Button(checks, text=tr('View connection checks'), command=lambda: tabs.select(health)).pack(side='left')
+    ttk.Button(checks, text=tr('View connection checks'), command=lambda: tabs.select(health_page)).pack(side='left')
     ttk.Label(checks, textvariable=health.summary, wraplength=640).pack(side='left', padx=(12,0))
     ttk.Label(panel, text=tr('Play uses the encrypted relay. Settings and sign-in survive updates on this PC.'),
               wraplength=790).pack(anchor='w', padx=18, pady=(2 if compact else 10,0))
@@ -490,7 +400,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         def descendants(widget):
             for child in widget.winfo_children():
                 # Players can read the rules and join before enabling multiplayer.
-                if child in (support, community, picker, membership, trophies): continue
+                if child in (support, community, picker, membership, trophies, voice): continue
                 if isinstance(child, (ttk.Button, tk.Button, ttk.Entry, tk.Entry, ttk.Checkbutton)):
                     switch(child, active)
                 descendants(child)
@@ -498,6 +408,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         switch(master, not running and not state['busy'])
         switch(presence_option, idle)
         switch(high_ping_option, idle)
+        voice.game_running(running)
         picker.state(['!disabled'] if active and overlay_on.get() else ['disabled'])
         for key, entry in entries.items():
             if key == 'player_name':
@@ -537,7 +448,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
                     validate_folders()
                     return
                 folders_valid[0] = 'roots' in result
-                folder_status[0] = tr(result.get('detail', ''))
+                folder_status[0] = storage_detail(tr, result.get('detail', ''))
                 sync_controls()
             background_check(root, lambda: check_storage(*paths, media=False), finish)
         validation['timer'] = root.after(250, begin)
@@ -556,6 +467,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
                     refresh_account()
                     status.set(tr('Signed in. You can connect and launch.') if first == 'signin' else tr('This launcher’s credential was revoked. Your website profile is unchanged.'))
                     health.changed()
+                    if first == 'signin': return_from_steam_browser()   # last: the sign-in is saved
                 elif kind == 'error': account_status.set(tr(first))
                 elif kind == 'finished':
                     state['busy'] = False
@@ -598,13 +510,15 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     if smoke:
         root.update_idletasks()
         assert buttons.winfo_y()+buttons.winfo_height() <= panel.winfo_height(), 'Buttons clipped'
-        tabs.select(health); root.update()
+        tabs.select(health_page); root.update()
         assert health.winfo_reqheight() <= health.winfo_height(), 'Health checks clipped'
-        tabs.select(telemetry); telemetry.refresh(); root.update()
+        tabs.select(telemetry_page); telemetry.refresh(); root.update()
         assert telemetry.winfo_reqheight() <= telemetry.winfo_height(), 'Live telemetry clipped'
         tabs.select(trophies); root.update()
         assert trophies.winfo_reqheight() <= trophies.winfo_height(), 'Trophies clipped'
-        tabs.select(support); root.update()
+        voice.names = []; tabs.select(voice_page); root.update()   # a smoke test does not ask for devices
+        assert voice.winfo_reqheight() <= voice.winfo_height(), 'Voice chat clipped'
+        tabs.select(support_page); root.update()
         assert support.winfo_reqheight() <= support.winfo_height(), 'Troubleshooting clipped'
         health.close(); root.destroy(); return
     poll()
@@ -615,4 +529,4 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
 if __name__ == '__main__':
     from factions_instance import guard_startup
     if '--smoke-test' in sys.argv or guard_startup(): main('--smoke-test' in sys.argv)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26. See CHANGES.md.

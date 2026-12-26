@@ -21,7 +21,7 @@
       "--game={input:game}",
       "--update={input:update}"
     ],
-    "label": "Checking and unpacking your game. This can take 30 minutes or more.",
+    "label": "Checking your game files. Unpacking PKG files the first time can take 30 minutes or more.",
     "timeout": 14400,
     "done": [
       "{data}/analysis/setup-complete.json"

@@ -20,6 +20,7 @@ from factions_bridge import SERVICES, TunnelReports, bridge, lan_address
 from factions_client_profile import MAX_PROFILE, atomic_file, credentials, player_name
 from factions_profile_bridge import ProfileBridge, receive
 from factions_perf_trace import start_trace, timed
+from factions_voice import environment as voice_environment
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_DISCOVERY_RESPONSE = 32 * 1024
@@ -426,6 +427,7 @@ def run_session(args, settings, config, trace):
         env = client_env(manifest, roster_path if modern else None, base=saved_game_environment())
         # Public name/logo only; the optional worker starts with the native game.
         env['STRAGGLERS_DISCORD_PRESENCE'] = '1' if config.get('discord_presence', True) is True else '0'
+        env.update(voice_environment(config))
         profile_bridge = ProfileBridge(endpoint, account)
         env.update(profile_bridge.environment())
         def heartbeat():
@@ -525,4 +527,4 @@ def run_session(args, settings, config, trace):
 if __name__ == "__main__":
     try: sys.exit(main())
     except KeyboardInterrupt: sys.exit(130)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-26. See CHANGES.md.

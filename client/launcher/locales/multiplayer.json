@@ -688,5 +688,15 @@
     "Poczekaj na zakończenie lokalnej diagnostyki.",
     "Дождись завершения локальной диагностики.",
     "ローカルのトラブルシューティングが完了するまでお待ちください。"
+  ],
+  "Steam’s browser opens next. After you approve the sign-in there, Steam’s game menu appears. Choose its first entry, Resume game, to come back here. If the menu doesn’t appear, press the STEAM button and select the running game.": [
+    "O navegador do Steam abre em seguida. Depois que você aprovar o login nele, aparece o menu do jogo no Steam. Escolha a primeira opção para voltar para cá. Se o menu não aparecer, pressione o botão STEAM e selecione o jogo em execução.",
+    "Ahora se abrirá el navegador de Steam. Cuando apruebes allí el inicio de sesión, aparecerá el menú del juego de Steam. Elige la primera opción para volver aquí. Si el menú no aparece, pulsa el botón STEAM y selecciona el juego en ejecución.",
+    "Le navigateur de Steam va s’ouvrir. Une fois la connexion autorisée, le menu du jeu de Steam apparaît. Choisissez la première entrée pour revenir ici. Si le menu n’apparaît pas, appuyez sur le bouton STEAM et sélectionnez le jeu en cours.",
+    "Als Nächstes öffnet sich der Browser von Steam. Sobald du die Anmeldung dort freigibst, erscheint das Spielmenü von Steam. Wähle dort den ersten Eintrag, um hierher zurückzukehren. Falls das Menü nicht erscheint, drücke die STEAM-Taste und wähle das laufende Spiel aus.",
+    "Ora si apre il browser di Steam. Dopo che avrai approvato l’accesso, comparirà il menu di gioco di Steam. Scegli la prima voce per tornare qui. Se il menu non compare, premi il pulsante STEAM e seleziona il gioco in esecuzione.",
+    "Teraz otworzy się przeglądarka Steam. Gdy zatwierdzisz w niej logowanie, pojawi się menu gry w Steam. Wybierz pierwszą pozycję, aby tu wrócić. Jeśli menu się nie pojawi, naciśnij przycisk STEAM i wybierz uruchomioną grę.",
+    "Сейчас откроется браузер Steam. После подтверждения входа появится меню игры в Steam. Выбери первый пункт, чтобы вернуться сюда. Если меню не появится, нажми кнопку STEAM и выбери запущенную игру.",
+    "次に Steam のブラウザーが開きます。そこでログインを承認すると、Steam のゲームメニューが表示されます。一番上の項目を選択すると、ここに戻ります。メニューが表示されない場合は、STEAM ボタンを押して実行中のゲームを選択してください。"
   ]
 }

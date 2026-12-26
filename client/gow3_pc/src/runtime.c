@@ -240,6 +240,8 @@ uintptr_t runtime_resolve(const char *name, int is_data) {
     if (http) return runtime_nettrace_wrap(name, http);
     uintptr_t net = runtime_net_resolve(name);
     if (net) return runtime_nettrace_wrap(name, net);
+    uintptr_t voice = runtime_voice_resolve(name);
+    if (voice) return voice;
     uintptr_t services = runtime_services_resolve(name);
     if (services) return runtime_nettrace_wrap(name, services);
     uintptr_t ajm = runtime_ajm_resolve(name);
@@ -282,4 +284,4 @@ const char *runtime_import_name(const char *name) {
     const char *symbol=runtime_symbol(canonical_name(name,canonical));
     return symbol ? symbol : "name not resolved; see analysis.json import_name_hints";
 }
-// Stragglers Online changes on 2026-11-16. See CHANGES.md.
+// Stragglers Online changes on 2026-11-16, 2026-12-26. See CHANGES.md.

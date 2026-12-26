@@ -13,6 +13,8 @@
 #include "actor_hook.h"
 #include "damage_hook.h"
 #include "runtime_mouselook.h"
+#include "runtime_jobs.h"
+#include "runtime_races.h"
 #include "runtime_gamesettings.h"
 #include "gpu/gow3gpu.h"
 #if !defined(__x86_64__) || !defined(__GNUC__)
@@ -144,7 +146,14 @@ static void describe_address(char *out, size_t size, uintptr_t address) {
 }
 static int fatal_reported;
 static LONG fatal_exception(EXCEPTION_POINTERS *info) {
-    if (__atomic_exchange_n(&fatal_reported,1,__ATOMIC_ACQ_REL)) { Sleep(INFINITE); }
+    static DWORD reporting;
+    if (__atomic_exchange_n(&fatal_reported,1,__ATOMIC_ACQ_REL)) {
+        /* A fault in the report itself: end here, or the process would stay for ever. */
+        if (reporting==GetCurrentThreadId()) TerminateProcess(GetCurrentProcess(),3);
+        Sleep(INFINITE);
+    }
+    reporting=GetCurrentThreadId();
+    if (image && (uintptr_t)info->ContextRecord->Rip-(uintptr_t)image<0x20000000) runtime_particles_snapshot();
     const EXCEPTION_RECORD *record=info->ExceptionRecord;
     const CONTEXT *c=info->ContextRecord;
     char where[MAX_PATH+64];
@@ -189,6 +198,11 @@ static LONG fatal_exception(EXCEPTION_POINTERS *info) {
         describe_address(where,sizeof(where),frame[1]);
         fprintf(stderr,"  #%d %s\n",depth,where);
         rbp=frame[0];
+    }
+    if (image && (uintptr_t)c->Rip-(uintptr_t)image<0x20000000) {
+        fflush(NULL); /* the report reads the game's memory: keep everything above first */
+        runtime_jobs_report();
+        runtime_particles_report();
     }
     fflush(NULL);
     TerminateProcess(GetCurrentProcess(),3);
@@ -595,6 +609,7 @@ static void fault(int sig, siginfo_t *info, void *context) {
         pthread_sigmask(SIG_UNBLOCK, &unblock, NULL);
         siglongjmp(*recover, 1);
     }
+    runtime_particles_snapshot();
     /* The process is terminating: dladdr/snprintf are acceptable here. */
     ucontext_t *uc = context;
     uintptr_t rip = (uintptr_t)uc->uc_mcontext.gregs[REG_RIP];
@@ -620,6 +635,10 @@ static void fault(int sig, siginfo_t *info, void *context) {
         else
             snprintf(line, sizeof(line), "  #%d %p\n", i, frames[i]);
         ssize_t written_=write(2, line, strlen(line)); (void)written_;
+    }
+    if (image && rip-(uintptr_t)image<0x20000000) {
+        runtime_jobs_report();
+        runtime_particles_report();
     }
     _exit(128 + sig);
 }
@@ -830,7 +849,32 @@ static int install_jump(uint64_t at, unsigned length, unsigned char *stub) {
 
 /* A page for hook stubs within relative-jump range of the image (the image sits below 2 GiB with
  * --low-image; a page anywhere may be out of range). */
+static unsigned char *find_near_image(uint64_t size, size_t bytes, int commit);
+/* gow3 23 Dec 2026: taken together with the image, before the GPU starts. Without high-entropy
+ * ASLR (gpu/CMakeLists.txt) Windows gives every heap and buffer the lowest free addresses, and the
+ * shader cache loads in the background: when it was quick, hundreds of MiB of it had filled the
+ * space around the image before the hooks asked for their pages. */
+static unsigned char *near_reserve;
+static size_t near_reserve_size, near_reserve_used;
+static void reserve_near_image(uint64_t size) {
+    /* Stragglers: the addresses only, a page gets its memory when a hook takes it. They can lie
+     * right above address 0, where a fault must stay a fault. */
+    near_reserve = find_near_image(size, UINT64_C(0x100000), 0);
+    near_reserve_size = near_reserve ? UINT64_C(0x100000) : 0;
+    if (!near_reserve) puts("Hook pages: not reserved next to the image");
+}
 static unsigned char *allocate_near_image(uint64_t size) {
+    if (page_size <= near_reserve_size - near_reserve_used) {
+        unsigned char *p = near_reserve + near_reserve_used;
+        near_reserve_used += page_size;
+#ifdef _WIN32
+        if (VirtualAlloc(p, page_size, MEM_COMMIT, PAGE_READWRITE))
+#endif
+        return p;
+    }
+    return find_near_image(size, page_size, 1);
+}
+static unsigned char *find_near_image(uint64_t size, size_t bytes, int commit) {
 #ifdef _WIN32
     /* Free regions within +-1.5 GiB of the image (below it too: the linked modules and runtime
      * reservations can fill the space right above it). */
@@ -841,14 +885,14 @@ static unsigned char *allocate_near_image(uint64_t size) {
          address = (uintptr_t)info.BaseAddress + info.RegionSize) {
         if (info.State != MEM_FREE) continue;
         const uintptr_t start = ((uintptr_t)info.BaseAddress + 0xffff) & ~(uintptr_t)0xffff;
-        if (start + page_size > (uintptr_t)info.BaseAddress + info.RegionSize) continue;
-        void *p = VirtualAlloc((void *)start, page_size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        if (start + bytes > (uintptr_t)info.BaseAddress + info.RegionSize) continue;
+        void *p = VirtualAlloc((void *)start, bytes, MEM_RESERVE | (commit ? MEM_COMMIT : 0), PAGE_READWRITE);
         if (p) return p;
     }
     return NULL;
 #else
-    (void)size;
-    return allocate(page_size);
+    (void)size; (void)commit;
+    return allocate(bytes);
 #endif
 }
 /* Mouse look stub (src/runtime_mouselook.h): saves rax, rcx, rdx, rsi, rdi, r8-r11 and xmm0-7
@@ -890,6 +934,55 @@ static unsigned build_mouse_look_stub(unsigned char *p, const MouseLookSite *sit
     const uint64_t target = (uint64_t)resume;
     memcpy(p + n, &target, 8); n += 8;
     return n;
+}
+/* The signals between the game's jobs (runtime_jobs.h): one call in the worker's loop. */
+static void install_job_signals(Segment *segments, uint64_t count, uint64_t size) {
+    if (!mapped(segments, count, 0xc87000, 0x3000) || !runtime_jobs_code_matches(image, size)) {
+        puts("Job system: signals as the game sends them (not The Last of Us Remastered 1.11)");
+        return;
+    }
+    if (!runtime_jobs_signals_wanted() && !getenv("GOW3_JOB_SIGNAL_DELAY")) return;
+    unsigned char *stub = allocate_near_image(size);
+    if (!stub) {
+        puts("Job system: signals as the game sends them (no stub page in range)");
+        return;
+    }
+    const uint64_t at = runtime_jobs_build_stub(stub, image);
+    protect(stub, page_size, 5);
+    const int64_t delta = (int64_t)(uintptr_t)stub - (int64_t)(uintptr_t)(image + at + 5);
+    if (delta < INT32_MIN || delta > INT32_MAX) {
+        puts("Job system: signals as the game sends them (stub out of range)");
+        return;
+    }
+    const int32_t relative = (int32_t)delta;
+    memcpy(image + at + 1, &relative, 4);
+    if (runtime_jobs_signals_wanted()) puts("Job system: signals between jobs cannot reach a later frame");
+}
+/* Two more races of the game (runtime_races.h). Each has its own switch and page. */
+static void install_races(Segment *segments, uint64_t count, uint64_t size) {
+    static const struct {
+        const char *name, *fix, *test;
+        int (*matches)(const unsigned char *, uint64_t), (*install)(unsigned char *, unsigned char *);
+    } races[] = {
+        {"Script modules", "GOW3_MODULE_LIST_LOCK", "GOW3_MODULE_LIST_DELAY", runtime_module_list_matches, runtime_module_list_install},
+        {"Job system: counters", "GOW3_COUNTER_LOCK", "GOW3_COUNTER_REPORT_DELAY", runtime_counters_match, runtime_counters_install},
+    };
+    if (!mapped(segments, count, 0x78b000, 0xc8a000 - 0x78b000)) return; /* another game */
+    int known = 0;
+    for (size_t i = 0; i < sizeof(races) / sizeof(*races); ++i) {
+        const char *fix = getenv(races[i].fix);
+        if (!races[i].matches(image, size)) {
+            printf("%s: as the game does it (not The Last of Us Remastered 1.11)\n", races[i].name);
+            continue;
+        }
+        known = 1;
+        if (fix && fix[0] == '0') printf("%s: as the game does it (%s=0)\n", races[i].name, races[i].fix);
+        if (fix && fix[0] == '0' && !getenv(races[i].test)) continue;
+        unsigned char *stub = allocate_near_image(size);
+        if (!stub || !races[i].install(stub, image)) printf("%s: as the game does it (no stub page in range, or %s unreadable)\n", races[i].name, races[i].test);
+        else protect(stub, page_size, 5);
+    }
+    if (known) runtime_races_set_image(image);
 }
 static void install_mouse_look(Segment *segments, uint64_t count, uint64_t size) {
     unsigned n = 0, used = 0, installed = 0;
@@ -1274,6 +1367,7 @@ int main(int argc, char **argv) {
     const size_t image_area = round_page(size) + red_zone_area;
     image = low_image ? allocate_low_image(image_area) : allocate(image_area);
     printf("Guest image base: %p (%s)\n",image,low_image ? "below 2 GiB" : "default range");
+    reserve_near_image(size);
     if (fread(image, 1, size, f) != size || fgetc(f) != EOF) fail("incorrect memory image size");
     fclose(f);
     if (red_zone && !red_zone_matches(red_zone, image, size)) {
@@ -1341,6 +1435,8 @@ int main(int argc, char **argv) {
         _exit(missing ? 1 : 0); /* no destructors: GPU threads are running */
     }
     if (patch_file) apply_patches(patch_file, segments, ns, relocs, nr);
+    install_job_signals(segments, ns, size);
+    install_races(segments, ns, size);
     if (gpu_enabled) install_mouse_look(segments, ns, size);
     if (gpu_enabled) install_stick_boost(segments, ns, size);
     runtime_gamesettings_set_image(image, size);
@@ -1418,3 +1514,4 @@ int main(int argc, char **argv) {
 #endif
     fail("entry unexpectedly returned");
 }
+// Stragglers Online changes on 2026-12-26. See CHANGES.md.

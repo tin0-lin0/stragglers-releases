@@ -25,11 +25,9 @@ create an optional desktop menu entry. Wine needs an explicit --wine and is
 experimental. Flatpak and Snap Steam installations need separate testing.
 
 Choose the extracted game and update folders in the Windows launcher. The
-Linux home directory is usually under Z:\home. Try this path first. On
-systems where Proton cannot verify a local mount, you can use an existing
-drive letter mapped directly to the folder containing the game and update.
-Restart the prefix after changing drive mappings. The script leaves your
-mappings alone. Unknown media type is a warning and allows play.
+Linux home directory is usually under Z:\home. A second disk or a memory
+card works too, for example under Z:\run\media. Known network folders are
+refused. Unknown media type is a warning and allows play.
 
 The helper uses a dedicated Proton prefix under the XDG data directory
 in stragglers-proton/compatdata. You may need to sign in and select your

@@ -12,7 +12,7 @@ This guide covers the native runtime in the Windows x64 package. Use the separat
 pacman -S --needed \
   mingw-w64-clang-x86_64-{toolchain,cmake,ninja,pkgconf,python,llvm-tools} \
   mingw-w64-clang-x86_64-{vulkan-headers,vulkan-loader,vulkan-memory-allocator,glslang} \
-  mingw-w64-clang-x86_64-{sdl3,fmt,boost,robin-map,xxhash,ffmpeg,zydis} \
+  mingw-w64-clang-x86_64-{sdl3,fmt,boost,robin-map,xxhash,ffmpeg,opus,zydis} \
   mingw-w64-clang-x86_64-{spirv-tools,spirv-headers,spirv-cross}
 ```
 

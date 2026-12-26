@@ -345,7 +345,113 @@ static int test_delayed_signaling(void) {
     puts("delayed signaling: >250ms RTT, reordered replies, replay rejection, timeout and reset passed");
     return 0;
 }
+/* The other player's request is reported (event 10). While the game handles that, their answer arrives on
+ * the network thread and sets events 1 and 12 together. The game must hear 1 before 12. */
+static int order_context, order_connection, order_count, order_seen[8], order_drop;
+static const unsigned char *order_activate; /* player to activate when a connection is reported dead */
+static int order_restart; /* the new connection is complete before the callback returns */
+static int order_nested; /* while "established" is handled: 1 = another thread checks too, 2 = the game itself */
+static void *order_other_thread(void *unused) { (void)unused; np_check_callback(); return NULL; }
+static void ABI order_callback(uint32_t context,uint32_t connection,int32_t event,int32_t error,void *arg) {
+    (void)error; (void)arg;
+    if (order_count<8) order_seen[order_count++]=event;
+    if (event==10) {
+        pthread_mutex_lock(&np_signaling_lock);
+        NpSignalingPeer *peer=np_signaling_peer_id(np_signaling_find((int)context),(int)connection);
+        peer->status=2; peer->events|=(1u<<1)|(1u<<12);
+        pthread_mutex_unlock(&np_signaling_lock);
+    }
+    if (event==0 && order_activate) {
+        int next=-1; assert(np_signaling_activate((int)context,order_activate,&next)==0);
+        assert((next==(int)connection)==!strcmp((const char *)order_activate,"PeerA"));
+        if (order_restart) {
+            pthread_mutex_lock(&np_signaling_lock);
+            NpSignalingPeer *peer=np_signaling_peer_id(np_signaling_find((int)context),next);
+            peer->status=2; peer->remote_active=1; peer->events|=(1u<<1)|(1u<<12);
+            pthread_mutex_unlock(&np_signaling_lock);
+        }
+    }
+    if (event==1 && order_nested) {
+        int before=order_count; pthread_t other;
+        if (order_nested==1) {
+            assert(pthread_create(&other,NULL,order_other_thread,NULL)==0 && pthread_join(other,NULL)==0);
+            assert(order_count==before); /* "both sides active" waits until this returns */
+        } else {
+            np_check_callback(); assert(order_count==before+1 && order_seen[before]==12);
+        }
+    }
+    if (event==order_drop) assert(np_signaling_terminate_connection((int)context,(int)connection)==0);
+}
+static int test_event_order(void) {
+    char path[1024]; dynamic_setup(path); dynamic_roster(path,1);
+    unsigned char self[36]="Self",name[36]="PeerA",other[36]="PeerB";
+    LocalPeerSocket remote=local_peer_open(dynamic_ip(61),49000); assert(remote!=LOCAL_PEER_INVALID);
+    /* The other player left: dead (0) and peer deactivated (11) wait together. */
+    for (int round=0;round<2;++round) {
+        order_count=0; order_drop=-1; order_activate=round ? other : name;
+        assert(np_signaling_init(0,0,0,0)==0);
+        assert(np_signaling_create(self,order_callback,NULL,&order_context)==0);
+        assert(np_signaling_activate(order_context,name,&order_connection)==0);
+        pthread_mutex_lock(&np_signaling_lock);
+        NpSignalingPeer *peer=np_signaling_peer_id(np_signaling_find(order_context),order_connection);
+        peer->desired=0; peer->status=0; peer->remote_active=0; peer->events=(1u<<11)|1u;
+        pthread_mutex_unlock(&np_signaling_lock);
+        np_check_callback();
+        assert(order_seen[0]==0);
+        /* The same player again: the old goodbye must not hit the new attempt.
+         * Somebody else: the goodbye must still arrive, so its place is not free yet. */
+        assert(round ? order_count>=2 && order_seen[1]==11 : order_count==1);
+        assert(np_signaling_delete(order_context)==0 && np_signaling_term()==0);
+    }
+    order_activate=NULL;
+    for (int round=0;round<2;++round) {
+        order_count=0; order_drop=round ? 1 : -1;
+        assert(np_signaling_init(0,0,0,0)==0);
+        assert(np_signaling_create(self,order_callback,NULL,&order_context)==0);
+        assert(np_signaling_activate(order_context,name,&order_connection)==0);
+        pthread_mutex_lock(&np_signaling_lock);
+        np_signaling_peer_id(np_signaling_find(order_context),order_connection)->events|=1u<<10;
+        pthread_mutex_unlock(&np_signaling_lock);
+        for (int i=0;i<3;++i) np_check_callback();
+        assert(order_seen[0]==10 && order_seen[1]==1);
+        /* A connection that the game ends while handling an event reports nothing more. */
+        assert(round ? order_count==2 : order_count==3 && order_seen[2]==12);
+        assert(np_signaling_delete(order_context)==0 && np_signaling_term()==0);
+    }
+    order_drop=-1;
+    for (order_nested=1;order_nested<=2;++order_nested) {
+        order_count=0;
+        assert(np_signaling_init(0,0,0,0)==0);
+        assert(np_signaling_create(self,order_callback,NULL,&order_context)==0);
+        assert(np_signaling_activate(order_context,name,&order_connection)==0);
+        pthread_mutex_lock(&np_signaling_lock);
+        NpSignalingPeer *peer=np_signaling_peer_id(np_signaling_find(order_context),order_connection);
+        peer->status=2; peer->remote_active=1; peer->events|=(1u<<1)|(1u<<12);
+        pthread_mutex_unlock(&np_signaling_lock);
+        for (int i=0;i<2;++i) np_check_callback();
+        assert(order_count==2 && order_seen[0]==1 && order_seen[1]==12); /* each exactly once */
+        assert(np_signaling_delete(order_context)==0 && np_signaling_term()==0);
+    }
+    order_nested=0;
+    /* While "dead" is handled, the game reconnects and the new 1 and 12 arrive at once. An old 12 also waited. */
+    order_count=0; order_activate=name; order_restart=1;
+    assert(np_signaling_init(0,0,0,0)==0);
+    assert(np_signaling_create(self,order_callback,NULL,&order_context)==0);
+    assert(np_signaling_activate(order_context,name,&order_connection)==0);
+    pthread_mutex_lock(&np_signaling_lock);
+    NpSignalingPeer *again=np_signaling_peer_id(np_signaling_find(order_context),order_connection);
+    again->desired=0; again->status=0; again->remote_active=0; again->events=(1u<<12)|1u;
+    pthread_mutex_unlock(&np_signaling_lock);
+    for (int i=0;i<2;++i) np_check_callback();
+    assert(order_count==3 && order_seen[0]==0 && order_seen[1]==1 && order_seen[2]==12);
+    assert(np_signaling_delete(order_context)==0 && np_signaling_term()==0);
+    order_activate=NULL; order_restart=0;
+    local_peer_close(remote); dynamic_cleanup(path);
+    puts("event order: established before both sides active, nothing after termination, reset, reuse and two threads: passed");
+    return 0;
+}
 int main(int argc,char **argv) {
+    if (argc==2 && !strcmp(argv[1],"--event-order")) return test_event_order();
     if (argc==2 && !strcmp(argv[1],"--local-peer")) return test_local_signaling_process(0);
     if (argc==2 && !strcmp(argv[1],"--dynamic-peer")) return test_dynamic_signaling();
     if (argc==2 && !strcmp(argv[1],"--delayed-peer")) return test_delayed_signaling();
@@ -515,4 +621,4 @@ int main(int argc,char **argv) {
     puts("services test: ok");
     return 0;
 }
-// Stragglers Online changes on 2026-11-16, 2026-11-17. See CHANGES.md.
+// Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-26. See CHANGES.md.

@@ -699,19 +699,29 @@ static void np_signaling_poll(void) {
     for (int index=0;index<16;++index) for (int pi=0;pi<LOCAL_PEER_MAX;++pi) {
         pthread_mutex_lock(&np_signaling_lock);
         NpSignalingContext *ctx=&np_signaling_contexts[index];
-        int32_t id=ctx->id,connection=ctx->peers[pi].connection;
+        NpSignalingPeer *p=&ctx->peers[pi];
+        int32_t id=ctx->id,connection=p->connection;
+        /* Deliver only what waits now. The network thread may add events while the game handles these; picked up
+         * here, "both sides active" (12) could overtake "established" (1). Each bit stays set until its own
+         * delivery: that keeps the slot reserved, and a reset can still cancel it. */
+        uint32_t events=connection ? p->events : 0;
         pthread_mutex_unlock(&np_signaling_lock);
-        if (!connection) continue;
-        for (int event=0;event<=12;++event) {
+        for (int event=0;events && event<=12;++event) {
+            uint32_t bit=1u<<event;
+            if (!(events&bit)) continue;
             pthread_mutex_lock(&np_signaling_lock);
             ctx=np_signaling_find(id);
-            NpSignalingPeer *p=ctx ? np_signaling_peer_id(ctx,connection) : NULL;
+            p=ctx ? np_signaling_peer_id(ctx,connection) : NULL;
             NpSignalingCallback cb=NULL; void *arg=NULL; int32_t error=0;
-            if (p && (p->events&(1u<<event))) {
-                p->events&=~(1u<<event); cb=ctx->callback; arg=ctx->arg;
+            int waiting=p && (p->events&bit);
+            /* A callback that ends and restarts the connection may bring a new 1 and 12: the next call has both. */
+            if (event==12 && waiting && (p->events&(1u<<1))) waiting=0;
+            if (waiting) {
+                p->events&=~bit; cb=ctx->callback; arg=ctx->arg;
                 error=(event==0 || event==11) ? p->event_error : 0;
             }
             pthread_mutex_unlock(&np_signaling_lock);
+            if (!waiting) break; /* ended or reset meanwhile; anything newer waits for the next call */
             if (cb) cb((uint32_t)id,(uint32_t)connection,event,error,arg);
         }
     }
@@ -809,7 +819,17 @@ static ABI int32_t np_register_state(NpStateCallback cb,void *arg) {
     np_state_cb=cb; np_state_arg=arg; np_state_pending=np_signed_in();
     return new_id();
 }
+/* The game calls this every frame and from several waiting loops. If two threads met here, one could deliver
+ * "both sides active" (12) while the other is still handing over "established" (1), so one thread delivers at a
+ * time. A second one does not wait: what is left stays for the next call. A callback may call this again. */
+static pthread_t np_dispatcher;
+static int np_dispatch_depth;
 static ABI int32_t np_check_callback(void) {
+    pthread_mutex_lock(&np_signaling_lock);
+    int busy=np_dispatch_depth && !pthread_equal(np_dispatcher,pthread_self());
+    if (!busy) { np_dispatcher=pthread_self(); ++np_dispatch_depth; }
+    pthread_mutex_unlock(&np_signaling_lock);
+    if (busy) return 0;
     np_signaling_poll();
     if (np_state_pending && np_state_cb) {
         static unsigned char id[36];
@@ -817,6 +837,9 @@ static ABI int32_t np_check_callback(void) {
         np_state_pending=0;
         np_state_cb(USER_ID,2,id,np_state_arg);
     }
+    pthread_mutex_lock(&np_signaling_lock);
+    --np_dispatch_depth;
+    pthread_mutex_unlock(&np_signaling_lock);
     return 0;
 }
 /* TUS has no contexts/requests while the local user is signed out of PSN. */
@@ -1549,4 +1572,4 @@ uintptr_t runtime_services_resolve(const char *name) {
     if (!strcmp(name,"k1SwgkMSOM8#libSceRemoteplay")) return (uintptr_t)remoteplay_initialize;
     return RUNTIME_LOOKUP(exports,name);
 }
-// Stragglers Online changes on 2026-11-16, 2026-11-17. See CHANGES.md.
+// Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-26. See CHANGES.md.

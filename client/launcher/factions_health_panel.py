@@ -13,7 +13,7 @@ from tkinter import ttk
 
 from factions_health import CHECKS as NETWORK_CHECKS, DNS_DETAIL, OPTIONAL_CHECKS, UDP_DETAIL
 from factions_client_profile import atomic_file
-from factions_storage import NETWORK, check_storage
+from factions_storage import FOUND, NETWORK, check_storage
 
 CHECKS = [('storage', 'Game folder storage'), *NETWORK_CHECKS]
 CHECK_SETTINGS = ('server_url', 'invite_key', 'game', 'update')
@@ -38,7 +38,7 @@ def check_detail(tr, key, detail):
 def storage_detail(tr, detail):
     """Storage reports contain one or two drive descriptions and an optional warning."""
     if not detail.startswith(('Base: ', 'Update: ')):
-        return tr(detail)
+        return folder_detail(tr, detail)
     if detail.endswith(NETWORK):
         return tr('{folder}: {reason}', folder=tr(detail.partition(': ')[0]), reason=tr(NETWORK))
     notes = []
@@ -49,6 +49,18 @@ def storage_detail(tr, detail):
         else:
             notes.append(tr(sentence + '.'))
     return ' '.join(notes)
+
+
+def folder_detail(tr, detail):
+    """A rejected folder's message can end by naming one or two suitable subfolders."""
+    parts = []
+    for template in reversed(FOUND.values()):
+        before, after = template.split('{folder}')
+        rest, found, name = detail.partition(before)
+        if found and name.endswith(after):
+            parts.insert(0, tr(template, folder=name.removesuffix(after)))
+            detail = rest.removesuffix(' ')
+    return ' '.join(([tr(detail)] if detail else []) + parts)
 
 
 def same_settings(snapshot, values):
@@ -170,7 +182,7 @@ class HealthPanel(ttk.Frame):
         self.set_row('storage','skip','Run checks to inspect the selected game folders.')
         for item in report['checks']:
             if item['key'] in self.rows and item['state'] in WORDS:
-                self.set_row(item['key'],item['state'],str(item['detail'])[:450])
+                self.set_row(item['key'],item['state'],str(item['detail'])[:1000])
         checked=datetime.fromisoformat(report['checked_at']).astimezone()
         self.stamp.set(self.tr('Last checked: {time}', time=checked.strftime('%Y-%m-%d %H:%M:%S %Z')))
         self.target.set(self.tr('Checked server: {url}', url=report['server_url']))
@@ -233,4 +245,4 @@ class HealthPanel(ttk.Frame):
         for variable,trace in self.traces:variable.trace_remove('write',trace)
         with self.process_lock:
             if self.process and self.process.poll() is None:self.process.terminate()
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-26. See CHANGES.md.

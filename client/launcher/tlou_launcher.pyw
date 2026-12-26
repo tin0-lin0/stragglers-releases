@@ -27,7 +27,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from stragglers_paths import data_root, managed
 from factions_storage import check_storage, existing
-from stragglers_ui import background_check, close_button
+from stragglers_ui import ScrollArea, background_check, close_button, keep_on_screen, window_frame, work_area
 from stragglers_i18n import translator
 ICON = HERE / "branding/stragglers.ico"   # Community branding; game artwork is never packaged.
 GAME_ICON = "sce_sys/icon0.png"   # without it, the icon of the player's own dump, read at run time
@@ -2175,7 +2175,7 @@ class PadView:
 
 
 class Launcher(tk.Tk):
-    WIDTH, HEIGHT = 1180, 690   # 690: more does not fit a 1366x768 screen
+    WIDTH, HEIGHT = 1180, 690   # 690: more does not fit a 1366x768 screen (fit_screen changes both)
 
     def __init__(self, seconds=0):
         # Its own taskbar entry and icon, not those of pythonw.exe.
@@ -2197,7 +2197,7 @@ class Launcher(tk.Tk):
         self.title("TLOU Stragglers Online Launcher" if self.community_build else "The Last of Us Remastered")
         self.configure(bg=BG)
         self.resizable(False, False)
-        self.geometry(f"{self.WIDTH}x{self.HEIGHT}")
+        self.fit_screen()
         self.art = None
         self.folder_generation = 0
         self.play_checking = False
@@ -2226,6 +2226,37 @@ class Launcher(tk.Tk):
             self.after(3000, lambda: threading.Thread(target=updater.cleanup, args=(ROOT,), daemon=True).start())
             self.after(1000, self.check_updates)
         self.protocol("WM_DELETE_WINDOW",self.close_launcher)
+
+    def fit_screen(self):
+        """Larger text needs a larger window, but never one larger than the usable screen."""
+        left, top, right, bottom = work_area(self)
+        frame_x, frame_y = window_frame()
+        self.scale = max(1, round(self.winfo_fpixels("1i") / 96, 2))
+        self.WIDTH = min(round(self.WIDTH * self.scale), right - left - frame_x)
+        self.room = bottom - top - frame_y
+        self.HEIGHT = min(round(self.HEIGHT * self.scale), self.room)
+        self.wide = self.WIDTH / Launcher.WIDTH
+        self.geometry(f"{self.WIDTH}x{self.HEIGHT}")
+
+        def shown(event):
+            if event.widget is self:
+                self.unbind("<Map>", first)
+                self.stay_on_screen()
+        first = self.bind("<Map>", shown)
+
+    def stay_on_screen(self):
+        """Windows chooses the place. Only a window that reaches past the usable screen is moved."""
+        left, top, right, bottom = work_area(self)
+        frame_x, frame_y = window_frame()
+        x, y = self.winfo_x(), self.winfo_y()
+        if x < left or y < top or x + self.WIDTH + frame_x > right or y + self.HEIGHT + frame_y > bottom:
+            keep_on_screen(self, x, y, self.WIDTH, self.HEIGHT)
+
+    def across(self, pixels):
+        return round(pixels * self.wide)
+
+    def down(self, pixels):
+        return round(pixels * self.scale)
 
     def set_icon(self):
         """The window's icon, also for the windows opened from this one."""
@@ -2263,13 +2294,13 @@ class Launcher(tk.Tk):
         canvas.place(x=0, y=0)
         if self.art:
             canvas.create_image(self.WIDTH, 0, image=self.art, anchor="ne", tags='game_art')
-        x = 44
-        canvas.create_text(x, 30, text="THE LAST OF US", anchor="nw", fill=TEXT, font=("Segoe UI Light", 32))
-        canvas.create_text(x + 2, 84, text=f"REMASTERED   ·   {self.t('subtitle')}", anchor="nw", fill=ACCENT,
+        x = self.across(44)
+        canvas.create_text(x, self.down(30), text="THE LAST OF US", anchor="nw", fill=TEXT, font=("Segoe UI Light", 32))
+        canvas.create_text(x + 2, self.down(84), text=f"REMASTERED   ·   {self.t('subtitle')}", anchor="nw", fill=ACCENT,
                            font=("Segoe UI Semibold", 10))
 
-        panel = tk.Frame(self, bg=BG)
-        panel.place(x=x, y=114, width=460)
+        settings = ScrollArea(self, BG, self.across(460))
+        panel = settings.body
         panel.columnconfigure(1, weight=1)
         row = self.section(panel, 0, self.t("language"))
         self.ui_labels = {name: code for code, name in UI_LANGUAGES.items()}
@@ -2328,22 +2359,25 @@ class Launcher(tk.Tk):
         self.play_button = tk.Button(self, text="Play Single Player" if self.community_build else self.t("play"), command=self.play, bg=ACCENT, fg=BG,
                                      activebackground=ACCENT_HOT, activeforeground=BG, bd=0, relief="flat",
                                      font=("Segoe UI Semibold", 15), cursor="hand2", disabledforeground="#77756f")
-        self.play_button.place(x=self.WIDTH - 300, y=self.HEIGHT - 88, width=256, height=52)
+        self.play_button.place(x=self.WIDTH - self.across(300), y=self.HEIGHT - self.down(88), width=self.across(256),
+                               height=self.down(52))
         if self.community_build:
             tk.Button(self, textvariable=self.stragglers_releases.caption,
                       command=self.stragglers_releases.show, bg=BG, fg=ACCENT, relief='flat',
-                      cursor='hand2').place(x=self.WIDTH-530, y=self.HEIGHT-85, width=220, height=42)
+                      cursor='hand2', wraplength=self.across(212)).place(
+                          x=self.WIDTH-self.across(530), y=self.HEIGHT-self.down(85), width=self.across(220), height=self.down(42))
         # Placed beside PLAY only once a newer release is found (sync_update_button).
         self.update_button = tk.Button(self, command=self.install_update, bg=PANEL, fg=ACCENT, activebackground="#222",
                                        activeforeground=ACCENT_HOT, bd=0, relief="flat", font=("Segoe UI Semibold", 10),
                                        cursor="hand2", disabledforeground="#77756f", wraplength=170)
         self.sync_update_button()
         if self.community_build:
-            setup=tk.Frame(self,bg=PANEL,padx=18,pady=16)
-            setup.place(x=650,y=145,width=486)
+            area = self.setup_area = ScrollArea(self, PANEL, self.across(486))
+            setup = area.body
+            setup.configure(padx=self.across(18), pady=16)
             tk.Label(setup,text="GET STARTED",bg=PANEL,fg=ACCENT,font=("Segoe UI Semibold",12)).pack(anchor="w")
             tk.Label(setup,text="Install your base game and update directly from PKG files.\nAlready extracted? Choose your folders below.",
-                     bg=PANEL,fg=TEXT,justify="left",font=("Segoe UI",10)).pack(anchor="w",pady=(8,12))
+                     bg=PANEL,fg=TEXT,justify="left",wraplength=self.across(440),font=("Segoe UI",10)).pack(anchor="w",pady=(8,12))
             for label,command in (("Install from PKG…",self.open_installer),("Use extracted game folders…",self.open_folders)):
                 tk.Button(setup,text=label,command=command,bg="#303030",fg=TEXT,activebackground="#444",
                           activeforeground=ACCENT,bd=0,padx=12,pady=9,anchor="w",cursor="hand2").pack(fill="x",pady=4)
@@ -2353,19 +2387,44 @@ class Launcher(tk.Tk):
                 font=('Segoe UI Semibold',15),disabledforeground='#77756f',takefocus=True)
             self.multiplayer_button.pack(fill='x',pady=(12,4))
             self.multiplayer_hint = tk.Label(setup,text='Choose your game and update folders to get ready.',
-                bg=PANEL,fg=MUTED,font=('Segoe UI',9),wraplength=440,justify='left')
+                bg=PANEL,fg=MUTED,font=('Segoe UI',9),wraplength=self.across(440),justify='left')
             self.multiplayer_hint.pack(anchor='w')
             from stragglers_ui import setup_guide_button
             setup_guide_button(setup, PANEL, ACCENT).pack(anchor="w",pady=(10,0))
+            setup.bind("<Configure>", lambda _: self.place_setup(), add="+")
         # Above the button, wrapped to its width: the line below it holds the links.
-        self.status = canvas.create_text(self.WIDTH - 300, self.HEIGHT - 96, anchor="sw", width=256, fill=MUTED,
+        self.status = canvas.create_text(self.WIDTH - self.across(300), self.HEIGHT - self.down(96), anchor="sw",
+                                         width=self.across(256), fill=MUTED,
                                          font=("Segoe UI", 9))
-        x = self.WIDTH - 44
+        if self.community_build:
+            self.place_setup()
+        x = self.WIDTH - self.across(44)
         for text, command in (# Later, because Tk crashes when a canvas goes away during a click on it.
                               (translator(self)("Close"), lambda: self.after_idle(self.close_launcher)),
                               (self.t("debug"), self.open_debug), (self.t("log"), self.open_log),
                               (self.t("folders"), self.open_folders), (self.t("controls"), self.open_controls)):
             x = canvas.bbox(self.link(canvas, x, text, command))[0] - 18
+        # Down to the window's edge, or to these links where they reach below the settings.
+        edge = 4 if x > self.across(504) + 24 else self.down(44)
+        settings.limit(self.across(44), self.down(114), self.HEIGHT - self.down(114) - edge)
+        missing = settings.body.winfo_reqheight() - settings.max_height
+        if missing > 0 and self.HEIGHT < self.room:   # taller fonts, as on a Steam Deck: grow before scrolling
+            self.HEIGHT = min(self.HEIGHT + missing, self.room)
+            self.geometry(f"{self.WIDTH}x{self.HEIGHT}")
+            if self.winfo_ismapped():
+                self.stay_on_screen()
+            self.build()
+
+    def place_setup(self):
+        """Down to the status text above PLAY. If either needs more room, the box starts higher, beside the title."""
+        area, status = self.setup_area, self.canvas.bbox(self.status)
+        bottom = min(self.HEIGHT - self.down(176), status[1] - self.down(6) if status else self.HEIGHT)
+        try:
+            area.body.update_idletasks()
+            top = max(self.down(24), min(self.down(145), bottom - area.body.winfo_reqheight()))
+            area.limit(self.across(650), top, bottom - top)
+        except tk.TclError:   # a waiting click on Close closed the window meanwhile
+            pass
 
     def style(self):
         style = ttk.Style(self)
@@ -2420,11 +2479,13 @@ class Launcher(tk.Tk):
             window.wm_overrideredirect(True)
             window.attributes("-topmost", True)
             tk.Label(window, text=text, bg=PANEL, fg=TEXT, font=("Segoe UI", 9), justify="left",
-                     wraplength=320, padx=10, pady=7, bd=1, relief="solid").pack()
+                     wraplength=self.down(320), padx=10, pady=7, bd=1, relief="solid").pack()
             window.update_idletasks()
             x = icon.winfo_rootx() + icon.winfo_width() + 8
             y = icon.winfo_rooty() - 4
-            window.wm_geometry(f"+{x}+{y}")
+            if x + window.winfo_reqwidth() > work_area(self)[2]:   # over the (i) it would flicker
+                x = icon.winfo_rootx() - window.winfo_reqwidth() - 8
+            keep_on_screen(window, x, y)
             icon.configure(fg=ACCENT)
             tip["window"] = window
 
@@ -2437,7 +2498,7 @@ class Launcher(tk.Tk):
         icon.bind("<Leave>", hide)
 
     def link(self, canvas, x, text, command):
-        item = canvas.create_text(x, self.HEIGHT - 26, text=text, anchor="e", fill=ACCENT, font=("Segoe UI", 9, "underline"))
+        item = canvas.create_text(x, self.HEIGHT - self.down(26), text=text, anchor="e", fill=ACCENT, font=("Segoe UI", 9, "underline"))
         canvas.tag_bind(item, "<Button-1>", lambda _: command())
         canvas.tag_bind(item, "<Enter>", lambda _: canvas.configure(cursor="hand2"))
         canvas.tag_bind(item, "<Leave>", lambda _: canvas.configure(cursor=""))
@@ -2455,8 +2516,9 @@ class Launcher(tk.Tk):
         self.build()
 
     def translated(self, text):
+        from factions_health_panel import storage_detail
         from stragglers_i18n import translator
-        return translator(self)(text)
+        return storage_detail(translator(self), text)
 
     def check_choices(self):
         self.folder_generation += 1
@@ -2609,6 +2671,8 @@ class Launcher(tk.Tk):
         else:
             self.canvas.itemconfigure(self.status, text=self.t("ready"), fill=MUTED)
             self.play_button.config(state="normal", text="Play Single Player" if self.community_build else self.t("play"), bg=ACCENT)
+        if self.community_build:
+            self.place_setup()   # the texts may have changed their height
 
     def play(self):
         if getattr(self, 'checking_inputs', False) or self.play_checking:
@@ -2702,7 +2766,8 @@ class Launcher(tk.Tk):
             return
         self.update_button.config(text=self.t("update_button").format(updater.version_text(self.update_release["version"])),
                                   state="disabled" if self.update_busy else "normal")
-        self.update_button.place(x=self.WIDTH - 300 - 192, y=self.HEIGHT - 88, width=180, height=52)
+        self.update_button.place(x=self.WIDTH - self.across(492), y=self.HEIGHT - self.down(88), width=self.across(180),
+                                 height=self.down(52))
 
     def install_update(self):
         if self.community_build:
@@ -2767,7 +2832,7 @@ class Launcher(tk.Tk):
             return
         self.debug_window = window = tk.Toplevel(self, bg=BG)
         window.title(self.t("debug"))
-        window.geometry(f"640x640+{self.winfo_rootx() + 40}+{self.winfo_rooty() + 20}")
+        keep_on_screen(window, self.winfo_rootx() + 40, self.winfo_rooty() + 20, self.down(640), self.down(640))
         tk.Label(window, text=self.t("warn"), bg=BG, fg=ERROR, font=("Segoe UI", 10)).pack(anchor="w", padx=14, pady=(12, 8))
         close_button(window, window.destroy).pack(side="bottom", anchor="e", padx=14, pady=10)
         tabs = ttk.Notebook(window)
@@ -2869,7 +2934,7 @@ class Launcher(tk.Tk):
             return
         self.controls_window = window = tk.Toplevel(self, bg=BG)
         window.title(self.t("controls"))
-        window.geometry(f"780x720+{self.winfo_rootx() + 40}+{self.winfo_rooty() + 20}")
+        keep_on_screen(window, self.winfo_rootx() + 40, self.winfo_rooty() + 20, self.down(780), self.down(720))
         close_button(window, window.destroy).pack(side="bottom", anchor="e", padx=14, pady=(0, 10))
         tabs = ttk.Notebook(window)
         tabs.pack(fill="both", expand=True, padx=14, pady=14)
@@ -2886,8 +2951,11 @@ class Launcher(tk.Tk):
     def pad_tab(self, window, tabs):
         """A drawn controller that follows the controller (SDL3, while the tab is shown) and the bound keys
         and mouse buttons, and the controller's vibration (vibration in tlou.ini, runtime_pad.c)."""
-        outer = tk.Frame(tabs, bg=PANEL)
-        tabs.add(outer, text=self.debug_text("Controle"))
+        page = tk.Frame(tabs, bg=PANEL)
+        tabs.add(page, text=self.debug_text("Controle"))
+        area = ScrollArea(page, PANEL, self.down(728))
+        area.fill()
+        outer = area.body
         tk.Label(outer, text=self.debug_text("Mexa no controle ou aperte as teclas e os botões do mouse configurados: "
                                              "o desenho mostra cada comando."),
                  bg=PANEL, fg=MUTED, font=("Segoe UI", 9), wraplength=560, justify="left").pack(anchor="w", padx=10, pady=(8, 2))
@@ -2940,7 +3008,7 @@ class Launcher(tk.Tk):
                                                                                               pady=(0, 10))
 
         def shown():
-            return outer.winfo_exists() and tabs.select() == str(outer)
+            return outer.winfo_exists() and tabs.select() == str(page)
 
         def source_key(kind, name):
             return kind, name.lower()
@@ -3255,13 +3323,14 @@ class Launcher(tk.Tk):
         self.folders_window = window = tk.Toplevel(self, bg=BG)
         window.title(self.t("folders"))
         window.resizable(False, False)
-        window.geometry(f"+{self.winfo_rootx() + 60}+{self.winfo_rooty() + 90}")
         window.columnconfigure(0, weight=1)
         for row, (key, (text, default)) in enumerate(FOLDERS.items()):
             self.folder_row(window, row, key, text, default)
         tk.Label(window, text=self.t("folders_note"), bg=BG, fg=MUTED, font=("Segoe UI", 9), justify="left",
                  wraplength=640).grid(row=len(FOLDERS), column=0, columnspan=3, sticky="w", padx=16, pady=(4, 14))
         close_button(window, window.destroy).grid(row=len(FOLDERS) + 1, column=0, sticky="e", padx=16, pady=(0, 14))
+        window.update_idletasks()
+        keep_on_screen(window, self.winfo_rootx() + 60, self.winfo_rooty() + 90)
 
     def folder_row(self, window, row, key, text, default):
         area = tk.Frame(window, bg=BG)
@@ -3271,7 +3340,7 @@ class Launcher(tk.Tk):
         shown = tk.StringVar(value=self.folders.get(key) or str(default))
         tk.Entry(area, textvariable=shown, state="readonly", readonlybackground=PANEL, fg=TEXT, bd=0, width=70,
                  font=("Segoe UI", 10)).grid(row=1, column=0, sticky="ew", ipady=4)
-        error = tk.Label(area, bg=BG, fg=ERROR, font=("Segoe UI", 9))
+        error = tk.Label(area, bg=BG, fg=ERROR, font=("Segoe UI", 9), wraplength=640, justify="left")
         error.grid(row=2, column=0, sticky="w")
 
         def apply(value):
@@ -3405,4 +3474,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26. See CHANGES.md.

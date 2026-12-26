@@ -3,9 +3,11 @@ import ctypes
 from datetime import datetime
 import http.client
 import json
+import os
 from pathlib import Path
 import queue
 import re
+import subprocess
 import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -27,6 +29,239 @@ STARTER_NAME = 'TLOU Stragglers Online Launcher.exe'
 def close_button(parent, close):
     """Steam Deck's Game Mode shows no title bar, so every window needs its own way out."""
     return ttk.Button(parent, text=translator(parent)('Close'), command=close)
+
+
+def work_area(parent):
+    """The part of the window's monitor that no taskbar covers."""
+    if os.name == 'nt':
+        from ctypes import wintypes
+
+        class MonitorInfo(ctypes.Structure):
+            _fields_ = [('size', wintypes.DWORD), ('monitor', wintypes.RECT),
+                        ('work', wintypes.RECT), ('flags', wintypes.DWORD)]
+
+        user = ctypes.WinDLL('user32')
+        user.MonitorFromWindow.restype = wintypes.HANDLE
+        user.MonitorFromWindow.argtypes = (wintypes.HWND, wintypes.DWORD)
+        user.GetMonitorInfoW.argtypes = (wintypes.HANDLE, ctypes.POINTER(MonitorInfo))
+        monitor = user.MonitorFromWindow(parent.winfo_id(), 2)  # nearest monitor
+        info = MonitorInfo(ctypes.sizeof(MonitorInfo))
+        if user.GetMonitorInfoW(monitor, ctypes.byref(info)):
+            return info.work.left, info.work.top, info.work.right, info.work.bottom
+    return 0, 0, parent.winfo_screenwidth(), parent.winfo_screenheight()
+
+
+def keep_on_screen(window, x, y, width=None, height=None):
+    """Place a second window near x, y, moved and if needed shrunk to stay in the usable screen."""
+    left, top, right, bottom = work_area(window.master or window)
+    frame_x, frame_y = (0, 0) if window.overrideredirect() else window_frame()
+    fixed = width is None
+    if fixed:
+        width, height = window.winfo_reqwidth(), window.winfo_reqheight()
+    width, height = min(width, right - left - frame_x), min(height, bottom - top - frame_y)
+    x = max(left, min(x, right - width - frame_x))
+    y = max(top, min(y, bottom - height - frame_y))
+    window.geometry(f'+{x}+{y}' if fixed else f'{width}x{height}+{x}+{y}')
+
+
+def window_frame():
+    """Width and height that Windows adds around a window of fixed size."""
+    if os.name != 'nt':
+        return 0, 0
+    metric = ctypes.windll.user32.GetSystemMetrics
+    border = 2 * (metric(7) + metric(92))   # SM_CXFIXEDFRAME, SM_CXPADDEDBORDER
+    return border, border + metric(4)       # SM_CYCAPTION
+
+
+class ScrollArea(tk.Frame):
+    """Place controls in .body. It takes their height, up to max_height, and scrolls from there on.
+
+    While everything fits, nothing differs from a plain frame. The scrollbar sits outside the width,
+    so the controls keep their places. Wheel, dragging (touch), Page Up/Down and the keyboard focus
+    all scroll.
+    """
+    def __init__(self, parent, background, width):
+        super().__init__(parent, bg=background)
+        self.width, self.max_height, self.scrolls = width, 1, False
+        self.outer = self.timer = self.focused = None
+        self.pressed = None   # y of the press and of the view, then whether it became a drag
+        self.canvas = tk.Canvas(self, bg=background, highlightthickness=0, yscrollincrement=1)
+        self.canvas.place(x=0, y=0, relheight=1)
+        self.bar = ttk.Scrollbar(self, orient='vertical', command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.bar.set)
+        self.body = tk.Frame(self.canvas, bg=background, width=width)
+        self.item = self.canvas.create_window(0, 0, window=self.body, anchor='nw', width=width)
+        self.body.bind('<Configure>', self.fit)
+        self.tag = f'Scroll{self.canvas}'
+        for event, action in (('<MouseWheel>', self.wheel), ('<ButtonPress-1>', self.press), ('<B1-Motion>', self.drag),
+                              ('<ButtonRelease-1>', self.release), ('<FocusIn>', self.focus_in),
+                              ('<FocusOut>', lambda _: self.winfo_toplevel().after_idle(self.focus_out)),
+                              ('<Down>', self.open_list), ('<Prior>', lambda e: self.page(e, -1)),
+                              ('<Next>', lambda e: self.page(e, 1))):
+            self.bind_class(self.tag, event, action)
+
+    def limit(self, x, y, max_height):
+        self.max_height = max_height
+        self.place(x=x, y=y)
+        for child in self.body.winfo_children():
+            if child.winfo_class() == 'Checkbutton':   # room for its box and an (i) beside it
+                child.configure(wraplength=round(self.width - self.winfo_fpixels('1i') * .55), justify='left')
+        self.update_idletasks()
+        self.fit()
+
+    def fill(self):
+        """Instead of limit: take the whole parent, whatever its size."""
+        self.outer = self.width   # until the first resize
+        self.place(x=0, y=0, relwidth=1, relheight=1)
+        self.master.bind('<Configure>', self.resize, add='+')
+        # While all fits, the body keeps the parent's height. Only its controls tell when they need more.
+        self.bind_class(self.tag, '<Configure>', self.later)
+        self.bind('<Destroy>', lambda _: self.timer and self.after_cancel(self.timer))
+
+    def resize(self, event):
+        if event.widget is not self.master:   # a window also hears its children
+            return
+        self.outer = self.width = event.width
+        self.max_height = event.height
+        self.fit()
+
+    def later(self, _):
+        if self.outer and not self.timer:
+            self.timer = self.after_idle(self.fit)
+
+    def fit(self, _=None):
+        self.timer = None
+        needed = self.body.winfo_reqheight()
+        self.scrolls = needed > self.max_height
+        gutter = self.bar.winfo_reqwidth() + 4 if self.scrolls else 0
+        if self.outer:
+            # Once narrower it stays so until the next resize: back and forth would never end.
+            if self.scrolls:
+                self.width = self.outer - gutter
+            self.canvas.itemconfigure(self.item, width=self.width, height=0 if self.scrolls else self.max_height)
+        else:
+            self.place_configure(width=self.width + gutter, height=min(needed, self.max_height))
+        self.canvas.place_configure(width=self.width)
+        self.canvas.configure(scrollregion=(0, 0, self.width, needed))
+        if self.scrolls:
+            self.bar.place(relx=1, y=0, relheight=1, anchor='ne')
+        else:
+            self.bar.place_forget()
+            self.canvas.yview_moveto(0)
+        self.join(self.body)
+
+    def join(self, widget):
+        tags = widget.bindtags()
+        if self.tag not in tags and widget.winfo_class() != 'Text':   # it scrolls itself
+            widget.bindtags((self.tag, *tags))   # first: the wheel must not change a setting on its way
+        if widget.winfo_class() in ('Frame', 'TFrame'):   # not the lists inside comboboxes
+            for child in widget.winfo_children():
+                self.join(child)
+
+    def scroll(self, pixels):
+        self.canvas.yview_scroll(pixels, 'units')
+
+    def wheel(self, event):
+        if self.scrolls:
+            if event.widget.winfo_class() == 'Label':
+                event.widget.event_generate('<Leave>')   # closes an open tip, its (i) moves away
+            self.scroll(round(-event.delta * self.winfo_fpixels('1i') / 240))   # half an inch a notch
+            return self.done(event)
+
+    def page(self, event, direction):
+        if self.scrolls:
+            self.scroll(direction * self.max_height * 3 // 4)
+            return self.done(event)
+
+    def done(self, event):
+        # The drawn controller also shows the wheel and the keys itself.
+        return None if event.widget.winfo_class() == 'Canvas' else 'break'
+
+    def focus_in(self, event):
+        # Not for the frames around a control, nor again when the player comes back from another program.
+        if event.widget is not self.focused and event.widget.winfo_class() not in ('Frame', 'TFrame'):
+            self.focused = event.widget
+            self.show(event.widget)
+
+    def focus_out(self):
+        try:
+            now = self.focus_get()
+            if now not in (None, self.focused) and now.winfo_toplevel() is self.winfo_toplevel():
+                self.focused = None
+        except (KeyError, tk.TclError):   # a combobox's list, or a closed window
+            pass
+
+    def press(self, event):
+        self.pressed = None
+        self.open_list(event)
+        if self.scrolls and event.widget.winfo_class() not in ('TCombobox', 'Entry', 'TEntry'):   # dragging selects text
+            self.pressed = [event.y_root, self.canvas.canvasy(0), False]
+
+    def open_list(self, event):
+        if event.widget.winfo_class() == 'TCombobox':
+            self.show(event.widget)   # now: its list opens at once and would not follow
+            self.update_idletasks()
+
+    def drag(self, event):
+        if self.pressed:
+            start, view, moving = self.pressed
+            if moving or abs(event.y_root - start) > self.winfo_fpixels('1i') / 10:
+                self.pressed[2] = True
+                self.scroll(round(view + start - event.y_root - self.canvas.canvasy(0)))
+                return 'break'
+
+    def release(self, event):
+        moving = self.pressed and self.pressed[2]
+        self.pressed = None
+        if moving:   # the finger scrolled: no click
+            event.widget.event_generate('<Leave>')
+            if isinstance(event.widget, ttk.Widget):
+                event.widget.state(['!pressed'])
+            self.winfo_toplevel().after_idle(self.enter, event.widget)
+
+    def enter(self, widget):
+        """Tk ignores clicks on a control the pointer has left, and it is still there."""
+        try:
+            if self.winfo_containing(*self.winfo_pointerxy()) is widget:
+                widget.event_generate('<Enter>')
+        except (KeyError, tk.TclError):   # over a combobox's list, or a closed window
+            pass
+
+    def show(self, widget):
+        if self.scrolls:
+            y = widget.winfo_rooty() - self.body.winfo_rooty()
+            top, height = self.canvas.canvasy(0), self.max_height
+            if y < top:
+                self.scroll(round(y - top))
+            elif y + widget.winfo_height() > top + height:
+                self.scroll(round(min(y - top, y + widget.winfo_height() - top - height)))
+
+
+def steam_return_command(environ=None):
+    """The command that shows Steam's menu of the running game in Game Mode, else None.
+
+    Steam opens web pages over the game there and stays on them. The menu starts with Resume game.
+    steam://rungameid returns at once, but seconds later Steam reports "Game already running" on top.
+    Steam sets both variables, and only Wine has winebrowser. It is called directly because Wine
+    knows no program for steam: links.
+    """
+    environ = os.environ if environ is None else environ
+    if environ.get('SteamGamepadUI') != '1' or not re.fullmatch('[1-9][0-9]{0,19}', environ.get('SteamGameId', '')):
+        return None
+    browser = Path(environ.get('SystemRoot') or 'C:/windows') / 'system32' / 'winebrowser.exe'
+    return [str(browser), 'steam://open/apprunningcontrols'] if browser.is_file() else None
+
+
+def return_from_steam_browser():
+    """Best effort: the STEAM button does the same."""
+    command = steam_return_command()
+    if command:
+        try:
+            subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL,
+                             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        except (OSError, ValueError):
+            pass
 
 
 def open_link(parent, url):
@@ -55,7 +290,7 @@ def setup_guide_button(parent, background, accent):
     video = link(tr('Watch setup tutorial ↗'), TUTORIAL_URL)
     gap = 16
     # The launcher places its fixed-width panel before creating the children.
-    width = int(parent.place_info().get('width') or 486) - 2 * parent.winfo_pixels(parent.cget('padx'))
+    width = int(parent.place_info().get('width') or parent.cget('width') or 486) - 2 * parent.winfo_pixels(parent.cget('padx'))
     if guide.winfo_reqwidth() + gap + video.winfo_reqwidth() > width:
         for button in (guide, video):
             button.configure(wraplength=max(1, width - 8))
@@ -294,4 +529,4 @@ class ReleaseView:
         self.notes=tk.Text(frame,wrap='word',font=('Segoe UI',10),padx=10,pady=10)
         self.notes.pack(fill='both',expand=True)
         self.render_notes(); self.sync()
-# Stragglers Online changes on 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25. See CHANGES.md.
+# Stragglers Online changes on 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26. See CHANGES.md.

@@ -383,6 +383,12 @@ FIXES = {
     "frame-timeout": [(0xB3D887, "C5F82E05819F6300", "C5F82E05194D5C00"),
                       (0xB3D92F, "C5FB1005F19E6300", "C5FB1005A13D5900"),
                       (0x11025A8, "0000A041", None), (0x10D16D8, "0000000000003440", None)],
+    # 26 Dec 2026, issue 47: the Factions reward card (0x35F7D0) copies a booster's name with
+    # snprintf(rbp-0x70, 64, "%s", name). Two Russian names are 64 and 66 bytes long, so the cut fell
+    # inside a two-byte letter, and the text reader ran on into whatever lies behind the buffer. With
+    # 72 (mov esi, 0x48) both fit. Never more: behind the 64 bytes the function leaves exactly 8 unused
+    # before its saved registers (rbx at rbp-0x28). Levelled names (0x360383) and titles keep their 64.
+    "booster-names": [(0x36039C, "BE40000000", "BE48000000")],
 }
 
 
@@ -760,4 +766,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-# Stragglers Online changes on 2026-11-16, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-26. See CHANGES.md.

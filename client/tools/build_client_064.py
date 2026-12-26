@@ -4,7 +4,7 @@ from pathlib import Path
 from package_factions import windows_version
 from client_inventory import STARTER
 ROOT=Path(__file__).resolve().parents[1]
-VERSION="0.6.7-beta.2"
+VERSION="0.6.7-beta.4"
 
 def starter(output, stage, version=VERSION):
     _, numbers = windows_version(version)
@@ -22,4 +22,4 @@ def starter(output, stage, version=VERSION):
     exe = (stage / STARTER).read_bytes()
     if exe.count(version.encode('utf-16le')) < 2:
         raise ValueError('Starter file/product version strings missing')
-# Stragglers Online changes on 2026-12-15, 2026-12-19, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-25. See CHANGES.md.
+# Stragglers Online changes on 2026-12-15, 2026-12-19, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-25, 2026-12-26. See CHANGES.md.
