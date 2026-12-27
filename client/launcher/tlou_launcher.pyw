@@ -27,8 +27,10 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from stragglers_paths import data_root, managed
 from factions_storage import check_storage, existing
-from stragglers_ui import ScrollArea, background_check, close_button, keep_on_screen, window_frame, work_area
+from stragglers_ui import (GAME_NOT_LOADED, NOT_LOADED_TEXT, UNPROTECTED_FILE, UNPROTECTED_TEXT, ScrollArea, background_check,
+                           close_button, keep_on_screen, window_frame, work_area)
 from stragglers_i18n import translator
+from upscaler_choice import ELSEWHERE, dlss_problem
 ICON = HERE / "branding/stragglers.ico"   # Community branding; game artwork is never packaged.
 GAME_ICON = "sce_sys/icon0.png"   # without it, the icon of the player's own dump, read at run time
 USER = data_root(ROOT) / "analysis/tlou-user"
@@ -115,6 +117,7 @@ STARTUP = [
         ("Condition variables rápidas", "GOW3_FUTEX_COND", "1", "0", True),
         ("Reaproveitar buffers de draws", "GOW3_PREP_POOL", "1", "0", True),
         ("Economias por draw", "GOW3_CPU_TRIMS", "1", "0", True),
+        ("Constantes pelo anel (multijogador)", "GOW3_CONSTANT_RING", "1", "0", True),
         ("Ajudante de texturas (causou bugs gráficos)", "GOW3_TEXTURE_HELPER", "1", "0", False),
     ]),
     ("Memória e leitura da GPU", [
@@ -636,6 +639,15 @@ DEBUG_TEXT = {
         'Ponowne użycie buforów draws',
         'Повторное использование буферов draw',
         'ドローバッファの再利用'),
+    'Constantes pelo anel (multijogador)': (
+        'Constants through the ring (multiplayer)',
+        'Constantes por el anillo (multijugador)',
+        'Constantes par l’anneau (multijoueur)',
+        'Konstanten über den Ring (Multiplayer)',
+        'Costanti tramite l’anello (multiplayer)',
+        'Stałe przez pierścień (multiplayer)',
+        'Константы через кольцо (сетевая игра)',
+        '定数をリング経由で渡す（マルチプレイ）'),
     'Economias por draw': (
         'Per-draw savings',
         'Ahorros por draw',
@@ -1304,10 +1316,34 @@ PACING_TEXT = {
 }
 for _code, _values in PACING_TEXT.items():
     TEXTS[_code].update(zip(("frame_pacing", *FRAME_PACING), _values))
+# DLSS while it cannot run (upscaler_choice.dlss_problem): its name in the list and the sentence
+# added to the (i) text, once for missing files and once for the graphics card.
+DLSS_TEXT = {
+    "pt": ("DLSS (não incluído)", "O DLSS não está incluído nesta versão.",
+           "DLSS (requer placa RTX)", "O DLSS precisa de uma placa NVIDIA RTX."),
+    "en": ("DLSS (not included)", "DLSS is not included in this version.",
+           "DLSS (needs an RTX card)", "DLSS needs an NVIDIA RTX graphics card."),
+    "es": ("DLSS (no incluido)", "DLSS no está incluido en esta versión.",
+           "DLSS (requiere una RTX)", "DLSS necesita una tarjeta gráfica NVIDIA RTX."),
+    "fr": ("DLSS (non inclus)", "Le DLSS n'est pas inclus dans cette version.",
+           "DLSS (carte RTX requise)", "Le DLSS nécessite une carte graphique NVIDIA RTX."),
+    "de": ("DLSS (nicht enthalten)", "DLSS ist in dieser Version nicht enthalten.",
+           "DLSS (RTX-Karte nötig)", "DLSS braucht eine NVIDIA-RTX-Grafikkarte."),
+    "it": ("DLSS (non incluso)", "Il DLSS non è incluso in questa versione.",
+           "DLSS (serve una RTX)", "Il DLSS richiede una scheda grafica NVIDIA RTX."),
+    "pl": ("DLSS (niedostępne)", "Ta wersja nie zawiera DLSS.",
+           "DLSS (wymaga karty RTX)", "DLSS wymaga karty graficznej NVIDIA RTX."),
+    "ru": ("DLSS (нет в комплекте)", "DLSS не входит в эту версию.",
+           "DLSS (нужна карта RTX)", "Для DLSS нужна видеокарта NVIDIA RTX."),
+    "ja": ("DLSS（未収録）", "このバージョンにはDLSSが含まれていません。",
+           "DLSS（RTXカードが必要）", "DLSSにはNVIDIA RTXグラフィックカードが必要です。"),
+}
+for _code, _values in DLSS_TEXT.items():
+    TEXTS[_code].update(zip(("dlss_files", "dlss_files_info", "dlss_card", "dlss_card_info"), _values))
 # What each option of the main screen does, shown by its (i) icon (English for a missing text).
 INFO_TEXT = {
     "pt": {
-        "upscaler": "Desenha a cena menor e amplia para a tela (FSR 3, DLSS em placas NVIDIA RTX, ou TAA). Desligado: tamanho nativo.",
+        "upscaler": "Suaviza bordas serrilhadas com FSR 3 ou TAA. Com uma qualidade abaixo de Nativo, também desenha a cena menor e a amplia para a tela. Isso dá mais FPS quando a placa de vídeo é o limite, com um pouco menos de nitidez. Se o processador for o limite, o FPS não muda. O HUD continua nítido. Desligado: a imagem original do jogo. Vale a partir do próximo início do jogo.",
         "quality": "Quanto o upscaler reduz a cena antes de ampliar: Qualidade reduz pouco, Ultra desempenho reduz mais (mais FPS, menos nitidez).",
         "vsync": "Sincroniza com a taxa do monitor: sem cortes na imagem, mas com um pouco mais de atraso nos comandos.",
         "ambient_half": "Desenha as sombras suaves de contato (personagens, veículos, objetos) em meia resolução em vez de um quarto: o contorno claro onde pés e rodas tocam o chão fica com metade da largura. Custa um pouco de desempenho.",
@@ -1320,7 +1356,7 @@ INFO_TEXT = {
         "vram": "Para placas de vídeo de 2 ou 3 GB. Usa menos memória de vídeo: reservas menores, texturas antigas descartadas mais cedo e, quando a placa enche, dados vão para a memória do sistema em vez de fechar o jogo. Automático liga sozinho em placas de até 3 GB. Escolher 2-3 GB também desmarca as sombras do PS4 Pro. Combine com 1280x720 ou 1600x900 (ou um upscaler).",
     },
     "en": {
-        "upscaler": "Draws the scene smaller and scales it to the screen (FSR 3, DLSS on NVIDIA RTX cards, or TAA). Off: native size.",
+        "upscaler": "Smooths jagged edges with FSR 3 or TAA. With a quality below Native it also draws the scene smaller and scales it to the screen. That gives more FPS when your graphics card is the limit, and a little less sharpness. If the processor is the limit, FPS stay the same. The HUD stays sharp. Off: the game's own picture. Applies the next time the game starts.",
         "quality": "How much the upscaler shrinks the scene first: Quality a little, Ultra performance the most (more FPS, less sharpness).",
         "vsync": "Syncs to the monitor's refresh rate: no tearing, slightly more input delay.",
         "ambient_half": "Draws the soft contact shadows (characters, vehicles, props) at half resolution instead of a quarter: the light outline where feet and wheels touch the ground is half as wide. Costs some performance.",
@@ -1333,7 +1369,7 @@ INFO_TEXT = {
         "vram": "For 2 or 3 GB graphics cards. Uses less video memory: smaller reserves, old textures dropped sooner and, when the card is full, data goes to system memory instead of closing the game. Automatic turns it on by itself on cards of up to 3 GB. Choosing 2-3 GB also unticks PS4 Pro shadows. Pair it with 1280x720 or 1600x900 (or an upscaler).",
     },
     "es": {
-        "upscaler": "Dibuja la escena más pequeña y la amplía a la pantalla (FSR 3, DLSS en tarjetas NVIDIA RTX, o TAA). Desactivado: tamaño nativo.",
+        "upscaler": "Suaviza los bordes dentados con FSR 3 o TAA. Con una calidad inferior a Nativo, también dibuja la escena más pequeña y la amplía a la pantalla. Eso da más FPS cuando el límite es la tarjeta gráfica, con un poco menos de nitidez. Si el límite es el procesador, los FPS no cambian. El HUD sigue nítido. Desactivado: la imagen original del juego. Se aplica la próxima vez que inicies el juego.",
         "quality": "Cuánto reduce el escalador la escena antes de ampliarla: Calidad un poco, Ultra rendimiento lo máximo (más FPS, menos nitidez).",
         "vsync": "Se sincroniza con la frecuencia del monitor: sin cortes en la imagen, con algo más de retraso en los controles.",
         "ambient_half": "Dibuja las sombras suaves de contacto (personajes, vehículos, objetos) a media resolución en lugar de un cuarto: el contorno claro donde los pies y las ruedas tocan el suelo es la mitad de ancho. Cuesta algo de rendimiento.",
@@ -1346,7 +1382,7 @@ INFO_TEXT = {
         "vram": "Para tarjetas gráficas de 2 o 3 GB. Usa menos memoria de vídeo: reservas más pequeñas, texturas viejas descartadas antes y, cuando la tarjeta se llena, los datos van a la memoria del sistema en lugar de cerrar el juego. Automático lo activa solo en tarjetas de hasta 3 GB. Elegir 2-3 GB también desmarca las sombras de PS4 Pro. Combínalo con 1280x720 o 1600x900 (o un upscaler).",
     },
     "fr": {
-        "upscaler": "Dessine la scène plus petite puis l'agrandit à l'écran (FSR 3, DLSS sur les cartes NVIDIA RTX, ou TAA). Désactivé : taille native.",
+        "upscaler": "Lisse les bords crénelés avec FSR 3 ou TAA. Avec une qualité inférieure à Natif, la scène est aussi dessinée plus petite puis agrandie à l'écran. Vous gagnez des FPS quand la carte graphique est le facteur limitant, avec un peu moins de netteté. Si c'est le processeur, les FPS ne changent pas. L'interface reste nette. Désactivé : l'image d'origine du jeu. S'applique au prochain lancement du jeu.",
         "quality": "À quel point l'upscaler réduit la scène avant de l'agrandir : Qualité un peu, Ultra performance le plus (plus de FPS, moins de netteté).",
         "vsync": "Se synchronise sur la fréquence de l'écran : pas de déchirure de l'image, un peu plus de latence des commandes.",
         "ambient_half": "Dessine les ombres de contact douces (personnages, véhicules, objets) en demi-résolution au lieu d'un quart : le contour clair là où les pieds et les roues touchent le sol est deux fois moins large. Coûte un peu de performances.",
@@ -1359,7 +1395,7 @@ INFO_TEXT = {
         "vram": "Pour les cartes graphiques de 2 ou 3 Go. Utilise moins de mémoire vidéo : réserves plus petites, anciennes textures libérées plus tôt et, quand la carte est pleine, les données vont en mémoire système au lieu de fermer le jeu. Automatique l'active tout seul sur les cartes jusqu'à 3 Go. Choisir 2-3 Go décoche aussi les ombres PS4 Pro. À combiner avec 1280x720 ou 1600x900 (ou un upscaler).",
     },
     "de": {
-        "upscaler": "Zeichnet die Szene kleiner und skaliert sie auf den Bildschirm (FSR 3, DLSS auf NVIDIA-RTX-Karten oder TAA). Aus: native Größe.",
+        "upscaler": "Glättet kantige Ränder mit FSR 3 oder TAA. Bei einer Qualität unter Nativ wird die Szene zusätzlich kleiner gezeichnet und auf den Bildschirm skaliert. Das bringt mehr FPS, wenn die Grafikkarte bremst, und etwas weniger Schärfe. Bremst der Prozessor, bleiben die FPS gleich. Das HUD bleibt scharf. Aus: das Originalbild des Spiels. Gilt ab dem nächsten Spielstart.",
         "quality": "Wie stark der Upscaler die Szene vorher verkleinert: Qualität wenig, Ultra-Leistung am meisten (mehr FPS, weniger Schärfe).",
         "vsync": "Synchronisiert mit der Bildwiederholrate des Monitors: kein Tearing, etwas mehr Eingabeverzögerung.",
         "ambient_half": "Zeichnet die weichen Kontaktschatten (Figuren, Fahrzeuge, Objekte) in halber statt viertel Auflösung: Der helle Rand, wo Füße und Räder den Boden berühren, ist halb so breit. Kostet etwas Leistung.",
@@ -1372,7 +1408,7 @@ INFO_TEXT = {
         "vram": "Für Grafikkarten mit 2 oder 3 GB. Verbraucht weniger Videospeicher: kleinere Reserven, alte Texturen werden früher verworfen, und wenn die Karte voll ist, landen Daten im Systemspeicher, statt das Spiel zu beenden. Automatisch schaltet ihn bei Karten bis 3 GB selbst ein. 2-3 GB entfernt auch das Häkchen bei den PS4-Pro-Schatten. Am besten mit 1280x720 oder 1600x900 (oder einem Upscaler).",
     },
     "it": {
-        "upscaler": "Disegna la scena più piccola e la ingrandisce sullo schermo (FSR 3, DLSS sulle schede NVIDIA RTX, o TAA). Disattivato: dimensione nativa.",
+        "upscaler": "Attenua i bordi seghettati con FSR 3 o TAA. Con una qualità inferiore a Nativo disegna anche la scena più piccola e la ingrandisce sullo schermo. Questo dà più FPS quando il limite è la scheda grafica, con un po' meno nitidezza. Se il limite è il processore, gli FPS non cambiano. L'HUD resta nitido. Disattivato: l'immagine originale del gioco. Si applica al prossimo avvio del gioco.",
         "quality": "Quanto l'upscaler riduce la scena prima di ingrandirla: Qualità poco, Prestazioni ultra al massimo (più FPS, meno nitidezza).",
         "vsync": "Si sincronizza con la frequenza del monitor: niente tearing, un po' più di ritardo nei comandi.",
         "ambient_half": "Disegna le ombre di contatto morbide (personaggi, veicoli, oggetti) a metà risoluzione invece che a un quarto: il contorno chiaro dove piedi e ruote toccano il suolo è largo la metà. Costa un po' di prestazioni.",
@@ -1385,7 +1421,7 @@ INFO_TEXT = {
         "vram": "Per schede video da 2 o 3 GB. Usa meno memoria video: riserve più piccole, texture vecchie scartate prima e, quando la scheda è piena, i dati vanno nella memoria di sistema invece di chiudere il gioco. Automatico la attiva da solo sulle schede fino a 3 GB. Scegliere 2-3 GB toglie anche la spunta alle ombre PS4 Pro. Abbinala a 1280x720 o 1600x900 (o a un upscaler).",
     },
     "pl": {
-        "upscaler": "Rysuje scenę w mniejszym rozmiarze i skaluje ją do ekranu (FSR 3, DLSS na kartach NVIDIA RTX lub TAA). Wyłączone: rozmiar natywny.",
+        "upscaler": "Wygładza postrzępione krawędzie za pomocą FSR 3 lub TAA. Przy jakości poniżej natywnej scena jest też rysowana w mniejszym rozmiarze i skalowana do rozmiaru ekranu. Daje to więcej FPS, gdy ograniczeniem jest karta graficzna, i trochę mniej ostrości. Jeśli ograniczeniem jest procesor, liczba FPS się nie zmienia. HUD pozostaje ostry. Wyłączone: oryginalny obraz gry. Działa od następnego uruchomienia gry.",
         "quality": "Jak bardzo upscaler najpierw zmniejsza scenę: Jakość trochę, Ultra wydajność najbardziej (więcej FPS, mniej ostrości).",
         "vsync": "Synchronizuje z odświeżaniem monitora: bez rozrywania obrazu, nieco większe opóźnienie sterowania.",
         "ambient_half": "Rysuje miękkie cienie kontaktowe (postacie, pojazdy, obiekty) w połowie rozdzielczości zamiast w ćwierci: jasna obwódka tam, gdzie stopy i koła dotykają podłoża, jest o połowę węższa. Kosztuje trochę wydajności.",
@@ -1398,7 +1434,7 @@ INFO_TEXT = {
         "vram": "Dla kart graficznych z 2 lub 3 GB. Zużywa mniej pamięci wideo: mniejsze rezerwy, stare tekstury zwalniane wcześniej, a gdy karta jest pełna, dane trafiają do pamięci systemowej zamiast zamykać grę. Automatycznie włącza się sam na kartach do 3 GB. Wybór 2-3 GB odznacza też cienie z PS4 Pro. Łącz z 1280x720 lub 1600x900 (albo upscalerem).",
     },
     "ru": {
-        "upscaler": "Рисует сцену в меньшем размере и масштабирует её до экрана (FSR 3, DLSS на картах NVIDIA RTX или TAA). Выкл.: родной размер.",
+        "upscaler": "Сглаживает зубчатые края с помощью FSR 3 или TAA. При качестве ниже родного сцена ещё и рисуется в меньшем размере и масштабируется до размера экрана. Это даёт больше FPS, если всё упирается в видеокарту, и чуть меньше чёткости. Если всё упирается в процессор, FPS не изменится. Интерфейс остаётся чётким. Выкл.: исходная картинка игры. Действует со следующего запуска игры.",
         "quality": "Насколько апскейлер сначала уменьшает сцену: Качество — немного, Ультра производительность — сильнее всего (больше FPS, меньше чёткости).",
         "vsync": "Синхронизация с частотой монитора: без разрывов изображения, но с чуть большей задержкой управления.",
         "ambient_half": "Рисует мягкие контактные тени (персонажи, транспорт, предметы) в половинном разрешении вместо четвертного: светлый ореол там, где ноги и колёса касаются земли, становится вдвое уже. Немного снижает производительность.",
@@ -1411,7 +1447,7 @@ INFO_TEXT = {
         "vram": "Для видеокарт с 2 или 3 ГБ. Расходует меньше видеопамяти: меньшие резервы, старые текстуры выгружаются раньше, а когда память карты заполнена, данные уходят в системную память вместо закрытия игры. «Автоматически» включает режим сам на картах до 3 ГБ. Выбор 2-3 ГБ также снимает флажок теней PS4 Pro. Сочетайте с 1280x720 или 1600x900 (или с апскейлером).",
     },
     "ja": {
-        "upscaler": "シーンを小さく描画して画面サイズに拡大します（FSR 3、NVIDIA RTXカードのDLSS、またはTAA）。オフ：ネイティブサイズ。",
+        "upscaler": "FSR 3またはTAAでギザギザの輪郭を滑らかにします。品質をネイティブより下げると、シーンを小さく描画して画面サイズに拡大します。グラフィックボード側がボトルネックになっている場合はFPSが上がり、鮮明さは少し下がります。CPU側がボトルネックの場合、FPSは変わりません。HUDは鮮明なままです。オフ：ゲーム本来の映像。次回のゲーム起動時に適用されます。",
         "quality": "アップスケーラーが拡大前にシーンをどれだけ縮小するか：クオリティは少し、ウルトラパフォーマンスは最大（FPSは上がり、鮮明さは下がります）。",
         "vsync": "モニターのリフレッシュレートに同期します：ティアリングはなくなりますが、操作の遅延が少し増えます。",
         "ambient_half": "やわらかい接地影（キャラクター、車両、オブジェクト）を4分の1ではなく半分の解像度で描画します：足や車輪が地面に触れる部分の明るい輪郭の幅が半分になります。少し負荷が増えます。",
@@ -1578,13 +1614,26 @@ def write_ini(changes, path=None):
     left = dict(changes)
     for i, line in enumerate(lines):
         key = line.split("=", 1)[0].strip()
-        if "=" in line and not line.lstrip().startswith("#") and key in left:
-            lines[i] = f"{key}={left.pop(key)}"
+        if "=" in line and not line.lstrip().startswith("#") and key in changes:   # each one: the last line counts
+            lines[i] = f"{key}={changes[key]}"
+            left.pop(key, None)
     lines += [f"{key}={value}" for key, value in left.items()]
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     os.replace(temporary, path)
+
+
+def settle_upscaler(path=None):
+    """Once, at the first start of the version in which upscalers work: Off. Until then the setting did nothing, so
+    an old click must not change the picture now. The old value stays in the file as upscaler_before, which
+    also marks that this is done: every later choice is the player's own."""
+    try:
+        ini = read_ini(path)
+        if "upscaler_before" not in ini:
+            write_ini({"upscaler": "off", "upscaler_before": ini.get("upscaler", "")}, path)
+    except OSError:
+        pass   # a file that cannot be read or written: the game still starts, with the choice it holds
 
 
 def read_controls(ini):
@@ -1674,6 +1723,11 @@ def read_overrides(path=None):
     except (OSError, ValueError, AttributeError):
         return {}
     return {k: v for k, v in saved.items() if k in known and v in known[k]}
+
+
+# Behind the name of the setting.
+UPSCALER_MARK = {"pt": "experimental", "en": "experimental", "es": "experimental", "fr": "expérimental", "de": "experimentell",
+                 "it": "sperimentale", "pl": "eksperymentalny", "ru": "эксперимент.", "ja": "試験的"}
 
 
 def read_ui_language(path=None):
@@ -1833,7 +1887,7 @@ def write_toggles(mask, path=None):
     os.replace(temporary, path)
 
 
-def game_env(switches, base=None, overrides=None, folders=None):
+def game_env(switches, base=None, overrides=None, folders=None, multiplayer=False):
     """The environment of a run with these switches."""
     env = dict(os.environ if base is None else base)
     overrides = overrides or {}
@@ -1846,6 +1900,10 @@ def game_env(switches, base=None, overrides=None, folders=None):
         env["GOW3_GPU_CACHE_DIR"] = folders["cache"]
     if folders and folders.get("update"):
         env["TLOU_UPDATE"] = folders["update"]
+    if not multiplayer:
+        # Single player: the recording thread copies all constants, as in most sessions up to beta.4. The
+        # ring copies them earlier, and at the university the game changes some particles' after that.
+        env.setdefault("GOW3_CONSTANT_RING", "0")
     env["GOW3_NO_MOTION_BLUR"] = "0" if switches["motion_blur"] else "1"
     env["TLOU_JOB_SLEEP"] = "1" if switches["job_sleep"] else "0"
     env["TLOU_PRO_SHADOWS"] = "1" if switches["pro_shadows"] else "0"
@@ -2183,6 +2241,7 @@ class Launcher(tk.Tk):
         super().__init__()
         self.seconds = seconds
         self.process = None
+        self.not_loaded = None
         self.overrides = read_overrides()
         self.disabled = set()   # live toggles switched off in the debug menu
         self.was_running = False
@@ -2193,6 +2252,7 @@ class Launcher(tk.Tk):
         self.multiplayer_window = None
         self.community_build = COMMUNITY_BUILD
         self.language = read_ui_language()
+        settle_upscaler()
         self.folders = read_folders()
         self.title("TLOU Stragglers Online Launcher" if self.community_build else "The Last of Us Remastered")
         self.configure(bg=BG)
@@ -2320,12 +2380,11 @@ class Launcher(tk.Tk):
                                       RESOLUTIONS + ([res] if res not in RESOLUTIONS else []), res)
         fps = ini.get("fps_limit", "60")
         self.fps = self.choice(panel, row + 2, self.t("fps"), FPS if fps in FPS else FPS + [fps], fps)
-        self.upscaler_labels = self.labels(UPSCALERS)
-        self.upscaler = self.choice(panel, row + 3, self.t("upscaler"), list(self.upscaler_labels),
-                                    key_for(self.upscaler_labels, ini.get("upscaler"), self.t("off")))
+        self.build_upscaler(panel, row + 3, ini.get("upscaler"))
         self.preset_labels = self.labels(PRESETS)
         self.preset = self.choice(panel, row + 4, self.t("quality"), list(self.preset_labels),
                                   key_for(self.preset_labels, ini.get("preset"), self.t("q_native")))
+        self.upscaler_synced = self.upscaler_choice()
         self.vsync = self.check(panel, row + 5, self.t("vsync"), ini.get("vsync", "0") == "1")
         self.show_fps = self.check(panel, row + 6, self.t("show_fps"), ini.get("show_fps", "1") == "1")
         self.ambient_half = self.check(panel, row + 7, self.t("ambient_half"), switches["ambient_half"])
@@ -2335,7 +2394,7 @@ class Launcher(tk.Tk):
                                     key_for(self.vram_labels, switches["low_vram"], self.t("vram_auto")),
                                     self.change_vram)
         self.info(panel, row + 9, "vram")
-        self.info(panel, row + 3, "upscaler")
+        self.info(panel, row + 3, "upscaler", self.dlss_problem and self.t(f"dlss_{self.dlss_problem}_info"))
         self.info(panel, row + 4, "quality")
         self.info(panel, row + 5, "vsync")
         self.info(panel, row + 7, "ambient_half")
@@ -2449,6 +2508,54 @@ class Launcher(tk.Tk):
             row=row, column=0, columnspan=2, sticky="w", pady=(6, 2))
         return row + 1
 
+    def build_upscaler(self, parent, row, saved):
+        """The upscaler list. DLSS that cannot run here stays visible with the reason in its name. A
+        saved DLSS, or an upscaler of another build, is then shown as FSR 3, which the game uses
+        instead, and stays in the file."""
+        self.dlss_problem = dlss_problem(ROOT / "gow3_pc/out")
+        self.upscaler_labels = self.labels(UPSCALERS)
+        if self.dlss_problem:
+            del self.upscaler_labels["DLSS"]
+        self.upscaler_missing = (*ELSEWHERE, "dlss") if self.dlss_problem else ELSEWHERE
+        self.unavailable_upscaler = saved if saved in self.upscaler_missing else None
+        shown = key_for(self.upscaler_labels, "fsr3" if self.unavailable_upscaler else saved, self.t("off"))
+        names = list(self.upscaler_labels) + ([self.t(f"dlss_{self.dlss_problem}")] if self.dlss_problem else [])
+        self.upscaler_shown = shown
+        experimental = UPSCALER_MARK.get(self.language, UPSCALER_MARK["en"])
+        self.upscaler = self.choice(parent, row, f'{self.t("upscaler")} ({experimental})', names, shown, self.change_upscaler)
+
+    def upscaler_choice(self):
+        """What the window holds, as tlou.ini has it."""
+        return {"upscaler": self.unavailable_upscaler or self.upscaler_labels[self.upscaler.get()],
+                "preset": self.preset_labels[self.preset.get()]}
+
+    def picture_choice(self, saved):
+        """Upscaler and quality to save. The game's own menu writes them too, while this window stays open: what
+        was not changed here since the two last agreed is the file's."""
+        mine = self.upscaler_choice()
+        changed = {key for key in mine if mine[key] != self.upscaler_synced[key]}
+        picture = {key: mine[key] if key in changed else saved.get(key) or mine[key] for key in mine}
+        if "upscaler" in changed and "upscaler_before" not in saved:   # the first start could not write (settle_upscaler)
+            picture["upscaler_before"] = saved.get("upscaler", "")
+        return picture
+
+    def show_upscaler(self, values):
+        saved = values["upscaler"]
+        self.unavailable_upscaler = saved if saved in self.upscaler_missing else None
+        self.upscaler_shown = key_for(self.upscaler_labels, "fsr3" if self.unavailable_upscaler else saved, self.t("off"))
+        self.upscaler.set(self.upscaler_shown)
+        self.preset.set(key_for(self.preset_labels, values["preset"], self.t("q_native")))
+        self.upscaler_synced = self.upscaler_choice()
+
+    def change_upscaler(self):
+        if self.upscaler.get() not in self.upscaler_labels:   # DLSS with its reason: nothing to choose
+            self.upscaler.set(self.upscaler_shown)
+            return
+        self.upscaler_shown = self.upscaler.get()
+        self.unavailable_upscaler = None
+        self.upscaler_synced = {**self.upscaler_synced, "upscaler": None}   # chosen, also when it is the entry shown
+        self.save()
+
     def choice(self, parent, row, text, values, current, command=None):
         tk.Label(parent, text=text, bg=BG, fg=TEXT, font=("Segoe UI", 10)).grid(row=row, column=0, sticky="w", pady=2)
         variable = tk.StringVar(value=current)
@@ -2464,12 +2571,14 @@ class Launcher(tk.Tk):
                        highlightthickness=0, anchor="w").grid(row=row, column=0, columnspan=2, sticky="w")
         return variable
 
-    def info(self, parent, row, key):
+    def info(self, parent, row, key, more=None):
         """A small (i) beside a main-screen option; hovering it shows what the option does."""
         texts = INFO_TEXT.get(self.language, INFO_TEXT["en"])
         text = texts.get(key) or INFO_TEXT["en"].get(key)
         if not text:
             return
+        if more:
+            text += "\n\n" + more
         icon = tk.Label(parent, text="ⓘ", bg=BG, fg=MUTED, font=("Segoe UI", 10), cursor="question_arrow")
         icon.grid(row=row, column=2, sticky="e", padx=(6, 0))
         tip = {}
@@ -2621,11 +2730,12 @@ class Launcher(tk.Tk):
         self.save()
 
     def save(self):
+        picture = self.picture_choice(read_ini())
         write_ini({"display_mode": self.display_labels[self.display.get()], "output_res": self.resolution.get(),
-                   "fps_limit": self.fps.get(), "upscaler": self.upscaler_labels[self.upscaler.get()],
-                   "preset": self.preset_labels[self.preset.get()], "vsync": int(self.vsync.get()),
+                   "fps_limit": self.fps.get(), **picture, "vsync": int(self.vsync.get()),
                    "show_fps": int(self.show_fps.get()),
                    "system_language": self.system_labels[self.system_language.get()]})
+        self.show_upscaler(picture)
         SWITCHES.write_text(json.dumps({**self.switches(), "ui_language": self.language, "folders": self.folders,
                                         "overrides": self.overrides},
                                        indent=2) + "\n", encoding="utf-8")
@@ -2649,6 +2759,8 @@ class Launcher(tk.Tk):
         # probe_tlou.py deleted the file at the start: the menu's choices go back once it runs.
         if running and not self.was_running and self.disabled:
             self.after(3000, lambda: write_toggles(toggle_mask(self.disabled)))
+        if self.was_running and not running and self.upscaler_choice() == self.upscaler_synced:
+            self.show_upscaler(self.picture_choice(read_ini()))   # chosen in the game's menu
         self.was_running = running
         if self.play_checking:
             self.canvas.itemconfigure(self.status, text='Checking game storage before launch…', fill=MUTED)
@@ -2663,7 +2775,10 @@ class Launcher(tk.Tk):
             self.canvas.itemconfigure(self.status, text=self.note(), fill=MUTED)
             self.play_button.config(state="disabled", text="Play Single Player" if self.community_build else self.t("play"), bg=DISABLED)
         elif running:
-            self.canvas.itemconfigure(self.status, text=self.t("running").capitalize(), fill=MUTED)
+            own = self.process is not None and self.process.returncode is None   # not multiplayer's game
+            text = (translator(self)(UNPROTECTED_TEXT) if own and (LOG.parent / UNPROTECTED_FILE).is_file() else
+                    self.t("running").capitalize())
+            self.canvas.itemconfigure(self.status, text=text, fill=MUTED)
             self.play_button.config(state="disabled", text=self.t("running"), bg=DISABLED)
         elif self.update_note:
             self.canvas.itemconfigure(self.status, text=self.note(), fill=ACCENT)
@@ -2673,6 +2788,9 @@ class Launcher(tk.Tk):
             self.play_button.config(state="normal", text="Play Single Player" if self.community_build else self.t("play"), bg=ACCENT)
         if self.community_build:
             self.place_setup()   # the texts may have changed their height
+        if self.process is not None and self.process.returncode == GAME_NOT_LOADED and self.not_loaded is not self.process:
+            self.not_loaded = self.process   # once per start; the timer goes on behind the message
+            messagebox.showerror(self.title(), translator(self)(NOT_LOADED_TEXT), parent=self)
 
     def play(self):
         if getattr(self, 'checking_inputs', False) or self.play_checking:
@@ -3474,4 +3592,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27. See CHANGES.md.

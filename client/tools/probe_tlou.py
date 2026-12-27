@@ -6,6 +6,8 @@ The update (a folder next to the game named like it plus -patch) is laid over th
 eboot.bin, sce_module and sce_sys are prepared, and the runtime reads its files over the game's.
 """
 import argparse
+import contextlib
+import hashlib
 import json
 import os
 import re
@@ -15,6 +17,7 @@ import sys
 import time
 from pathlib import Path
 
+import upscaler_choice
 from stragglers_paths import data_root, managed
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -279,7 +282,7 @@ def ini_value(path, key):
     return None
 
 
-def render_size_patch(size, extra_mib):
+def render_size_patch(size, extra_mib, upscaled=False):
     q = lambda value: value.to_bytes(8, "little").hex().upper()
     d = lambda value: value.to_bytes(4, "little").hex().upper()
     changes = [(0x116BFBC, d(RENDER_DEFAULT[0]), d(size[0])),
@@ -287,6 +290,11 @@ def render_size_patch(size, extra_mib):
     if extra_mib:
         extra = extra_mib << 20
         small = min(extra, 88 << 20)   # the first render target heap: 42 -> at most the Pro's 130 MiB
+        if upscaled:
+            # Shared as in the Pro's map (+88 and +512 MiB), in 2 MiB steps (upstream 04f6e43): with
+            # 88 MiB first, 2128x1200 (3200x1800 at Quality) left the second heap 9 MiB short at boot.
+            # The launcher's own sizes keep their map: they have always started with it.
+            small = min(extra * 88 // 600, 88 << 20) & ~((2 << 20) - 1)
         total = 0x120000000 + extra
         changes += [(0x2F5E44, "48BA" + q(0x120000000), "48BA" + q(total)),
                     (0x10B36, "49BC" + q(0x120000000), "49BC" + q(total)),
@@ -389,6 +397,13 @@ FIXES = {
     # 72 (mov esi, 0x48) both fit. Never more: behind the 64 bytes the function leaves exactly 8 unused
     # before its saved registers (rbx at rbp-0x28). Levelled names (0x360383) and titles keep their 64.
     "booster-names": [(0x36039C, "BE40000000", "BE48000000")],
+    # 26 Dec 2026, issue 49: stopping the presence connection (0x9AA920) destroys a lock that its thread and
+    # "Update My Presence" (0x9AB1B0) may be using, and waits for neither. One that enters the lock during that
+    # gets 0x80020016, which the game's Lock (0xC817B0) lets pass; its Unlock then stops the game with the same
+    # error, as in the logs. While one holds the lock, DestroyMutex itself would stop it (0x80020010). The call
+    # that destroys it (0x9AA935, to 0xC81B30) becomes a 5-byte nop. The thread still ends, by the closed socket.
+    # Starting again (0x9AA790) makes a new lock and leaves the old one, which is small, behind.
+    "presence-mutex": [(0x9AA935, "E8F6712D00", "0F1F440000")],
 }
 
 
@@ -439,6 +454,15 @@ def game_executable():
     return built
 
 
+def table_complete(path):
+    """Whether the red-zone table is there and undamaged (its checksum, red_zone_table.py)."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return False
+    return data[:8] == b"G3RZTAB2" and hashlib.sha256(data[:56] + data[88:]).digest() == data[56:88]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--game", type=Path, default=(data_root(ROOT) if managed() else ROOT.parent) / "CUSA00552")
@@ -475,6 +499,9 @@ def main():
                   flush=True)
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
+    unprotected = out / "red-zone.bin.off"   # the launcher then says that this protection is missing
+    with contextlib.suppress(OSError):
+        unprotected.unlink(missing_ok=True)
     user = args.diagnostics.resolve()
     user.mkdir(parents=True, exist_ok=True)
     # Diagnostic switches (tlou_pad.py) last for one run: a new run starts with the defaults.
@@ -505,15 +532,20 @@ def main():
     red_zone = None
     want_red_zone = os.environ.get("GOW3_RED_ZONE_REWRITE") != "0"
     if want_red_zone or isa_names:
-        command = [sys.executable, str(scripts / "red_zone_table.py"), str(out / "boot-linked.bin"), "--out", str(out)]
+        table_command = [sys.executable, str(scripts / "red_zone_table.py"), str(out / "boot-linked.bin"), "--out", str(out)]
         if not want_red_zone:
-            command.append("--isa-only")
-        table = subprocess.run(command)
+            table_command.append("--isa-only")
+        table = subprocess.run(table_command)
         if table.returncode == 0:
             red_zone = out / "red-zone.bin"
         elif isa_names:
-            sys.exit("This CPU lacks " + ", ".join(isa_names) + ", which the game's code uses, and the table that "
-                     "replaces those instructions could not be made (see above).")
+            print("This CPU lacks " + ", ".join(isa_names) + ", which the game's code uses, and the table that "
+                  "replaces those instructions could not be made (see above).", flush=True)
+            # 4: some of them cannot be replaced at all, starting again does not help.
+            sys.exit(1 if table.returncode == 4 else 24)   # 24: stragglers_ui.GAME_NOT_LOADED
+        else:
+            with contextlib.suppress(OSError):
+                unprotected.touch()
     if isa_names:
         print("ISA emulation active for: " + ", ".join(isa_names))
 
@@ -671,14 +703,20 @@ def main():
     size = parse_size(chosen) or RENDER_DEFAULT
     if chosen and not parse_size(chosen):
         print(f"Resolution: '{chosen}' is not <width>x<height>; the game's own 1920x1080")
+    # With an upscaler and a quality preset the game draws a smaller frame (upscaler_choice.py).
+    config = Path(env["GOW3_CONFIG"])
+    choice = upscaler_choice.choose(ini_value(config, "upscaler"), ini_value(config, "preset"), size,
+                                    game_executable().parent)
+    output, size = size, choice.size
     resolution_patch = f"resolution {size[0]}x{size[1]}"
     extra = render_extra_mib(size)
     if size != RENDER_DEFAULT:
-        patches[resolution_patch] = render_size_patch(size, extra)
-    # TLOU_ASPECT=0 leaves another aspect ratio than 16:9 stretched.
-    aspect_name = f"aspect ratio {size[0]}:{size[1]}"
-    if not is_16_9(size) and os.environ.get("TLOU_ASPECT") != "0":
-        patches[aspect_name] = aspect_patch(size)
+        patches[resolution_patch] = render_size_patch(size, extra, upscaled=size != output)
+    # TLOU_ASPECT=0 leaves another aspect ratio than 16:9 stretched. A reduced size is rounded to
+    # blocks of 16 pixels, so the output size gives the shape.
+    aspect_name = f"aspect ratio {output[0]}:{output[1]}"
+    if not is_16_9(output) and os.environ.get("TLOU_ASPECT") != "0":
+        patches[aspect_name] = aspect_patch(output)
     for name in [c.strip() for c in os.environ.get("TLOU_CHEATS", "flashlight").split(",") if c.strip()]:
         if name in CHEATS:
             patches[name] = CHEATS[name]
@@ -689,8 +727,10 @@ def main():
         patch_file = image_patches(out / "eboot.elf", out / "patches.bin", patches, applied)
         if patch_file:
             command += ["--patches", str(patch_file)]
-    if resolution_patch not in applied:
+    if size != RENDER_DEFAULT and resolution_patch not in applied:
         size, extra = RENDER_DEFAULT, 0
+        choice = upscaler_choice.without_reduction(choice, size)
+        output = size
     elif extra:
         env["GOW3_DMEM_REPORT_MB"] = str(4608 + extra)
         pool = int(env.get("GOW3_DMEM_MB", "0") or 0)
@@ -700,10 +740,20 @@ def main():
     env["GOW3_GAME_RESOLUTION"] = f"{size[0]}x{size[1]}"
     # The movies (the cutscenes) keep 16:9 in a display of this aspect ratio, with black bars.
     if aspect_name in applied:
-        env["GOW3_DISPLAY_ASPECT"] = f"{size[0]}x{size[1]}"
+        env["GOW3_DISPLAY_ASPECT"] = f"{output[0]}x{output[1]}"
+    env.update(upscaler_choice.environment(choice))
+    for line in (*choice.notes, upscaler_choice.summary(choice)):
+        if line:
+            print(line, flush=True)
     print(f"Resolution: the game draws at {size[0]}x{size[1]}"
           + (f" ({extra} MiB more for its render targets)" if extra else ""), flush=True)
     if red_zone:
+        # A virus scanner may take the new table away a moment later: made once more, then the runtime decides.
+        if not table_complete(red_zone):
+            print("Red zone: the table is missing or damaged, making it once more", flush=True)
+            with contextlib.suppress(OSError):
+                red_zone.unlink(missing_ok=True)
+            subprocess.run(table_command)
         command += ["--red-zone", str(red_zone)]
     if not args.boot:
         command.append("--check-imports")
@@ -766,4 +816,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-# Stragglers Online changes on 2026-11-16, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-26. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-26, 2026-12-27. See CHANGES.md.

@@ -108,6 +108,9 @@ struct Values {
     /// Set by the renderer: temporal anti-aliasing can run in this game (the camera from the
     /// motion blur's velocity pass, in a game that has one).
     std::atomic<bool> temporal_aa_available{false};
+    /// Stragglers: this run was started with the game's hooks for it (GOW3_VELOCITY_PS). Without
+    /// them a choice in the in-game menu is saved for the next start.
+    std::atomic<bool> temporal_aa_live{false};
 
     /// Controls (gow3gpu.h Gow3Controls; the menu's Controls tab). The maps are guarded by
     /// ControlsMutex(); a change calls ControlsChanged() so the pad reapplies them.
@@ -160,6 +163,9 @@ void Load();
 void ConfigureUpscalerSupport(bool fsr4, bool fsr411);
 /// After device creation: DLSS availability; a DLSS setting falls back to FSR 3.1 without it.
 void ConfigureDlssSupport(bool available, const char* problem);
+/// Stragglers: FSR 3 in place of an upscaler that cannot run or failed. Save keeps the player's
+/// choice in the file.
+void UseFsr3ThisRun();
 /// Startup-patched scene dimensions cannot change until run.sh prepares a new image.
 bool FixedRenderSession();
 int RenderPreset();
@@ -179,3 +185,4 @@ const char* PresetName(int preset);
 const char* UpscalerName(int upscaler);
 
 } // namespace Gow3Settings
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

@@ -18,8 +18,8 @@ from factions_client_settings import ClientSettings, canonical_origin
 from factions_client_log import ClientLog
 from factions_storage import check_storage
 from factions_welcome import introduce
-from stragglers_ui import (ScrollArea, background_check, current_version, return_from_steam_browser, steam_return_command,
-                           work_area)
+from stragglers_ui import (GAME_NOT_LOADED, NOT_LOADED_TEXT, UNPROTECTED_FILE, UNPROTECTED_TEXT, ScrollArea,
+                           background_check, current_version, return_from_steam_browser, steam_return_command, work_area)
 
 
 def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, before_launch=None):
@@ -152,7 +152,8 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     voice.pack(fill='both', expand=True)
     overlay = OverlayPublisher()
     results = queue.Queue()
-    state = {'process': None, 'log': None, 'credential': None, 'cancel': threading.Event(), 'busy': False, 'closed': False, 'last_exit': None, 'auth_action': None}
+    state = {'process': None, 'log': None, 'credential': None, 'cancel': threading.Event(), 'busy': False, 'closed': False, 'last_exit': None, 'auth_action': None,
+             'unprotected': None}   # the file to look for, until it was seen
     from factions_support_panel import SupportPanel
     support_page, body = page(tr('Troubleshooting'))
     support = SupportPanel(body, settings, ROOT,
@@ -320,6 +321,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
                 raise
             support.trace_next_run.set(False)
             state['last_exit'] = None
+            state['unprotected'] = run_dir / 'probe' / UNPROTECTED_FILE
             status.set(tr('Connecting and launching. Enter Factions to find a match; nobody else needs to launch first.'))
         except Exception as exc:
             status.set(tr(str(exc)))
@@ -479,11 +481,15 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
             # PresencePanel clears stats when its snapshot expires or the account changes.
             online = (community.stats or {}).get('online') if community.credential else None
             overlay.update(overlay_on.get(), online, report, process.pid, overlay_position())
+            if state['unprotected'] and state['unprotected'].is_file():
+                state['unprotected'] = None
+                status.set(tr(UNPROTECTED_TEXT))
         elif process and state['last_exit'] != process.pid:
             overlay.close()
             state['last_exit'] = process.pid
             if state['log']: state['log'].close(); state['log'] = None
-            status.set(tr('Client stopped (exit {code}). Open log for details.', code=process.returncode))
+            status.set(tr(NOT_LOADED_TEXT) if process.returncode == GAME_NOT_LOADED else
+                       tr('Client stopped (exit {code}). Open log for details.', code=process.returncode))
         sync_controls()
         root.after(200, poll)
 
@@ -529,4 +535,4 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
 if __name__ == '__main__':
     from factions_instance import guard_startup
     if '--smoke-test' in sys.argv or guard_startup(): main('--smoke-test' in sys.argv)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27. See CHANGES.md.

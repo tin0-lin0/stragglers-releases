@@ -420,12 +420,29 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
     // gow3 20 Oct 2026 (idle CPU): the file is looked for at most every 250 ms. A remove() per
     // frame (a failed file open in the kernel) was 0.6% of the GPU thread with diagnostics on.
     static auto next_dump_check = std::chrono::steady_clock::time_point{};
-    bool frame_dump = false;
-    if (frame_dump_trigger) {
+    // Stragglers: a number in the file dumps the presented image of that many frames in a row (a
+    // single wrong frame is not caught otherwise).
+    static int frame_dump_left = 0;
+    bool frame_dump = false, frame_burst = false;
+    if (frame_dump_left > 0) {
+        --frame_dump_left;
+        frame_dump = frame_burst = true;
+    } else if (frame_dump_trigger) {
         const auto now = std::chrono::steady_clock::now();
         if (now >= next_dump_check) {
             next_dump_check = now + std::chrono::milliseconds(250);
+            int count = 0;
+            if (FILE* f = std::fopen(frame_dump_trigger, "r")) {
+                if (std::fscanf(f, "%d", &count) != 1) {
+                    count = 0;
+                }
+                std::fclose(f);
+            }
             frame_dump = std::remove(frame_dump_trigger) == 0;
+            if (frame_dump && count > 1) {
+                frame_dump_left = std::min(count, 900) - 1; // 3 GB at 1280x720
+                frame_burst = true;
+            }
         }
     }
     // gow3: scaled upscaler presets: the output-size display buffer drawn by the port.
@@ -466,7 +483,7 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
     // one up to that size, "range <lo> <hi>" (hex) for every one in those guest addresses (up to 256
     // in all).
     // Dump intermediate targets to locate where geometry/lighting disappears.
-    if (frame_dump) {
+    if (frame_dump && !frame_burst) {
         const char* dir = std::getenv("GOW3_DUMP_DIR");
         const auto request = std::filesystem::path(dir ? dir : "out/dump") / "guest-images.trigger";
         if (FILE* f = std::fopen(request.string().c_str(), "r")) {
@@ -591,7 +608,10 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
     vk::Extent2D image_size{};
     if (upscaled) {
         const auto device = instance.GetDevice();
+        // The image may also be a storage image, which this format cannot be.
+        const vk::ImageViewUsageCreateInfo usage{.usage = vk::ImageUsageFlagBits::eSampled};
         image_view = Check(device.createImageView({
+            .pNext = &usage,
             .image = display.image,
             .viewType = vk::ImageViewType::e2D,
             .format = view_info.format,
@@ -614,7 +634,7 @@ Frame* Presenter::PrepareFrame(const Libraries::VideoOut::BufferAttributeGroup& 
         cmdbuf.pipelineBarrier2({.imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &to_read});
     } else {
         auto& image = texture_cache.GetImage(image_id);
-        if (frame_dump) {
+        if (frame_dump && !frame_burst) {
             runtime.Transit(&image, vk::ImageLayout::eTransferSrcOptimal,
                             vk::PipelineStageFlagBits2::eTransfer, vk::AccessFlagBits2::eTransferRead);
             runtime.FlushBarriers();
@@ -1169,3 +1189,4 @@ void Presenter::SetExpectedGameSize(s32 width, s32 height) {
 }
 
 } // namespace Vulkan
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

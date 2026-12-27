@@ -16,10 +16,13 @@
 #include <chrono>
 #include <memory>
 #include <mutex>
+#include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "common/types.h"
+#include "video_core/renderer_vulkan/finished_picture.h"
 #include "video_core/renderer_vulkan/host_passes/fsr_pass.h"
 #include "video_core/renderer_vulkan/vk_common.h"
 #include "video_core/renderer_vulkan/vk_dlss.h"
@@ -67,10 +70,25 @@ public:
 
     /// Start of a frame in the command stream (display pass).
     bool OnFrameStart();
+    /// Stragglers: at a reduced size, a frame without the game's tonemap (loading, movies): the
+    /// next upscaled one must not blend with the scene before it.
+    void OnSkippedFrame() noexcept {
+        reset = true;
+        composite_address = 0;
+        // Its last frame may have ended without its last pass. The images can be freed now and their
+        // numbers used again: a draw into such a new image must not go into ui_image.
+        ui_phase = false;
+        finished.NextFrame();
+        ui_color = {};
+    }
     bool RasterScaling() const;
     /// gow3: LOD bias for scene materials, log2(render / output) while a reduced scene is
     /// upscaled (0 at native size, for TAA and without an upscaler).
     [[nodiscard]] float SceneMipBias() const;
+    /// gow3: an image of the game's render size (the scene's targets, which the game may align).
+    [[nodiscard]] bool RenderSizeTarget(u32 w, u32 h) const {
+        return RenderTarget(w, h);
+    }
     /// gow3: the state RedirectColor/RedirectDepth/RasterScaling depend on, for memoizing a
     /// draw's render state (Rasterizer::BeginRendering).
     [[nodiscard]] u64 RedirectState() const noexcept {
@@ -113,7 +131,9 @@ public:
                          vk::ImageView& view, vk::ImageLayout& layout);
     /// Whether RedirectSampled would replace `image` (it may record a barrier then).
     [[nodiscard]] bool RedirectsSampled(VideoCore::ImageId image) const {
-        return display_redirect && image == ui_color;
+        // With GOW3_FRAME_PS nothing reads ui_image this way (WriteUiToDisplay does), and ui_color can
+        // be a freed image whose number a movie's has now.
+        return display_redirect && image == ui_color && finished.shaders.empty();
     }
 
     /// Presenter: the output-size display buffer standing in for the guest one at `address`.
@@ -130,7 +150,17 @@ public:
     /// replaced by the upscale into a host display buffer of the output size; the HUD and menu
     /// draws after it go there at the output resolution. True: skip the guest's draw, and the
     /// next frame starts here (the rasterizer calls OnFrameStart).
-    bool OnComposite(u64 ps_hash, VideoCore::ImageId color);
+    bool OnComposite(u64 ps_hash, VideoCore::ImageId color, u64 vs_hash);
+    /// tlou: a compute shader wrote the finished frame (render size) straight into the display
+    /// buffer `display` (GOW3_FRAME_CS, The Last of Us' tonemap): it is upscaled into the host
+    /// display buffer of the output size, where the HUD draws after it go. The caller starts the
+    /// next frame.
+    /// Stragglers: that shader is FXAA over the finished picture, and the game draws its HUD and
+    /// menus into its source before it. With GOW3_FRAME_PS the upscale runs before the first of
+    /// those draws, and here the picture with them goes into the display buffer.
+    /// `source`: what that shader read, if it is the picture. Else (a movie's shader) the display
+    /// buffer itself is stretched.
+    bool OnComputeComposite(VideoCore::ImageId display, std::span<const VideoCore::ImageId> sources);
     [[nodiscard]] bool CompositeFrames() const noexcept {
         return composite_frames;
     }
@@ -176,6 +206,8 @@ private:
     void CreatePipelines();
     /// Records the reactive mask pass; false when there is no snapshot this frame.
     bool RecordReactive(vk::ImageView color_view);
+    /// The scene's stencil for characters, null without GOW3_CHARACTER_STENCIL.
+    vk::ImageView CharacterStencilView(const VideoCore::Image& depth, vk::Format format);
     /// FSR 4 is selected, possible in this session (not GOW3_RENDER_RES) and has not failed.
     [[nodiscard]] bool UseFsr4() const;
     /// gow3: DLSS selected and the bridge is ready (NVIDIA RTX, gow3_dlss.dll).
@@ -198,10 +230,20 @@ private:
     Runtime& runtime;
     CameraMotion& camera_motion;
     SceneTargets& scene_targets;
+    /// Stragglers: GOW3_UPSCALER_STATS=1: every 5 s, how many frames the upscaler really ran in
+    /// and at which sizes (tests: a chosen setting alone proves nothing).
+    void ReportStats();
+    struct Stats {
+        u32 frames = 0, upscaled = 0, stretched = 0, lost_hud = 0, without_history = 0, ui_draws = 0;
+        u32 scene_width = 0, scene_height = 0;   ///< the scene's size inside its targets
+        u32 target_width = 0, target_height = 0; ///< those targets, as the game made them
+        std::chrono::steady_clock::time_point since{};
+    } stats;
     int applied_preset = -1;
     int applied_upscaler = -1;
     bool dispatched_last_frame = false;
     bool last_active = false, last_jitter = false;
+    u32 unresolved_frames = 0; ///< frames in a row that an active upscaler did not run in
 
 
     bool enabled = false;
@@ -252,10 +294,13 @@ private:
     struct DisplayImage {
         VideoCore::UniqueImage image;
         std::vector<MirrorView> views;
+        vk::UniqueImageView storage_view; ///< for WriteUiToDisplay
         vk::Format format{};
         u32 width = 0, height = 0;
         bool valid = false;
+        bool written = false; ///< holds a picture (its layout is General then)
     };
+    VAddr composite_address = 0; ///< the display buffer of the frame upscaled last
     std::mutex display_mutex;
     std::unordered_map<VAddr, DisplayImage> displays;
     /// The host buffer for a display buffer at ui_width x ui_height (display_mutex held).
@@ -263,10 +308,28 @@ private:
     /// Upscales source (the finished frame at the render size) into ui_image; draws into source
     /// go to ui_image after it.
     void UpscaleToUi(VideoCore::ImageId source);
+    /// Copies ui_image into the host display buffer for `address` (OnComposite's last step).
+    bool CopyUiToDisplay(VAddr address, vk::Format format);
+    /// The format storage writes reach ui_image through: 8-bit frames through an RGBA8 UNORM
+    /// view (sRGB images cannot be storage), others (10-bit) in their own format.
+    [[nodiscard]] vk::Format UiStorageFormat() const;
     u64 composite_ps = 0;
     u64 tonemap_ps = 0;               ///< the draw finishing the frame (GOW3_UI_TONEMAP_PS)
     VideoCore::ImageId tonemap_target{};
     bool tonemap_pending = false;     ///< the next draw upscales tonemap_target
+    FinishedPicture finished;         ///< with GOW3_FRAME_PS: where the HUD begins
+    u64 ui_color_uid = 0;             ///< image numbers are used again, these are not
+    bool told_unlisted = false;
+    std::vector<std::pair<u32, std::string_view>> told_draws; ///< named once each
+    void TellFullScreenDraw(u64 ps_hash, VideoCore::ImageId color, std::string_view what);
+    /// ui_image with the HUD into the host display buffer for `address`.
+    bool WriteUiToDisplay(VAddr address, vk::Format format);
+    /// A finished frame that is no 3D picture (a movie) from the guest's display buffer to the host's.
+    bool StretchToDisplay(VideoCore::ImageId source);
+    u32 format_mismatches = 0;        ///< in a row: then the HUD stays at the scene's size
+    vk::Format upscaled_format{};     ///< what the history was made of
+    vk::UniquePipeline taa_sharpen_r11_pipeline; ///< taa_sharpen_ldr for a B10G11R11 ui_image
+    vk::UniquePipeline ui_to_display_pipeline;
     bool composite_frames = false;  ///< OnComposite replaces the frame's display copy
     bool composite_done = false;    ///< this frame's OnComposite ran: its UI draws follow
     HostPasses::FsrPass fsr1_pass;  ///< FSR 1 (EASU) at OnComposite without a temporal upscale
@@ -311,3 +374,4 @@ private:
 };
 
 } // namespace Vulkan
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

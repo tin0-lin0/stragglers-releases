@@ -71,8 +71,29 @@ public:
     void OnVelocityConstants(const float* data, u32 dwords);
     /// Records the motion vector pass from the velocity pass's camera into `motion_view`
     /// (RG16F storage, General), pixels, previous minus current; zero without that camera.
+    /// Stragglers: `stencil_view` (stencil aspect of the scene depth, General): characters
+    /// (GOW3_CHARACTER_STENCIL) take their own movement from the image KeepVelocity copied.
     void RecordVelocity(vk::CommandBuffer cmdbuf, vk::ImageView depth_view,
-                        vk::ImageView motion_view, u32 width, u32 height, bool objects = true);
+                        vk::ImageView motion_view, u32 width, u32 height, bool objects = true,
+                        vk::ImageView stencil_view = {});
+    /// The stencil value of characters, 0 without GOW3_CHARACTER_STENCIL.
+    [[nodiscard]] u32 CharacterStencil() const noexcept {
+        return character_stencil;
+    }
+    /// The game shortens its characters' movement to 1/60 s for its motion blur: 1/60 s over the frame's
+    /// time, 1 for shorter frames. The skinning that writes `bytes` at `address` does that, and it can
+    /// already run in the frame before: the draws find their scale by the memory they read.
+    void OnSkinning(VAddr address, u64 bytes, float scale) noexcept;
+    /// A draw into the velocity target that still needs the scale, and a buffer such a draw reads.
+    [[nodiscard]] bool WantsMovementScale(VideoCore::ImageId target) const noexcept {
+        return movement_scale == 0.0f && velocity_target && target == velocity_target;
+    }
+    void OnCharacterBuffer(VAddr address) noexcept;
+    /// The velocity pass's first target: the game draws its characters' movement into it next.
+    void OnVelocityTarget(VideoCore::ImageId target);
+    /// Copies that image, once per frame: before the upscaler reads it, and before the motion blur
+    /// (which runs on cleared images when it is off). Ends rendering when there is one.
+    void KeepVelocity();
     [[nodiscard]] VideoCore::ImageId Depth() const noexcept {
         return depth_id;
     }
@@ -123,6 +144,23 @@ private:
     vk::UniquePipeline motion_pipeline;
 
     ObjectMotion* object_motion = nullptr;
+    vk::UniquePipeline character_pipeline;
+    u32 character_stencil = 0;
+    VideoCore::ImageId velocity_target{};
+    u64 velocity_target_uid = 0;
+    VideoCore::UniqueImage velocity_copy;
+    vk::UniqueImageView velocity_copy_view;
+    u32 velocity_copy_width = 0, velocity_copy_height = 0;
+    struct Skinned {
+        VAddr address;
+        u64 bytes, serial, pass; ///< `pass`: the last velocity pass before it
+        float scale;
+    };
+    std::array<Skinned, 256> skinned{}; ///< the last skinning dispatches, one per address
+    u64 skinned_serial = 0, velocity_pass = 0;
+    float movement_scale = 0.0f; ///< this frame's, 0 while unknown: characters take the camera's motion
+    float velocity_copy_scale = 1.0f;
+    bool velocity_kept = false; ///< velocity_copy is this frame's
     Camera current, previous;
     bool frame_has_camera = false;
     std::array<float, 2> jitter{}, previous_jitter{};
@@ -131,6 +169,10 @@ private:
     bool velocity_mode = false;
     u32 scene_width = 1920, scene_height = 1080;
     std::vector<u64> velocity_shaders;
+    /// tlou: GOW3_VELOCITY_LAYOUT=view_clip: the velocity pass's rows c12..c23 take the view
+    /// position straight to the previous clip x, y, w (The Last of Us, ps dbdfaf50); otherwise
+    /// c12..c23 are view to world and c40..c55 world to previous clip (Uncharted, f4b18264).
+    bool view_clip_layout = false;
     /// The velocity pass's camera this frame: view position from depth and uv, and the 3x4
     /// view to previous clip (x, y, w rows).
     struct VelocityCamera {
@@ -149,3 +191,4 @@ private:
 };
 
 } // namespace Vulkan
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

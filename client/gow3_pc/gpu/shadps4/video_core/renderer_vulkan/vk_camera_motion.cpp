@@ -12,6 +12,7 @@
 
 #include "gow3_toggles.h"
 
+#include "video_core/host_shaders/camera_motion_characters_comp.h"
 #include "video_core/host_shaders/camera_motion_comp.h"
 #include "video_core/host_shaders/camera_motion_debug_comp.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
@@ -33,6 +34,7 @@ struct PushConstants {
     std::array<float, 2> jitter;
     std::array<float, 2> previous_jitter;
     u32 mode;
+    float movement = 1.0f;
 };
 
 /// a * b for 3x4 affine matrices (rows [R | t]).
@@ -71,6 +73,9 @@ CameraMotion::CameraMotion(const Instance& instance_, Scheduler& scheduler_,
         list = *end == ',' ? end + 1 : end;
     }
     velocity_mode = for_upscaler && !velocity_shaders.empty();
+    if (const char* layout = std::getenv("GOW3_VELOCITY_LAYOUT")) {
+        view_clip_layout = std::strcmp(layout, "view_clip") == 0;
+    }
     if (const char* size = std::getenv("GOW3_SCENE_SIZE")) {
         u32 w = 0, h = 0;
         if (std::sscanf(size, "%ux%u", &w, &h) == 2 && w && h) {
@@ -85,12 +90,17 @@ CameraMotion::CameraMotion(const Instance& instance_, Scheduler& scheduler_,
         // leaves them the camera's motion.
         const char* characters = std::getenv("GOW3_CHARACTER_MOTION");
         Shader::MotionVectors::stencil_gate = !(characters && characters[0] == '0');
+        if (const char* value = std::getenv("GOW3_CHARACTER_STENCIL")) {
+            character_stencil = u32(std::strtoul(value, nullptr, 0)) & 0xffu;
+            std::printf("Camera motion: characters (stencil %#x) move as the game's velocity pass drew them\n",
+                        character_stencil);
+        }
         std::printf("Camera motion: character motion vectors %s\n",
                     Shader::MotionVectors::stencil_gate ? "on" : "off (GOW3_CHARACTER_MOTION=0)");
     }
     const auto device = instance.GetDevice();
     if (for_upscaler) {
-        const std::array<vk::DescriptorSetLayoutBinding, 3> motion_bindings = {{
+        const std::array<vk::DescriptorSetLayoutBinding, 4> motion_bindings = {{
             {.binding = 0,
              .descriptorType = vk::DescriptorType::eSampledImage,
              .descriptorCount = 1,
@@ -100,6 +110,10 @@ CameraMotion::CameraMotion(const Instance& instance_, Scheduler& scheduler_,
              .descriptorCount = 1,
              .stageFlags = vk::ShaderStageFlagBits::eCompute},
             {.binding = 2,
+             .descriptorType = vk::DescriptorType::eSampledImage,
+             .descriptorCount = 1,
+             .stageFlags = vk::ShaderStageFlagBits::eCompute},
+            {.binding = 3, // the stencil, character_pipeline only
              .descriptorType = vk::DescriptorType::eSampledImage,
              .descriptorCount = 1,
              .stageFlags = vk::ShaderStageFlagBits::eCompute},
@@ -118,15 +132,22 @@ CameraMotion::CameraMotion(const Instance& instance_, Scheduler& scheduler_,
             .pushConstantRangeCount = 1,
             .pPushConstantRanges = &range,
         }));
-        const auto motion_module = CompileSPV(CAMERA_MOTION_COMP, device);
-        motion_pipeline = Check(device.createComputePipelineUnique(
-            {}, vk::ComputePipelineCreateInfo{
-                    .stage = {.stage = vk::ShaderStageFlagBits::eCompute,
-                              .module = motion_module,
-                              .pName = "main"},
-                    .layout = *motion_pipeline_layout,
-                }));
-        device.destroyShaderModule(motion_module);
+        const auto create = [&](std::span<const u32> code) {
+            const auto motion_module = CompileSPV(code, device);
+            auto created = Check(device.createComputePipelineUnique(
+                {}, vk::ComputePipelineCreateInfo{
+                        .stage = {.stage = vk::ShaderStageFlagBits::eCompute,
+                                  .module = motion_module,
+                                  .pName = "main"},
+                        .layout = *motion_pipeline_layout,
+                    }));
+            device.destroyShaderModule(motion_module);
+            return created;
+        };
+        motion_pipeline = create(CAMERA_MOTION_COMP);
+        if (character_stencil) {
+            character_pipeline = create(CAMERA_MOTION_CHARACTERS_COMP);
+        }
     }
     if (!debug_overlay) {
         return;
@@ -305,10 +326,26 @@ void CameraMotion::OnVelocityConstants(const float* c, u32 dwords) {
     //   p = M view + t (M, t: rows c12..c23; pixels with stencil bits 0xc0 add c56..c58)
     //   previous clip x, y, w = rows c40..c43, c44..c47, c52..c55 applied to (p, 1)
     //   previous uv = (0.5 x / w + 0.5, 0.5 - 0.5 y / w)
+    // tlou (view_clip_layout, ps dbdfaf50): the same z and view, then previous clip x, y, w =
+    // rows c12..c15, c16..c19, c20..c23 applied to (view, 1) directly; c24..c33 scale the
+    // result for its motion blur, c36.. shockwave distortions (its first target).
+    auto& camera = velocity_camera;
+    if (view_clip_layout) {
+        if (dwords < 24) {
+            return;
+        }
+        std::copy(c + 12, c + 24, camera.to_previous_clip.begin());
+        camera.uv_to_view = {c[0], c[1], c[2], c[3]};
+        camera.depth_to_z = {c[8], c[9]};
+        camera.valid = c[9] != 0.0f &&
+                       std::all_of(camera.to_previous_clip.begin(),
+                                   camera.to_previous_clip.end(),
+                                   [](float v) { return std::isfinite(v); });
+        return;
+    }
     if (dwords < 60) {
         return;
     }
-    auto& camera = velocity_camera;
     const float* rows[3] = {c + 40, c + 44, c + 52};
     for (int r = 0; r < 3; ++r) {
         for (int col = 0; col < 4; ++col) {
@@ -351,7 +388,7 @@ void CameraMotion::OnVelocityConstants(const float* c, u32 dwords) {
 
 void CameraMotion::RecordVelocity(vk::CommandBuffer cmdbuf, vk::ImageView depth_view,
                                   vk::ImageView motion_view, u32 width, u32 height,
-                                  bool with_objects) {
+                                  bool with_objects, vk::ImageView stencil_view) {
     const auto& camera = velocity_camera;
     // Mode 4: the characters' own motion (ObjectMotion, Shader::MotionVectors::stencil_gate)
     // where it was written this frame; the camera's elsewhere.
@@ -364,6 +401,13 @@ void CameraMotion::RecordVelocity(vk::CommandBuffer cmdbuf, vk::ImageView depth_
             object_view = depth_view;
         }
     }
+    // Mode 5: the characters' movement as the game drew it for its motion blur. Toggle 1 << 29
+    // (tests) leaves them the camera's.
+    const bool characters = with_objects && !objects && camera.valid && velocity_kept && stencil_view &&
+                            character_pipeline && !Gow3Toggle::Disabled(1u << 29);
+    if (characters) {
+        object_view = *velocity_copy_view;
+    }
     const PushConstants push{
         .reproject = camera.to_previous_clip,
         .proj = camera.uv_to_view,
@@ -371,7 +415,8 @@ void CameraMotion::RecordVelocity(vk::CommandBuffer cmdbuf, vk::ImageView depth_
         .size = {float(width), float(height)},
         .jitter = jitter,
         .previous_jitter = previous_jitter,
-        .mode = objects ? 4u : camera.valid ? 2u : 3u,
+        .mode = characters ? 5u | character_stencil << 8 : objects ? 4u : camera.valid ? 2u : 3u,
+        .movement = velocity_copy_scale,
     };
     const vk::DescriptorImageInfo depth_info{.imageView = depth_view,
                                              .imageLayout = vk::ImageLayout::eGeneral};
@@ -380,7 +425,9 @@ void CameraMotion::RecordVelocity(vk::CommandBuffer cmdbuf, vk::ImageView depth_
     // Binding 2: the object motion in mode 4 (not read in the others).
     const vk::DescriptorImageInfo velocity_info{.imageView = object_view,
                                                 .imageLayout = vk::ImageLayout::eGeneral};
-    const std::array<vk::WriteDescriptorSet, 3> writes = {{
+    const vk::DescriptorImageInfo stencil_info{.imageView = stencil_view,
+                                               .imageLayout = vk::ImageLayout::eGeneral};
+    const std::array<vk::WriteDescriptorSet, 4> writes = {{
         {.dstBinding = 0,
          .descriptorCount = 1,
          .descriptorType = vk::DescriptorType::eSampledImage,
@@ -393,10 +440,14 @@ void CameraMotion::RecordVelocity(vk::CommandBuffer cmdbuf, vk::ImageView depth_
          .descriptorCount = 1,
          .descriptorType = vk::DescriptorType::eSampledImage,
          .pImageInfo = &velocity_info},
+        {.dstBinding = 3,
+         .descriptorCount = 1,
+         .descriptorType = vk::DescriptorType::eSampledImage,
+         .pImageInfo = &stencil_info},
     }};
-    cmdbuf.bindPipeline(vk::PipelineBindPoint::eCompute, *motion_pipeline);
+    cmdbuf.bindPipeline(vk::PipelineBindPoint::eCompute, characters ? *character_pipeline : *motion_pipeline);
     cmdbuf.pushDescriptorSetKHR(vk::PipelineBindPoint::eCompute, *motion_pipeline_layout, 0,
-                                writes);
+                                vk::ArrayProxy<const vk::WriteDescriptorSet>(characters ? 4u : 3u, writes.data()));
     cmdbuf.pushConstants(*motion_pipeline_layout, vk::ShaderStageFlagBits::eCompute, 0,
                          sizeof(push), &push);
     cmdbuf.dispatch((width + 7) / 8, (height + 7) / 8, 1);
@@ -436,6 +487,116 @@ void CameraMotion::OnDisplayPass(VideoCore::ImageId frame) {
     frame_has_camera = false;
     depth_id = {};
     velocity_camera.valid = false;
+    velocity_target = {};
+    velocity_kept = false;
+}
+
+void CameraMotion::OnVelocityTarget(VideoCore::ImageId target) {
+    if (character_stencil && target) {
+        velocity_target = target;
+        velocity_target_uid = texture_cache.GetImage(target).image_uid;
+        velocity_kept = false;
+        movement_scale = 0.0f;
+        ++velocity_pass;
+    }
+}
+
+void CameraMotion::OnSkinning(VAddr address, u64 bytes, float scale) noexcept {
+    if (!address || !bytes) {
+        return;
+    }
+    auto entry = std::ranges::find(skinned, address, &Skinned::address);
+    if (entry == skinned.end()) {
+        entry = std::ranges::min_element(skinned, {}, &Skinned::serial);
+    }
+    *entry = {address, bytes, ++skinned_serial, velocity_pass,
+              scale > 0.02f && scale <= 1.0f ? scale : 0.0f};
+}
+
+void CameraMotion::OnCharacterBuffer(VAddr address) noexcept {
+    // This frame's skinning ran after the last velocity pass, or already after the one before that.
+    const Skinned* newest = nullptr;
+    for (const auto& entry : skinned) {
+        if (entry.serial && entry.pass + 2 >= velocity_pass && address >= entry.address &&
+            address - entry.address < entry.bytes &&
+            (!newest || entry.serial > newest->serial)) {
+            newest = &entry;
+        }
+    }
+    if (newest) {
+        movement_scale = newest->scale;
+    }
+}
+
+void CameraMotion::KeepVelocity() {
+    if (velocity_kept || !velocity_target) {
+        return;
+    }
+    const auto target = std::exchange(velocity_target, {});
+    if (movement_scale == 0.0f) {
+        return; // characters take the camera's motion in this frame
+    }
+    auto* const found = texture_cache.TryGetImage(target, velocity_target_uid);
+    if (!found || found->info.pixel_format != vk::Format::eR16G16Sfloat) {
+        return;
+    }
+    auto& source = *found;
+    const auto device = instance.GetDevice();
+    const u32 width = source.info.size.width, height = source.info.size.height;
+    if (!velocity_copy_view || width != velocity_copy_width || height != velocity_copy_height) {
+        scheduler.Finish();
+        velocity_copy_view.reset();
+        velocity_copy = VideoCore::UniqueImage(device, instance.GetAllocator());
+        velocity_copy.Create(vk::ImageCreateInfo{
+            .imageType = vk::ImageType::e2D,
+            .format = vk::Format::eR16G16Sfloat,
+            .extent = {width, height, 1},
+            .mipLevels = 1, .arrayLayers = 1, .samples = vk::SampleCountFlagBits::e1,
+            .tiling = vk::ImageTiling::eOptimal,
+            .usage = vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eTransferSrc |
+                     vk::ImageUsageFlagBits::eSampled,
+            .initialLayout = vk::ImageLayout::eUndefined,
+        });
+        velocity_copy_view = Check(device.createImageViewUnique({
+            .image = vk::Image(velocity_copy), .viewType = vk::ImageViewType::e2D,
+            .format = vk::Format::eR16G16Sfloat,
+            .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1},
+        }));
+        velocity_copy_width = width;
+        velocity_copy_height = height;
+    }
+    runtime.Transit(&source, vk::ImageLayout::eTransferSrcOptimal, vk::PipelineStageFlagBits2::eTransfer,
+                    vk::AccessFlagBits2::eTransferRead);
+    runtime.FlushBarriers();
+    scheduler.EndRendering();
+    const auto cmd = scheduler.CommandBuffer();
+    const auto barrier = [&](vk::ImageLayout old_layout, vk::PipelineStageFlags2 src,
+                             vk::AccessFlags2 src_access, vk::PipelineStageFlags2 dst,
+                             vk::AccessFlags2 dst_access) {
+        const vk::ImageMemoryBarrier2 b{
+            .srcStageMask = src, .srcAccessMask = src_access,
+            .dstStageMask = dst, .dstAccessMask = dst_access,
+            .oldLayout = old_layout, .newLayout = vk::ImageLayout::eGeneral,
+            .image = vk::Image(velocity_copy),
+            .subresourceRange = {vk::ImageAspectFlagBits::eColor, 0, 1, 0, 1}};
+        cmd.pipelineBarrier2({.imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &b});
+    };
+    // Last frame's upscaler read it.
+    barrier(vk::ImageLayout::eUndefined, vk::PipelineStageFlagBits2::eComputeShader,
+            vk::AccessFlagBits2::eNone, vk::PipelineStageFlagBits2::eTransfer,
+            vk::AccessFlagBits2::eTransferWrite);
+    const vk::ImageCopy region{
+        .srcSubresource = {vk::ImageAspectFlagBits::eColor, 0, 0, 1},
+        .dstSubresource = {vk::ImageAspectFlagBits::eColor, 0, 0, 1},
+        .extent = {width, height, 1},
+    };
+    cmd.copyImage(source.GetImage(), vk::ImageLayout::eTransferSrcOptimal, vk::Image(velocity_copy),
+                  vk::ImageLayout::eGeneral, region);
+    barrier(vk::ImageLayout::eGeneral, vk::PipelineStageFlagBits2::eTransfer,
+            vk::AccessFlagBits2::eTransferWrite, vk::PipelineStageFlagBits2::eComputeShader,
+            vk::AccessFlagBits2::eShaderRead);
+    velocity_copy_scale = movement_scale;
+    velocity_kept = true;
 }
 
 void CameraMotion::Overlay(VideoCore::ImageId frame) {
@@ -556,3 +717,4 @@ void CameraMotion::Overlay(VideoCore::ImageId frame) {
 }
 
 } // namespace Vulkan
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

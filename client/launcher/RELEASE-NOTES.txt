@@ -1,5 +1,27 @@
 STRAGGLERS CLIENT — VERSION HISTORY
 
+0.6.7-beta.5 — More speed and FSR 3
+
+DEVELOPER'S NOTE
+This is a test build with more speed. FSR 3 is new and still experimental. It is off until you turn it on under Upscaler in the main launcher. Please tell us how smoothly the game runs and whether anything in the picture looks wrong. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in.
+
+WHAT'S NEW
+• Multiplayer ran faster in our tests. The gain was largest on the Steam Deck and on a laptop with integrated graphics.
+• Multiplayer runs more evenly: fewer frames come in pairs of a short and a long one.
+• FSR 3 and TAA in the main launcher, experimental. FSR 3 can draw fewer pixels and enlarge the picture. That helps when your graphics card is the limit. If you start with one of them, you can also switch it in the in-game menu.
+• Both are off until you turn them on. If you had chosen an upscaler before, when it did nothing yet, it is set to Off once.
+• With motion blur off, characters stay sharp in fast camera turns.
+• Removed a likely cause of a rare crash when entering Factions.
+• Fixed a rare crash while the next map loads.
+• The launcher checks that the game was loaded correctly, and tells you to start it again if not.
+• Clearer launcher translations.
+
+INSTALLATION AND COMPATIBILITY
+Extract into a new folder. Your sign-in, game folders, multiplayer settings and multiplayer progress carry over.
+Campaign saves and the main launcher's settings stay in the old folder. To take them along, copy analysis\tlou-user from the old client folder to the same place in the new one before your first start.
+Keep your previous client folder in case you want to go back.
+You can play together with people on earlier 0.6 versions. Protocol 2 is unchanged.
+
 0.6.7-beta.4 — Voice chat test
 
 DEVELOPER'S NOTE

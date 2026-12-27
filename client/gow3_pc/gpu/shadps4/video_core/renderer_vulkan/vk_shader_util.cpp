@@ -16,6 +16,7 @@
 #include "common/assert.h"
 #include "video_core/renderer_vulkan/vk_movie_aspect.h"
 #include "video_core/renderer_vulkan/vk_shader_util.h"
+#include "video_core/renderer_vulkan/whole_movement.h"
 
 namespace Vulkan {
 
@@ -165,6 +166,16 @@ vk::ShaderModule CompileSPV(std::span<const u32> code, vk::Device device) {
             code = movie;
         }
     }
+    // Set with an upscaler only (tools/upscaler_choice.py).
+    static const bool character_movement = std::getenv("GOW3_CHARACTER_STENCIL") != nullptr;
+    std::vector<u32> movement;
+    if (character_movement) {
+        movement = WithWholeMovement(code);
+        if (!movement.empty()) {
+            code = movement;
+            std::printf("Camera motion: a skinning shader keeps the movement of every vertex\n");
+        }
+    }
     const vk::ShaderModuleCreateInfo shader_info = {
         .codeSize = code.size() * sizeof(u32),
         .pCode = code.data(),
@@ -194,3 +205,4 @@ std::array<u32, 3> ShaderModuleLocalSize(vk::ShaderModule module) {
 }
 
 } // namespace Vulkan
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

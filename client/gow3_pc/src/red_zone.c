@@ -1,11 +1,12 @@
 /* Windows red-zone protection, the loader side. From HayatoG/tlou_pc 2bba8a6 (src/isa_rewrite.c,
  * GPL-2.0-or-later; the design is shadPS4's, src/core/cpu_patches.cpp), without its ISA emulation.
- * scripts/red_zone_table.py writes the table: HEADER, then the G3RZONE1 section (red_zone.py). */
+ * scripts/red_zone_table.py writes the table: HEADER, the sha256 of all the rest (Stragglers), then the
+ * G3RZONE1 section (red_zone.py). */
 #include "red_zone.h"
 #include <stdlib.h>
 #include <string.h>
 
-enum { HEADER_BYTES = 56 };
+enum { HEADER_BYTES = 56, HASH_BYTES = 32 };
 /* Red-zone section (scripts/red_zone.py): SECTION (the last u32, a source CRC, is the script's
  * cache key), STATS, code, then the groups. */
 enum { RZ_SECTION_BYTES = 36, RZ_STATS_BYTES = 4 * RED_ZONE_STATS, RZ_GROUP_BYTES = 20, RZ_PATCH_BYTES = 10,
@@ -106,31 +107,80 @@ static int section_valid(RedZoneTable *t) {
 
 RedZoneTable *red_zone_load(const char *path) {
     FILE *f = fopen(path, "rb");
-    if (!f) return NULL;
-    unsigned char header[HEADER_BYTES];
+    if (!f) {
+        fprintf(stderr, "Red zone: cannot open the table %s\n", path);
+        return NULL;
+    }
+    unsigned char header[HEADER_BYTES + HASH_BYTES];
+    uint8_t digest[HASH_BYTES];
     RedZoneTable *t = calloc(1, sizeof *t);
-    if (!t || fread(header, 1, HEADER_BYTES, f) != HEADER_BYTES || memcmp(header, "G3RZTAB1", 8) != 0) goto invalid;
+    if (!t || fread(header, 1, sizeof header, f) != sizeof header || memcmp(header, "G3RZTAB2", 8) != 0) goto invalid;
     t->image_size = read_u64(header + 8);
     memcpy(t->sha256, header + 16, 32);
     t->rz_size = read_u64(header + 48);
-    if (t->rz_size > RZ_MAX_SECTION || !(t->rz = malloc(t->rz_size)) ||
-        fread(t->rz, 1, t->rz_size, f) != t->rz_size || fgetc(f) != EOF || !section_valid(t))
-        goto invalid;
+    if (t->rz_size > RZ_MAX_SECTION || !(t->file = malloc(HEADER_BYTES + (size_t)t->rz_size))) goto invalid;
+    t->rz = t->file + HEADER_BYTES;
+    memcpy(t->file, header, HEADER_BYTES);
+    if (fread(t->rz, 1, (size_t)t->rz_size, f) != t->rz_size || fgetc(f) != EOF) goto invalid;
+    sha256(t->file, HEADER_BYTES + t->rz_size, digest);
+    if (memcmp(digest, header + HEADER_BYTES, HASH_BYTES) != 0 || !section_valid(t)) goto invalid;
     fclose(f);
     return t;
 invalid:
     fclose(f);
     fprintf(stderr, "Red zone: invalid table %s\n", path);
-    if (t) free(t->rz);
+    if (t) free(t->file);
     free(t);
     return NULL;
 }
 
-int red_zone_matches(const RedZoneTable *t, const unsigned char *image, uint64_t size) {
-    uint8_t digest[32];
+int red_zone_matches(const RedZoneTable *t, const unsigned char *image, uint64_t size, uint8_t seen[32]) {
+    memset(seen, 0, 32);
     if (size != t->image_size) return 0;
-    sha256(image, size, digest);
-    return memcmp(digest, t->sha256, 32) == 0;
+    sha256(image, size, seen);
+    return memcmp(seen, t->sha256, 32) == 0;
+}
+
+static void print_hash(const char *what, const uint8_t hash[32]) {
+    printf("Red zone: %s ", what);
+    for (int i = 0; i < 32; i++) printf("%02x", hash[i]);
+    printf("\n");
+}
+
+int red_zone_recheck(const RedZoneTable *t, const char *boot, unsigned char *image, uint64_t size,
+                     const uint8_t seen[32]) {
+    if (size != t->image_size) {
+        printf("Red zone: the table is for an image of %llu bytes, this one has %llu\n",
+               (unsigned long long)t->image_size, (unsigned long long)size);
+        return 0;
+    }
+    uint8_t again[32], file[32];
+    print_hash("table ", t->sha256);
+    print_hash("memory", seen);
+    sha256(image, size, again);
+    print_hash("again ", again);
+    FILE *f = size <= 0x7fffffff ? fopen(boot, "rb") : NULL;
+    unsigned char *copy = f ? malloc((size_t)size) : NULL;
+    const int complete = copy && !fseek(f, -(long)size, SEEK_END) && fread(copy, 1, (size_t)size, f) == size;
+    if (f) fclose(f);
+    if (!complete) {
+        printf("Red zone: the image could not be read again\n");
+        free(copy);
+        return 0;
+    }
+    sha256(copy, size, file);
+    print_hash("file  ", file);
+    uint64_t wrong = 0, first = 0;
+    for (uint64_t i = 0; i < size; i++)
+        if (image[i] != copy[i] && !wrong++) first = i;
+    if (wrong)
+        printf("Red zone: %llu bytes in memory differ from the file, the first at 0x%llx: 0x%02x, file 0x%02x\n",
+               (unsigned long long)wrong, (unsigned long long)first, image[first], copy[first]);
+    else
+        printf("Red zone: memory and file are the same\n");
+    if (wrong && !memcmp(file, t->sha256, 32)) memcpy(image, copy, (size_t)size);
+    free(copy);
+    return red_zone_matches(t, image, size, again);
 }
 
 size_t red_zone_code_size(const RedZoneTable *t) { return t->rz_code_bytes; }
@@ -195,3 +245,4 @@ int red_zone_site_of_stub(const RedZoneTable *t, uintptr_t rip, uint64_t *site) 
     *site = t->rz_applied[lo].site;
     return 1;
 }
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

@@ -2502,7 +2502,7 @@ void BufferCache::RecycleSnapshot(SnapshotBytes& bytes) {
 }
 
 void BufferCache::DownloadRangesAsync(std::span<const std::pair<VAddr, u64>> ranges, bool protect,
-                                      bool yield_to_cpu, bool never_protect) {
+                                      bool yield_to_cpu, bool never_protect, bool gates_fences) {
     last_readback_tick = scheduler.CurrentTick();
     PendingReadback readback;
     struct Copy {
@@ -2638,6 +2638,7 @@ void BufferCache::DownloadRangesAsync(std::span<const std::pair<VAddr, u64>> ran
     readback.tick = scheduler.CurrentTick();
     NoteReadbackQueued(scheduler, readback.tick);
     readback.yield_to_cpu = yield_to_cpu;
+    readback.gates_fences = gates_fences;
     readback.buffer = download.buffer;
     readback.offset = download.offset;
     readback.size = download.size;
@@ -4409,9 +4410,15 @@ void BufferCache::CompleteReadbacks(bool wait, u64 wait_until) {
 }
 
 bool BufferCache::DeferUntilLastReadback(std::function<void()> fn, VAddr label, u64 value, u32 bytes) {
-    if (pending_readbacks.empty()) {
+    // Readbacks land oldest first: a fence waits for the newest one that gates fences, or that
+    // earlier fences wait for (they are written in order).
+    const auto newest = std::find_if(pending_readbacks.rbegin(), pending_readbacks.rend(), [](const auto& r) {
+        return r.gates_fences || !r.on_landed.empty();
+    });
+    if (newest == pending_readbacks.rend()) {
         return false;
     }
+    PendingReadback& readback = *newest;
     ++deferred_signals;
     ++g_deferred_fences;
     {
@@ -4420,7 +4427,7 @@ bool BufferCache::DeferUntilLastReadback(std::function<void()> fn, VAddr label, 
         std::scoped_lock lock{labels_mutex};
         if (seen.size() < 12 && seen[label]++ == 0) {
             std::printf("Deferred fence: label %#llx (tick %llu)\n", static_cast<unsigned long long>(label),
-                        static_cast<unsigned long long>(pending_readbacks.back().tick));
+                        static_cast<unsigned long long>(readback.tick));
             std::fflush(stdout);
         }
     }
@@ -4444,12 +4451,12 @@ bool BufferCache::DeferUntilLastReadback(std::function<void()> fn, VAddr label, 
             // Read by the GPU command thread's waits (DeferredFenceTick) while this runs.
             std::scoped_lock lock{deferred_mutex};
             deferred_labels.insert(label);
-            deferred_values[label] = {value, label_bytes, pending_readbacks.back().tick};
+            deferred_values[label] = {value, label_bytes, readback.tick};
         }
         for (VAddr dword = label; dword < label + label_bytes; dword += 4) {
             deferred_label_filter[LabelSlot(dword)].fetch_add(1, std::memory_order_acq_rel);
         }
-        pending_readbacks.back().on_landed.emplace_back([this, label, label_bytes, fn = std::move(fn)] {
+        readback.on_landed.emplace_back([this, label, label_bytes, fn = std::move(fn)] {
             {
                 std::scoped_lock lock{deferred_mutex};
                 if (const auto it = deferred_labels.find(label); it != deferred_labels.end()) {
@@ -4465,7 +4472,7 @@ bool BufferCache::DeferUntilLastReadback(std::function<void()> fn, VAddr label, 
             fn();
         });
     } else {
-        pending_readbacks.back().on_landed.emplace_back(std::move(fn));
+        readback.on_landed.emplace_back(std::move(fn));
     }
     return true;
 }
@@ -5135,12 +5142,16 @@ int BufferCache::UseArenaForStatic(VAddr device_addr, u32 size) {
     }
     // Direct-mapped: a promoted range used in the last 256 submissions keeps its slot (others
     // stream); otherwise the newcomer takes it and starts over.
-    const u64 key = device_addr ^ (u64(size) << 44);
-    auto& range = static_ranges[(key * 0x9E3779B97F4A7C15ull) >> (64 - StaticRangeBits)];
+    const u64 key = StaticRangeKey(device_addr, size);
+    const u64 slot = StaticRangeSlot(key);
+    auto& range = static_ranges[slot];
     const u64 tick = scheduler.CurrentTick();
     if (range.key != key) {
         if (range.uploaded && !range.demoted && tick - range.last_tick < 256) {
             return 0;
+        }
+        if (range.uploaded || range.demoted) {
+            known_static[slot].store(0, std::memory_order_relaxed);
         }
         range = {.key = key};
     }
@@ -5159,6 +5170,7 @@ int BufferCache::UseArenaForStatic(VAddr device_addr, u32 size) {
         }
         if (Core::MemoryManager::KeptWritable(device_addr, size)) {
             range.demoted = true;
+            known_static[slot].store(~key, std::memory_order_relaxed);
             return 0;
         }
         ++static_promoted;
@@ -5173,14 +5185,19 @@ int BufferCache::UseArenaForStatic(VAddr device_addr, u32 size) {
     if (Core::MemoryManager::BackingWritten(device_addr, size) ||
         MayBeGpuWritten(page_lo, page_hi - page_lo)) {
         range.demoted = true;
+        known_static[slot].store(~key, std::memory_order_relaxed);
         ++static_demoted;
         return 0;
     }
     const bool clean = range.uploaded;
     if (range.uploaded && memory_tracker->IsRegionCpuModified(device_addr, size)) {
         range.demoted = true;
+        known_static[slot].store(~key, std::memory_order_relaxed);
         ++static_demoted;
         return 0;
+    }
+    if (!clean) {
+        known_static[slot].store(key, std::memory_order_relaxed);
     }
     range.uploaded = true;
     g_obtained_static = true;
@@ -6079,3 +6096,4 @@ void BufferCache::SubmitPendingArenaBinds(Vulkan::SubmitInfo& info) {
 }
 
 } // namespace VideoCore
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

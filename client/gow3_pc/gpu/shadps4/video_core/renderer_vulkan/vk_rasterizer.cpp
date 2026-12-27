@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <chrono>
+#include <cstring>
 #include <mutex>
 #include <optional>
 #include <thread>
@@ -1330,8 +1331,11 @@ void Rasterizer::PrepareRenderState(const GraphicsPipeline* pipeline) {
         // depth (after the reference port; the size is the patched render size, ultrawide too).
         const auto& depth = texture_cache.GetImage(db_desc.first);
         const auto [scene_w, scene_h] = camera_motion->SceneSize();
-        bool scene_pass = !cb_descs[0].first;
-        if (cb_descs[0].first) {
+        // tlou: cb_descs[0] keeps the previous draw's target when this pipeline has no color
+        // output (the loop above stops at the mask's width): a depth prepass is depth-only.
+        const bool color0 = (key.mrt_mask & 1) && cb_descs[0].first;
+        bool scene_pass = !color0;
+        if (color0) {
             const auto& color = texture_cache.GetImage(cb_descs[0].first);
             scene_pass = color.info.pixel_format == vk::Format::eR16G16B16A16Sfloat &&
                          color.info.size.width == scene_w && color.info.size.height == scene_h;
@@ -1342,12 +1346,12 @@ void Rasterizer::PrepareRenderState(const GraphicsPipeline* pipeline) {
             camera_motion->OnGBufferPass(db_desc.first);
         }
     }
-    if (upscaler->Enabled() && cb_descs[0].first) {
+    if (upscaler->Enabled() && (key.mrt_mask & 1) && cb_descs[0].first) {
         upscaler->OnColorTarget(cb_descs[0].first);
     }
     // gow3: scene color: a full-size RGBA16F target drawn with the scene depth.
     if (upscaler->Enabled() && db_desc.first && db_desc.first == camera_motion->Depth() &&
-        cb_descs[0].first && std::popcount(key.mrt_mask) <= 2) {
+        (key.mrt_mask & 1) && cb_descs[0].first && std::popcount(key.mrt_mask) <= 2) {
         const auto& color = texture_cache.GetImage(cb_descs[0].first);
         const auto& depth = texture_cache.GetImage(db_desc.first);
         if (color.info.pixel_format == vk::Format::eR16G16B16A16Sfloat &&
@@ -1751,6 +1755,29 @@ void Rasterizer::CollectRingBindings(const Shader::Info& stage, const PreparedDr
         const char* env = std::getenv("GOW3_RING_STATS");
         return env && env[0] == '1';
     }();
+    // Copies refused because the ring was still in use by the GPU (left to stage B).
+    static u64 ring_full_count = 0, ring_full_bytes = 0;
+    // gow3 23 Dec 2026: ranges the recording thread already keeps in the arena are left to it. The
+    // university's ~1,500 skinning dispatches a frame read mesh data that never changes; copying
+    // it here was a fifth of this thread's time, and it filled the ring, which left constants that
+    // do change to the recording thread. Stragglers: without it the ring fix makes a match slower
+    // on a discrete card (docs/investigations/2026-12-26-constant-ring.md).
+    static const bool skip_static = [] {
+        const char* env = std::getenv("GOW3_RING_SKIP_STATIC");
+        return !(env && env[0] == '0');
+    }();
+    static u64 ring_static_count = 0, ring_static_bytes = 0;
+    // Stragglers: GOW3_CONSTANT_RING=0 refuses every copy, so the recording thread serves all
+    // constants: what a stuck ring did in most matches up to 0.6.7-beta.4. (Not the live toggle: it
+    // also leaves out the notes of queued writes.)
+    static const bool use_ring = [] {
+        const char* env = std::getenv("GOW3_CONSTANT_RING");
+        const bool on = !(env && env[0] == '0');
+        std::printf("Constants: %s\n", !on           ? "all by the recording thread (GOW3_CONSTANT_RING=0)"
+                                       : skip_static ? "ring, unchanging ones stay in video memory"
+                                                     : "ring, unchanging ones too (GOW3_RING_SKIP_STATIC=0)");
+        return on;
+    }();
     if (ring_stats) {
         static auto last = std::chrono::steady_clock::now();
         if (const auto now = std::chrono::steady_clock::now(); now - last >= std::chrono::seconds(5)) {
@@ -1761,6 +1788,11 @@ void Rasterizer::CollectRingBindings(const Shader::Info& stage, const PreparedDr
                         (unsigned long long)ring_repeat_count, ring_repeat_bytes / 1e6,
                         (unsigned long long)ring_size_buckets[0], (unsigned long long)ring_size_buckets[1],
                         (unsigned long long)ring_size_buckets[2], (unsigned long long)ring_size_buckets[3]);
+            std::printf("  refused, ring full: %llu, %.1f MB; static ranges left to stage B: %llu, %.1f MB\n",
+                        (unsigned long long)ring_full_count, ring_full_bytes / 1e6,
+                        (unsigned long long)ring_static_count, ring_static_bytes / 1e6);
+            constant_ring->PrintState();
+            ring_full_count = ring_full_bytes = ring_static_count = ring_static_bytes = 0;
             std::fflush(stdout);
             ring_copy_count = ring_copy_bytes = ring_repeat_count = ring_repeat_bytes = 0;
             ring_size_buckets = {};
@@ -1781,8 +1813,10 @@ void Rasterizer::CollectRingBindings(const Shader::Info& stage, const PreparedDr
                 ring_repeat_bytes += size;
             }
         }
-        const auto offset = constant_ring->Allocate(size, alignment);
+        const auto offset = use_ring ? constant_ring->Allocate(size, alignment) : std::nullopt;
         if (!offset) {
+            ++ring_full_count;
+            ring_full_bytes += size;
             return;
         }
         u8* dst = constant_ring->Data(*offset);
@@ -1827,8 +1861,24 @@ void Rasterizer::CollectRingBindings(const Shader::Info& stage, const PreparedDr
         }
         // The stream path of BufferCache::ObtainBuffer, taken here: small, read-only, not
         // written by the GPU (now or by work still queued for the recording thread).
+        // Stragglers: queued work first. It stops being pending once the recording thread has run
+        // it, and then its range is marked as modified: the other way round a write could move
+        // from one to the other between the two checks, and the old bytes were copied.
         if (size == 0 || size > VideoCore::BufferCache::STREAM_THRESHOLD ||
-            buffer_cache.IsRegionGpuModified(address, size) || PendingWriteOverlaps(address, size)) {
+            PendingWriteOverlaps(address, size) || buffer_cache.IsRegionGpuModified(address, size)) {
+            continue;
+        }
+        // Stragglers: a range cut short at unmapped memory is copied: stage B binds nothing for it.
+        const bool leave = skip_static && size == vsharp.GetSize();
+        if (leave && buffer_cache.IsKnownStatic(address, size)) {
+            ++ring_static_count;
+            ring_static_bytes += size;
+            continue;
+        }
+        // It learns which ranges are static from the ones it binds itself: one in eight of the
+        // others that could be goes to it too (it needs a range in three submissions).
+        if (static u32 probe = 0; leave && size >= 1024 && (++probe & 7) == 0 &&
+                                  !buffer_cache.IsKnownDynamic(address, size)) {
             continue;
         }
         copy(index, nullptr, address, size);
@@ -2475,6 +2525,97 @@ static bool JitterFullScreenPass(u64 hash) {
     return std::find(listed.begin(), listed.end(), u64(u32(hash))) != listed.end();
 }
 
+namespace {
+int jitter_log_frame = -1;
+}
+static bool JitterLogFrame() {
+    static const int first = [] {
+        const char* env = std::getenv("GOW3_JITTER_LOG");
+        return env ? std::atoi(env) : -1;
+    }();
+    return first >= 0 && jitter_log_frame >= first && jitter_log_frame < first + 2;
+}
+
+void Rasterizer::StartFrame(VideoCore::ImageId frame) {
+    ++jitter_log_frame;
+    if (JitterLogFrame()) {
+        std::printf("JitterLog: frame %d starts (jitter %.3f %.3f before)\n", jitter_log_frame,
+                    upscaler->Jitter()[0], upscaler->Jitter()[1]);
+    }
+    scene_started = false;
+    frames_without_tonemap = 0;
+    camera_motion->OnDisplayPass(frame);
+    if (upscaler->OnFrameStart()) {
+        object_motion->InvalidateHistory();
+        camera_motion->InvalidateHistory();
+    }
+    camera_motion->SetJitter(upscaler->Jitter());
+    object_motion->OnFrameStart();
+    NoteFrameStart();
+    static const char* scene_debug = std::getenv("GOW3_SCENE_DEBUG");
+    static auto scene_debug_poll = std::chrono::steady_clock::time_point{};
+    scene_debug_frame =
+        scene_debug && TriggerPollDue(scene_debug_poll) && std::remove(scene_debug) == 0;
+    scene_targets->debug = scene_debug_frame;
+}
+
+void Rasterizer::OnFrameCompute(const Shader::Info& cs) {
+    static const std::vector<u64> frame_shaders = [] {
+        std::vector<u64> list;
+        for (const char* p = std::getenv("GOW3_FRAME_CS"); p && *p;) {
+            char* end;
+            const u64 value = std::strtoull(p, &end, 16);
+            if (end == p) {
+                break;
+            }
+            list.push_back(u64(u32(value)));
+            p = *end == ',' ? end + 1 : end;
+        }
+        return list;
+    }();
+    if (frame_shaders.empty() || !camera_motion->Enabled() ||
+        std::ranges::find(frame_shaders, u64(u32(cs.pgm_hash))) == frame_shaders.end()) {
+        return;
+    }
+    // The display buffer the shader wrote (a storage image).
+    for (const auto& image_desc : cs.images) {
+        if (!image_desc.is_written) {
+            continue;
+        }
+        const auto tsharp = image_desc.GetSharp(cs);
+        const VAddr address = tsharp.Address();
+        if (!FrameCapture::IsDisplayBuffer(address)) {
+            continue;
+        }
+        VideoCore::TextureCache::ImageDesc desc(tsharp, image_desc);
+        const VideoCore::ImageId frame = texture_cache.FindImage(desc);
+        // Below the output size the finished frame is upscaled into the output-size host display
+        // buffer here; the HUD drawn into the guest one after it goes there too.
+        if (upscaler->CompositeFrames()) {
+            boost::container::small_vector<VideoCore::ImageId, 4> sources;
+            for (const auto& read : cs.images) {
+                if (!read.is_written) {
+                    const auto read_sharp = read.GetSharp(cs);
+                    if (read_sharp.Address() == 0 || !read_sharp.Valid() ||
+                        read_sharp.GetDataFmt() == AmdGpu::DataFormat::FormatInvalid ||
+                        !memory->IsValidGpuMapping(read_sharp.Address(), 0) ||
+                        !IsKnownFormat(read_sharp.GetDataFmt(), read_sharp.GetNumberFmt()) ||
+                        !PlausibleTSharp(read_sharp)) {
+                        continue; // unset, as in BindTextures
+                    }
+                    VideoCore::TextureCache::ImageDesc read_desc(read_sharp, read);
+                    sources.push_back(texture_cache.FindImage(read_desc));
+                }
+            }
+            upscaler->OnComputeComposite(frame, sources);
+        }
+        // The HUD draws into this display buffer after it start no second frame (DrawRecord).
+        frame_display_address = address;
+        StartFrame(frame);
+        return;
+    }
+}
+
 void Rasterizer::DrawRecord(const GraphicsPipeline* pipeline, const PreparedDraw* used_prepared,
                             bool is_indexed, u32 index_offset) {
     const auto* fragment=pipeline->GetStages()[u32(Shader::SwStage::Fragment)];
@@ -2574,22 +2715,7 @@ void Rasterizer::DrawRecord(const GraphicsPipeline* pipeline, const PreparedDraw
         scheduler.PopPendingOperations();
     }
     const auto& regs = Regs();
-    const auto frame_start = [&] {
-        scene_started = false;
-        camera_motion->OnDisplayPass(cb_descs[0].first);
-        if (upscaler->OnFrameStart()) {
-            object_motion->InvalidateHistory();
-            camera_motion->InvalidateHistory();
-        }
-        camera_motion->SetJitter(upscaler->Jitter());
-        object_motion->OnFrameStart();
-        NoteFrameStart();
-        static const char* scene_debug = std::getenv("GOW3_SCENE_DEBUG");
-        static auto scene_debug_poll = std::chrono::steady_clock::time_point{};
-        scene_debug_frame =
-            scene_debug && TriggerPollDue(scene_debug_poll) && std::remove(scene_debug) == 0;
-        scene_targets->debug = scene_debug_frame;
-    };
+    const auto frame_start = [&] { StartFrame(cb_descs[0].first); };
     // gow3: the pass copying a finished frame to a display buffer; the previous draw's
     // target is that frame. 19 Oct 2026 (kj2223): a game may
     // draw twice into the same display buffer per frame (484cdbf5, then 749bbec9; measured 2
@@ -2606,6 +2732,20 @@ void Rasterizer::DrawRecord(const GraphicsPipeline* pipeline, const PreparedDraw
         frame_display_address = regs.color_buffers[0].Address();
         frame_start();
     }
+    // Stragglers: below the output size only the tonemap starts a frame (OnFrameCompute). Loading
+    // screens and movies have none, and a level change frees images: the scene depth and camera of
+    // the last upscaled frame must not be used after them. The second new display buffer without a
+    // tonemap forgets both; a draw into the buffer just before its tonemap is only the first.
+    else if (upscaler->CompositeFrames() && regs.color_buffers[0] &&
+             FrameCapture::IsDisplayBuffer(regs.color_buffers[0].Address()) &&
+             regs.color_buffers[0].Address() != frame_display_address) {
+        frame_display_address = regs.color_buffers[0].Address();
+        if (++frames_without_tonemap >= 2) {
+            camera_motion->OnDisplayPass({});
+            object_motion->InvalidateHistory();
+            upscaler->OnSkippedFrame();
+        }
+    }
     // gow3: without camera motion the GPU profiler marks frames at the display pass
     // too. Its results are read with a wait four frames later, so everything recorded so far is
     // submitted first (a wait on unsubmitted timestamps hung the menu).
@@ -2620,7 +2760,8 @@ void Rasterizer::DrawRecord(const GraphicsPipeline* pipeline, const PreparedDraw
 
     PrepareRenderState(pipeline);
     if (upscaler->CompositeFrames() && fragment &&
-        upscaler->OnComposite(fragment->pgm_hash, cb_descs[0].first)) {
+        upscaler->OnComposite(fragment->pgm_hash, cb_descs[0].first,
+                              pipeline->GetStage(Shader::SwStage::Vertex).pgm_hash)) {
         bind_prepared = nullptr; // as after a draw: later dispatches bind without its sharps
         frame_start();           // the guest's copy is replaced by the upscale
         return;
@@ -2807,6 +2948,20 @@ void Rasterizer::DrawRecord(const GraphicsPipeline* pipeline, const PreparedDraw
                         u32(ps->pgm_hash));
         }
     }
+    // tlou diagnostics (GOW3_JITTER_LOG=<first frame>): two frames of draws with a depth target:
+    // the depth, whether it is the scene depth, the jitter, the depth test and the counts.
+    if (JitterLogFrame() && db_desc.first) {
+        const auto* ps = pipeline->GetStages()[u32(Shader::SwStage::Fragment)];
+        std::printf("JitterLog: vs %08x ps %08x depth %#llx scene %d func %u write %u idx %u inst %u "
+                    "jitter %.3f %.3f clipdis %d\n",
+                    u32(pipeline->GetStage(Shader::SwStage::Vertex).pgm_hash),
+                    ps ? u32(ps->pgm_hash) : 0u,
+                    static_cast<unsigned long long>(texture_cache.GetImage(db_desc.first).info.guest_address),
+                    int(db_desc.first == camera_motion->Depth()), u32(regs.depth_control.depth_func),
+                    u32(regs.depth_control.depth_write_enable), regs.num_indices,
+                    regs.num_instances.NumInstances(), draw_jitter[0], draw_jitter[1],
+                    int(regs.IsClipDisabled()));
+    }
     UpdateDynamicState(pipeline, is_indexed);
     MarkPass(pipeline, state);
     scheduler.BeginRendering(state);
@@ -2853,10 +3008,30 @@ void Rasterizer::DrawRecord(const GraphicsPipeline* pipeline, const PreparedDraw
             const auto sharp = prepared_stage ? prepared_stage->buffer_sharps[0]
                                               : ps->buffers[0].GetSharp(*ps);
             const u32 bytes = sharp.GetSize();
-            if (sharp.base_address && bytes >= 64 * sizeof(float) &&
+            if (sharp.base_address && bytes >= 24 * sizeof(float) &&
                 memory->IsValidGpuMapping(sharp.base_address, bytes)) {
                 camera_motion->OnVelocityConstants(
                     reinterpret_cast<const float*>(sharp.base_address), bytes / sizeof(float));
+                camera_motion->OnVelocityTarget(cb_descs[0].first);
+            }
+        }
+    }
+    // Stragglers: the characters drawn into the velocity target: how much of their movement it holds.
+    if ((pipeline->GetGraphicsKey().mrt_mask & 1) &&
+        camera_motion->WantsMovementScale(cb_descs[0].first)) {
+        const PreparedStage* prepared_stage = nullptr;
+        for (u32 i = 0; draw_prepared && i < draw_prepared->num_stages; ++i) {
+            const auto& candidate = draw_prepared->stages[i];
+            if (&candidate.program->info == &vs_info &&
+                candidate.num_buffers == vs_info.buffers.size()) {
+                prepared_stage = &candidate;
+            }
+        }
+        for (u32 i = 0; i < vs_info.buffers.size(); ++i) {
+            if (!vs_info.buffers[i].IsSpecial()) {
+                const auto sharp = prepared_stage ? prepared_stage->buffer_sharps[i]
+                                                  : vs_info.buffers[i].GetSharp(vs_info);
+                camera_motion->OnCharacterBuffer(sharp.base_address);
             }
         }
     }
@@ -3269,14 +3444,36 @@ void Rasterizer::DispatchRecord(const ComputePipeline* pipeline) {
     if (ExecuteShaderHLE(cs, Regs(), cs_program, *this)) {
         return;
     }
-    // gow3 31 Oct 2026 (GOW3_NO_MOTION_BLUR=1, The Last of Us): the two motion blur shaders run on
+    // gow3 31 Oct 2026 (GOW3_NO_MOTION_BLUR=1, The Last of Us): the motion blur shaders run on
     // cleared velocity buffers (RG16F, camera dd3851a0, objects eeec117), so they blur nothing.
+    // In fast camera turns c46c2c8e (camera, second pass, on the image dd3851a0 had cleared) and
+    // 77448e8b (objects) take the place of eeec117: without 77448e8b here the characters blurred.
     // Skipping them instead left the final composite blending their last image forever.
     static const bool no_motion_blur = [] {
         const char* env = std::getenv("GOW3_NO_MOTION_BLUR");
         return env && env[0] == '1';
     }();
-    if (no_motion_blur && (cs.pgm_hash == 0xdd3851a0 || cs.pgm_hash == 0x0eeec117)) {
+    // Its skinning with the last frame's bones (whole_movement.h) scales the movement: constant 53,
+    // 49 in the one without tangents.
+    if ((cs.pgm_hash == 0x45df1f62 || cs.pgm_hash == 0x50d0bf57) &&
+        camera_motion->CharacterStencil()) {
+        const u32 at = cs.pgm_hash == 0x45df1f62 ? 53 : 49;
+        if (const auto constants = cs.FlatUserData(); constants.size() > at) {
+            for (const auto& buffer : cs.buffers) {
+                if (buffer.is_written && !buffer.IsSpecial()) {
+                    const auto sharp = buffer.GetSharp(cs);
+                    camera_motion->OnSkinning(sharp.base_address, sharp.GetSize(),
+                                              std::bit_cast<float>(constants[at]));
+                }
+            }
+        }
+    }
+    const bool motion_blur = cs.pgm_hash == 0xdd3851a0 || cs.pgm_hash == 0x0eeec117 ||
+                             cs.pgm_hash == 0x77448e8b;
+    if (motion_blur) {
+        camera_motion->KeepVelocity(); // for the upscaler, before the clear below
+    }
+    if (no_motion_blur && motion_blur) {
         for (const auto& image_desc : cs.images) {
             if (image_desc.is_written) {
                 continue;
@@ -3430,6 +3627,8 @@ void Rasterizer::DispatchRecord(const ComputePipeline* pipeline) {
     DebugState.IncDispatch();
 
     ResetBindings(true);
+    // tlou: after ResetBindings, so an upscale of the frame it wrote waits for the dispatch.
+    OnFrameCompute(cs);
     // (After ResetBindings: the dispatch's writes are tracked then, so the copies wait for them.)
     PeekSkinOutputs();
     if (ClothTraceEnabled() && (cs.pgm_hash == 0x1c957b01 || cs.pgm_hash == 0x809864d3)) {
@@ -3909,7 +4108,47 @@ void Rasterizer::ReportRaycastDiag() {
     }
 }
 
+// gow3 19 Dec 2026: the last fences of a frame, and its flip behind them, waited for two readbacks
+// recorded just before them: a 2 KiB block of GPU values and a 4-byte image, 7-9 ms of a ~27 ms
+// frame on a GTX 1050 Ti at 1080p. The game starts its next frame on those fences, with one frame
+// in flight, so the GPU ran dry meanwhile (~14%) and frames came in pairs (17 and 35 ms). The block
+// is read-protected until it lands and the image is read one frame old anyway: their fences no
+// longer wait. Stragglers: off (they wait, as before) unless GOW3_LATE_RESULTS=1, until it is measured
+// in multiplayer.
+static bool LateResults() {
+    static const bool enabled = [] {
+        const char* env = std::getenv("GOW3_LATE_RESULTS");
+        const bool on = env && env[0] == '1';
+        std::printf("Late results: %s\n", on ? "the end of a frame does not wait for them (GOW3_LATE_RESULTS=1)"
+                                             : "the end of a frame waits for them");
+        std::fflush(stdout);
+        return on;
+    }();
+    return enabled;
+}
+
 bool Rasterizer::ReadBackEopResults(bool protected_only) {
+    const bool pending = ReadBackGatingResults(protected_only);
+    if (eop_late_readbacks.empty()) {
+        return pending;
+    }
+    std::erase_if(eop_late_readbacks, [this](const auto& r) { return !IsMapped(r.first, r.second); });
+    if (!eop_late_readbacks.empty()) {
+        buffer_cache.DownloadRangesAsync(eop_late_readbacks, true, true, false, false);
+        // `pending` only says that others were asked for: with no GPU data in them nothing was queued and
+        // the fence is written at once (Stragglers).
+        if (!pending || !buffer_cache.FencesWait()) {
+            // Submitted and read-protected before the fence lets the guest read them (with other
+            // results pending, landing those protects these first).
+            Flush();
+            buffer_cache.PollReadbacksNow();
+        }
+        eop_late_readbacks.clear();
+    }
+    return pending;
+}
+
+bool Rasterizer::ReadBackGatingResults(bool protected_only) {
     if (!raycast_diag_outputs.empty()) {
         ReportRaycastDiag();
     }
@@ -3924,8 +4163,8 @@ bool Rasterizer::ReadBackEopResults(bool protected_only) {
     if (!protected_only && !eop_soft_readbacks.empty()) {
         std::erase_if(eop_soft_readbacks, [this](const auto& r) { return !IsMapped(r.first, r.second); });
         if (!eop_soft_readbacks.empty()) {
-            buffer_cache.DownloadRangesAsync(eop_soft_readbacks, false, true);
-            soft_pending = true;
+            buffer_cache.DownloadRangesAsync(eop_soft_readbacks, false, true, false, !LateResults());
+            soft_pending = !LateResults();
         }
         eop_soft_readbacks.clear();
     }
@@ -4677,6 +4916,34 @@ void Rasterizer::JoinBindHelper(void* context) {
     }
 }
 
+// gow3 21 Nov 2026: whether a draw samples the scene's materials (the texture LOD bias above).
+// God of War III draws its G-buffer into 5 or more targets. The Last of Us lights a pre-pass and
+// draws its materials into one or two targets, so that test never matched there: its upscaled
+// presets sampled textures at the render size's mip levels. Also: a draw into a target of the
+// game's render size with a depth buffer, the scene's geometry (shadow passes have no colour
+// target; post processing and the HUD no depth buffer, and their images mostly no mip levels).
+// GOW3_SCENE_LOD_BIAS=mrt keeps the G-buffer test alone.
+bool Rasterizer::SceneMaterialDraw(const GraphicsPipeline& pipeline) {
+    const auto& key = pipeline.GetGraphicsKey();
+    if (std::popcount(key.mrt_mask & 0xff) >= 5) {
+        return true;
+    }
+    static const bool mrt_only = [] {
+        const char* env = std::getenv("GOW3_SCENE_LOD_BIAS");
+        return env && std::strcmp(env, "mrt") == 0;
+    }();
+    if (mrt_only || !db_desc.first) {
+        return false;
+    }
+    for (s32 cb = 0; cb < std::bit_width(key.mrt_mask); ++cb) {
+        if (const VideoCore::ImageId id = cb_descs[cb].first) {
+            const auto& image = texture_cache.GetImage(id);
+            return upscaler->RenderSizeTarget(image.info.size.width, image.info.size.height);
+        }
+    }
+    return false;
+}
+
 bool Rasterizer::BindResources(const Pipeline* pipeline) {
     if (IsComputeImageCopy(pipeline) || IsComputeMetaClear(pipeline) ||
         IsComputeImageClear(pipeline)) {
@@ -4692,14 +4959,32 @@ bool Rasterizer::BindResources(const Pipeline* pipeline) {
     // size; the temporal upscaler restores the detail of the output's mip level (FSR guide:
     // log2(render / output)). Shadows, post-processing and UI keep the guest's bias.
     sampler_lod_bias = 0.0f;
-    if (!pipeline->IsCompute() && !Gow3Toggle::Disabled(Gow3Toggle::SceneMipBias) &&
-        std::popcount(static_cast<const GraphicsPipeline*>(pipeline)->GetGraphicsKey().mrt_mask &
-                      0xff) >= 5) {
-        sampler_lod_bias = upscaler->SceneMipBias();
-        static float reported = 0.0f;
-        if (sampler_lod_bias != reported) {
-            reported = sampler_lod_bias;
-            std::printf("Upscaler: scene texture LOD bias %.2f\n", sampler_lod_bias);
+    if (!pipeline->IsCompute() && !Gow3Toggle::Disabled(Gow3Toggle::SceneMipBias)) {
+        // Stragglers: the bias first. It is 0 unless a smaller scene is upscaled, so without an
+        // upscaler no draw has its targets looked up here.
+        const float bias = upscaler->SceneMipBias();
+        if (bias != 0.0f && SceneMaterialDraw(*static_cast<const GraphicsPipeline*>(pipeline))) {
+            sampler_lod_bias = bias;
+            static float reported = 0.0f;
+            if (bias != reported) {
+                reported = bias;
+                std::printf("Upscaler: scene texture LOD bias %.2f\n", bias);
+            }
+        }
+    }
+    // GOW3_LOD_BIAS_STATS=1: how many draws got the bias, every 5 s.
+    static const bool bias_stats = std::getenv("GOW3_LOD_BIAS_STATS") != nullptr;
+    if (bias_stats && !pipeline->IsCompute()) {
+        static u64 biased = 0, draws = 0;
+        static auto window = std::chrono::steady_clock::now();
+        ++draws;
+        biased += sampler_lod_bias != 0.0f;
+        if (const auto now = std::chrono::steady_clock::now(); now - window >= std::chrono::seconds(5)) {
+            std::printf("Upscaler: texture LOD bias %.2f on %llu of %llu draws (5 s)\n",
+                        upscaler->SceneMipBias(), static_cast<unsigned long long>(biased),
+                        static_cast<unsigned long long>(draws));
+            window = now;
+            biased = draws = 0;
         }
     }
 
@@ -6123,7 +6408,14 @@ void Rasterizer::BindBuffers(const Shader::Info& stage, const PreparedStage* pre
                             return open && open[0] == '1' && !(defer && defer[0] == '0');
                         }();
                         if (readback_size) {
-                            (open_raycasts && !copy64 ? eop_open_readbacks : eop_readbacks)
+                            // Only the small block of each frame (Stragglers, upstream: any size). Its page is
+                            // shared: once the CPU reads its neighbours, a read of the block no longer waits.
+                            const bool late = stage.pgm_hash == 0x82c46b8b && !raycast_copy && readback_size <= 2_KB &&
+                                              LateResults() && EopReadbackMode() != 2 &&
+                                              eop_late_readbacks.size() < 64;
+                            (late                       ? eop_late_readbacks
+                             : open_raycasts && !copy64 ? eop_open_readbacks
+                                                        : eop_readbacks)
                                 .emplace_back(vsharp.base_address, readback_size);
                         }
                         if (stage.pgm_hash == 0x82c46b8b) {
@@ -8177,6 +8469,27 @@ void Rasterizer::UpdateViewportScissorState() const {
             viewport.y = (yoffset - yscale) * target_scale[1] + draw_jitter[1];
             viewport.width = xscale * 2.0f * target_scale[0];
             viewport.height = yscale * 2.0f * target_scale[1];
+            // gow3 21 Nov 2026 (Arc B580; GitHub #188 on an RX 580: a line flickering along the
+            // bottom and right edges with every upscaler): a jittered viewport ends a fraction
+            // of a pixel inside the target when the jitter is negative (959.94 for a 960-row
+            // target), and the driver rasterized nothing in the last row (column) then, though
+            // its pixel centres are inside: the depth stayed cleared there and the lighting made
+            // it sky, every other frame (frame dumps: exactly the frames with a negative jitter
+            // on that axis). One pixel more around it (half on each side: the centre, and with
+            // it the jitter, unchanged) keeps both edges past the target's: a constant scale of
+            // (w + 1) / w, at most half a pixel at the edges. GOW3_JITTER_VIEWPORT_PAD=0: off.
+            static const bool pad = [] {
+                const char* env = std::getenv("GOW3_JITTER_VIEWPORT_PAD");
+                return !(env && env[0] == '0');
+            }();
+            if (pad && (draw_jitter[0] != 0.0f || draw_jitter[1] != 0.0f)) {
+                const float sx = viewport.width < 0.0f ? -1.0f : 1.0f;
+                const float sy = viewport.height < 0.0f ? -1.0f : 1.0f;
+                viewport.x -= 0.5f * sx;
+                viewport.width += sx;
+                viewport.y -= 0.5f * sy;
+                viewport.height += sy;
+            }
         }
 
         // gow3 diagnostic ("clear far" in GOW3_DMA_TRIGGER): a shadow map clear quad
@@ -8658,4 +8971,4 @@ void Rasterizer::NoteFrameStart() {
 }
 
 } // namespace Vulkan
-// Stragglers Online changes on 2026-12-25. See CHANGES.md.
+// Stragglers Online changes on 2026-12-25, 2026-12-27. See CHANGES.md.

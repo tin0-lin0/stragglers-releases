@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Stragglers: The Last of Us' last pass at the output size: the picture with the HUD into the
+// display buffer. The game's own pass there (cs 15d34dcb) is FXAA; after FSR 3 or TAA only its
+// copy is needed. Red and blue change places as in its image store: the display buffer is
+// A2R10G10B10 for the guest.
+#version 450
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 0, r11f_g11f_b10f) uniform readonly image2D picture;
+layout(binding = 1, rgb10_a2) uniform writeonly image2D display;
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (all(lessThan(p, imageSize(display)))) {
+        imageStore(display, p, vec4(imageLoad(picture, p).bgr, 1.0));
+    }
+}

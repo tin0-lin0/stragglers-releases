@@ -17,6 +17,12 @@ import webbrowser
 from stragglers_paths import managed
 from stragglers_i18n import translator
 
+# The runtime's exit code when the game's image in memory is wrong, also after reading it again (gow3_pc/src/probe.c).
+GAME_NOT_LOADED = 24
+NOT_LOADED_TEXT = 'The game did not load correctly. Please start it again. If this keeps happening, download Stragglers again.'
+# Beside the runtime's log while the game runs without its red-zone table (tools/probe_tlou.py, gow3_pc/src/probe.c).
+UNPROTECTED_FILE = 'red-zone.bin.off'
+UNPROTECTED_TEXT = 'The game is running without a crash protection. You can play, but it may crash more often.'
 ROOT = Path(__file__).resolve().parent.parent
 BRANDING = Path(__file__).resolve().parent / 'branding'
 UPDATE_HOST = 'stragglers.online'
@@ -529,4 +535,4 @@ class ReleaseView:
         self.notes=tk.Text(frame,wrap='word',font=('Segoe UI',10),padx=10,pady=10)
         self.notes.pack(fill='both',expand=True)
         self.render_notes(); self.sync()
-# Stragglers Online changes on 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26. See CHANGES.md.
+# Stragglers Online changes on 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27. See CHANGES.md.

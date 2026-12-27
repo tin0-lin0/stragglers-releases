@@ -10,12 +10,12 @@
     "Stragglers — フェアプレイ"
   ],
   "We missed Factions too.": [
-    "A gente também sentiu falta de Factions.",
-    "También echábamos de menos Factions.",
+    "A gente também sentiu falta de Facções.",
+    "También echábamos de menos Facciones.",
     "Factions nous manquait aussi.",
     "Uns hat Factions auch gefehlt.",
-    "Anche a noi mancava Factions.",
-    "Nam też brakowało Factions.",
+    "Anche a noi mancava Fazioni.",
+    "Nam też brakowało Frakcji.",
     "Мы тоже скучали по Factions.",
     "私たちもまた Factions で遊びたかったんです。"
   ],
@@ -23,10 +23,10 @@
     "Mantivemos o equilíbrio original das armas e não corrigimos as falhas do jogo.",
     "Hemos mantenido el equilibrio original de las armas y dejado los fallos del juego sin corregir.",
     "Nous avons conservé l’équilibrage d’origine des armes et laissé les bugs du jeu en l’état.",
-    "Wir haben die ursprüngliche Waffenbalance beibehalten und die Spielfehler so belassen.",
+    "Wir haben die ursprüngliche Waffenbalance beibehalten und die Glitches des Spiels so belassen.",
     "Abbiamo mantenuto il bilanciamento originale delle armi e lasciato intatti i glitch del gioco.",
     "Zachowaliśmy oryginalny balans broni i pozostawiliśmy błędy gry bez poprawek.",
-    "Мы сохранили исходный баланс оружия и оставили игровые ошибки без исправлений.",
+    "Мы сохранили исходный баланс оружия и оставили игровые баги без исправлений.",
     "武器のバランスはオリジナルのままで、ゲームの不具合も修正していません。"
   ],
   "Play to win, give newcomers room to learn and keep the banter friendly. Cheating, griefing or deliberately exploiting glitches will get you banned. It ruins the game for everyone else.": [
@@ -36,7 +36,7 @@
     "Spiel auf Sieg, gib Neulingen Raum zum Lernen und bleib bei Sprüchen fair. Wer cheatet, anderen absichtlich das Spiel verdirbt oder bewusst Glitches ausnutzt, wird gebannt. Das ruiniert allen anderen die Partie.",
     "Gioca per vincere, lascia che i nuovi imparino e mantieni gli sfottò sul tono dello scherzo. Chi bara, disturba gli altri di proposito o sfrutta intenzionalmente i glitch viene bannato. Così si rovina la partita a tutti.",
     "Graj o zwycięstwo, daj początkującym szansę na naukę i żartuj po koleżeńsku. Za oszukiwanie, celowe przeszkadzanie innym lub świadome wykorzystywanie błędów gry dostaniesz bana. To psuje zabawę pozostałym.",
-    "Играй на победу, дай новичкам освоиться и подкалывай по-дружески. За читы, намеренные помехи другим игрокам и сознательное использование багов мы баним. Это портит игру всем остальным.",
+    "Играйте на победу, дайте новичкам освоиться и подкалывайте по-дружески. За читы, намеренные помехи другим игрокам и сознательное использование багов мы баним. Это портит игру всем остальным.",
     "勝ちを目指しつつ、初心者には慣れる時間をあげてください。軽口は冗談で済む範囲で。チートや故意の妨害、バグの意図的な悪用は、他の人の楽しみを奪うため、利用禁止となります。"
   ],
   "Accidents happen. Being good at the game is fine. You don’t have to play badly on purpose. Just remember that the rookie on the other team is here to have fun, too.": [
@@ -46,7 +46,7 @@
     "Versehen passieren. Gut zu sein ist völlig in Ordnung. Du musst nicht absichtlich schlecht spielen. Denk einfach daran, dass der Neuling im anderen Team auch Spaß haben will.",
     "Gli incidenti capitano. Non c’è niente di male a essere bravi. Non devi giocare male apposta. Ricorda solo che anche il principiante nell’altra squadra è qui per divertirsi.",
     "Każdemu zdarza się pomyłka. Dobra gra to nic złego. Nie musisz specjalnie grać słabo. Pamiętaj tylko, że nowicjusz w przeciwnej drużynie też chce się dobrze bawić.",
-    "Случайности бывают. Хорошо играть можно, и специально поддаваться не нужно. Просто помни, что новичок из другой команды тоже пришёл сюда ради удовольствия.",
+    "Случайности бывают. Хорошо играть можно, и специально поддаваться не нужно. Просто помните, что новичок из другой команды тоже пришёл сюда ради удовольствия.",
     "うっかりミスは誰にでもあります。腕が立つのはいいことですし、わざと下手にプレイする必要もありません。相手チームの初心者も楽しみに来ていることを忘れずに。"
   ],
   "Now get out there, Straggler! Your clan is starving…": [
@@ -56,7 +56,7 @@
     "Jetzt aber los, Straggler! Dein Clan verhungert…",
     "Forza, Straggler! Il tuo clan sta morendo di fame…",
     "Ruszaj, Straggler! Twój klan głoduje…",
-    "Вперёд, Straggler! Твой клан голодает…",
+    "Вперёд, Straggler! Ваш клан голодает…",
     "さあ、出番だ、ストラグラー！クランのみんなが腹をすかせてるぞ…"
   ],
   "I’m here to have fun, and I want everyone else to have fun too.": [
@@ -75,7 +75,7 @@
     "Lire toutes les règles",
     "Alle Regeln lesen",
     "Leggi tutte le regole",
-    "Przeczytaj zasady",
+    "Przeczytaj pełne zasady",
     "Все правила",
     "ルールの全文を読む"
   ],
@@ -116,7 +116,7 @@
     "Öffne #rules auf dem Discord-Server von Stragglers Online.",
     "Apri #rules sul server Discord di Stragglers Online.",
     "Otwórz #rules na Discordzie Stragglers Online.",
-    "Открой канал #rules на сервере Stragglers Online в Discord.",
+    "Откройте канал #rules на сервере Stragglers Online в Discord.",
     "Stragglers Online の Discord で #rules を開いてください。"
   ],
   "Stragglers — Multiplayer Beta": [
@@ -135,7 +135,7 @@
     "Réglages multijoueur",
     "Mehrspieler einrichten",
     "Opzioni multigiocatore",
-    "Ustawienia gry sieciowej",
+    "Ustawienia trybu wieloosobowego",
     "Настройки сетевой игры",
     "マルチプレイ設定"
   ],
@@ -164,16 +164,16 @@
     "Jugador conectado",
     "Joueur connecté",
     "Angemeldeter Spieler",
-    "Giocatore connesso",
+    "Giocatore autenticato",
     "Zalogowany gracz",
-    "Игрок в системе",
+    "Авторизованный игрок",
     "ログイン中のプレイヤー"
   ],
   "Extracted base-game folder": [
     "Pasta do jogo base extraído",
     "Carpeta del juego base extraído",
     "Dossier du jeu de base extrait",
-    "Entpacktes Hauptspiel",
+    "Entpackter Hauptspiel-Ordner",
     "Cartella del gioco base estratto",
     "Folder rozpakowanej gry podstawowej",
     "Папка распакованной базовой игры",
@@ -183,7 +183,7 @@
     "Pasta da atualização 1.11 extraída",
     "Carpeta de la actualización 1.11 extraída",
     "Dossier de la mise à jour 1.11 extraite",
-    "Entpacktes Update 1.11",
+    "Entpackter Ordner von Update 1.11",
     "Cartella dell’aggiornamento 1.11 estratto",
     "Folder rozpakowanej aktualizacji 1.11",
     "Папка распакованного обновления 1.11",
@@ -231,8 +231,8 @@
   ],
   "Recommended for distant matches (up to 400 ms). May add delay.": [
     "Recomendado para jogar com pessoas distantes (até 400 ms). Pode haver atraso.",
-    "Recomendado para jugar con gente lejana (hasta 400 ms). Puede haber retardo.",
-    "Conseillé pour jouer à distance (jusqu’à 400 ms). Latence accrue possible.",
+    "Recomendado para partidas con jugadores lejanos (hasta 400 ms). Puede haber retardo.",
+    "Conseillé pour les parties entre joueurs éloignés (jusqu’à 400 ms). Latence accrue possible.",
     "Empfohlen für weit entfernte Gegner (bis 400 ms). Mehr Verzögerung möglich.",
     "Consigliato per partite con giocatori lontani (fino a 400 ms). Possibili ritardi.",
     "Zalecane do gry z odległymi graczami (do 400 ms). Możliwe większe opóźnienie.",
@@ -270,7 +270,7 @@
     "左上"
   ],
   "Top center": [
-    "Superior centro",
+    "Superior central",
     "Arriba centro",
     "En haut au centre",
     "Oben mittig",
@@ -330,9 +330,9 @@
     "接続テスト"
   ],
   "Live connection": [
-    "Conexão ao vivo",
-    "Conexión en vivo",
-    "Connexion en direct",
+    "Conexão em tempo real",
+    "Conexión en tiempo real",
+    "Connexion en temps réel",
     "Live-Verbindung",
     "Connessione in tempo reale",
     "Bieżące połączenie",
@@ -356,7 +356,7 @@
     "Angemeldet als {name}",
     "Accesso come {name}",
     "Zalogowano jako {name}",
-    "Вход выполнен как {name}",
+    "Вход выполнен: {name}",
     "{name} としてログイン中"
   ],
   "Confirm the code in your browser before approving Discord sign-in.": [
@@ -366,7 +366,7 @@
     "Prüfe den Code im Browser, bevor du die Anmeldung mit Discord bestätigst.",
     "Verifica il codice nel browser prima di autorizzare l’accesso con Discord.",
     "Sprawdź kod w przeglądarce, zanim zatwierdzisz logowanie przez Discord.",
-    "Проверь код в браузере перед подтверждением входа через Discord.",
+    "Проверьте код в браузере перед подтверждением входа через Discord.",
     "ブラウザーでコードを確認してから Discord でのログインを承認してください。"
   ],
   "Stop this client before changing its sign-in.": [
@@ -376,7 +376,7 @@
     "Beende diesen Client, bevor du das Konto wechselst.",
     "Arresta questo client prima di cambiare account.",
     "Zatrzymaj klienta przed zmianą konta.",
-    "Останови клиент перед сменой учётной записи.",
+    "Остановите клиент перед сменой учётной записи.",
     "アカウントを切り替える前にクライアントを停止してください。"
   ],
   "Discord sign-in requires an HTTPS multiplayer server.": [
@@ -396,7 +396,7 @@
     "Du bist schon angemeldet. Melde dich vor dem Kontowechsel ab.",
     "Hai già effettuato l’accesso. Esci prima di cambiare account.",
     "Już zalogowano. Wyloguj się, aby zmienić konto.",
-    "Вход уже выполнен. Для смены учётной записи сначала выйди.",
+    "Вход уже выполнен. Для смены учётной записи сначала выйдите.",
     "ログイン済みです。アカウントを切り替えるにはログアウトしてください。"
   ],
   "Opening browser sign-in…": [
@@ -410,18 +410,18 @@
     "ブラウザーでログイン画面を開いています…"
   ],
   "Revoking this launcher’s sign-in…": [
-    "Revogando o acesso deste inicializador…",
+    "Revogando o acesso deste launcher…",
     "Revocando el acceso de este lanzador…",
     "Révocation de l’accès de ce lanceur…",
     "Zugriff dieses Launchers wird widerrufen…",
     "Revoca dell’accesso di questo launcher…",
-    "Odbieranie dostępu temu programowi uruchamiającemu…",
+    "Odbieranie dostępu temu launcherowi…",
     "Отзываем доступ этого лаунчера…",
     "このランチャーの認証を取り消しています…"
   ],
   "Stragglers sign-in": [
     "Login no Stragglers",
-    "Acceso a Stragglers",
+    "Inicio de sesión en Stragglers",
     "Connexion à Stragglers",
     "Stragglers-Anmeldung",
     "Accesso a Stragglers",
@@ -431,21 +431,21 @@
   ],
   "Sign in with Discord": [
     "Entrar com o Discord",
-    "Entrar con Discord",
+    "Iniciar sesión con Discord",
     "Connexion via Discord",
     "Mit Discord anmelden",
     "Accedi con Discord",
-    "Zaloguj przez Discord",
+    "Zaloguj się przez Discord",
     "Войти через Discord",
     "Discord でログイン"
   ],
   "Sign out this launcher": [
-    "Sair neste inicializador",
+    "Sair neste launcher",
     "Cerrar sesión en este lanzador",
     "Déconnecter ce lanceur",
     "Diesen Launcher abmelden",
     "Esci da questo launcher",
-    "Wyloguj w tej aplikacji",
+    "Wyloguj ten launcher",
     "Выйти в этом лаунчере",
     "このランチャーからログアウト"
   ],
@@ -466,7 +466,7 @@
     "Schließe zuerst die Anmeldung oder Fehlerbehebung ab.",
     "Completa prima l’accesso o la risoluzione dei problemi.",
     "Najpierw zakończ logowanie lub rozwiązywanie problemów.",
-    "Сначала заверши вход или диагностику.",
+    "Сначала завершите вход или диагностику.",
     "先にログインまたはトラブルシューティングを完了してください。"
   ],
   "Enable multiplayer first.": [
@@ -476,7 +476,7 @@
     "Aktiviere zuerst den Mehrspielermodus.",
     "Attiva prima la modalità multigiocatore.",
     "Najpierw włącz tryb wieloosobowy.",
-    "Сначала включи сетевой режим.",
+    "Сначала включите сетевой режим.",
     "先にマルチプレイを有効にしてください。"
   ],
   "Sign in with Discord first.": [
@@ -486,38 +486,38 @@
     "Melde dich zuerst mit Discord an.",
     "Accedi prima con Discord.",
     "Najpierw zaloguj się przez Discord.",
-    "Сначала войди через Discord.",
+    "Сначала войдите через Discord.",
     "先に Discord でログインしてください。"
   ],
   "Checking game storage before launch…": [
     "Verificando a unidade do jogo antes de iniciar…",
     "Comprobando la unidad del juego antes de iniciar…",
-    "Vérification du disque du jeu avant le lancement…",
+    "Vérification du stockage du jeu avant le lancement…",
     "Spiel-Laufwerk wird vor dem Start geprüft…",
-    "Verifica del disco di gioco prima dell’avvio…",
+    "Verifica dell’archiviazione del gioco prima dell’avvio…",
     "Sprawdzanie dysku z grą przed uruchomieniem…",
-    "Проверяем диск с игрой перед запуском…",
+    "Проверяем накопитель с игрой перед запуском…",
     "起動前にゲームの保存先を確認しています…"
   ],
   "Game storage": [
     "Unidade do jogo",
     "Unidad del juego",
-    "Disque du jeu",
+    "Stockage du jeu",
     "Spiel-Laufwerk",
-    "Disco di gioco",
+    "Archiviazione del gioco",
     "Dysk z grą",
-    "Диск с игрой",
+    "Накопитель с игрой",
     "ゲームの保存先"
   ],
   "Connecting and launching. Enter Factions to find a match; nobody else needs to launch first.": [
-    "Conectando e iniciando. Entre em Factions para buscar uma partida. Não é preciso esperar que outro jogador inicie o jogo.",
-    "Conectando e iniciando. Entra en Factions para buscar partida. No hace falta que nadie inicie el juego antes.",
+    "Conectando e iniciando. Entre em Facções para buscar uma partida. Não é preciso esperar que outro jogador inicie o jogo.",
+    "Conectando e iniciando. Entra en Facciones para buscar partida. No hace falta que nadie inicie el juego antes.",
     "Connexion et lancement. Ouvrez Factions pour chercher une partie. Inutile d’attendre que quelqu’un d’autre lance le jeu.",
     "Verbindung und Spielstart laufen. Öffne Factions für die Spielsuche. Du musst nicht warten, bis jemand anderes startet.",
-    "Connessione e avvio. Entra in Factions per cercare una partita. Non serve che altri avviino il gioco prima di te.",
-    "Łączenie i uruchamianie. Wejdź do Factions, aby znaleźć mecz. Nie musisz czekać, aż ktoś inny uruchomi grę.",
-    "Подключение и запуск. Зайди в Factions для поиска матча. Ждать, пока кто-то другой запустит игру, не нужно.",
-    "接続して起動中です。Factions に入ってマッチを検索してください。他の人が先に起動するのを待つ必要はありません。"
+    "Connessione e avvio. Entra in Fazioni per cercare una partita. Non serve che altri avviino il gioco prima di te.",
+    "Łączenie i uruchamianie. Wejdź do Frakcji, aby znaleźć mecz. Nie musisz czekać, aż ktoś inny uruchomi grę.",
+    "Подключение и запуск. Зайдите в Factions для поиска матча. Ждать, пока кто-то другой запустит игру, не нужно.",
+    "接続して起動中です。マルチプレイに入ってマッチを検索してください。他の人が先に起動するのを待つ必要はありません。"
   ],
   "Multiplayer": [
     "Multijogador",
@@ -540,13 +540,13 @@
     "「{label}」の変更は今回のみ有効です。設定を保存できませんでした。"
   ],
   "Search alerts": [
-    "Alertas de busca",
+    "Avisos de busca",
     "Avisos de búsqueda",
     "Alertes de recherche",
-    "Suchmeldungen",
+    "Suchhinweise",
     "Avvisi di ricerca",
     "Powiadomienia o szukaniu gry",
-    "Оповещения о поиске",
+    "Уведомления о поиске",
     "検索通知"
   ],
   "Connect and launch": [
@@ -574,7 +574,7 @@
     "Abrir registro",
     "Ouvrir le journal",
     "Protokoll öffnen",
-    "Apri registro",
+    "Apri log",
     "Otwórz dziennik",
     "Открыть журнал",
     "ログを開く"
@@ -586,7 +586,7 @@
     "Verbindungstests anzeigen",
     "Vedi test di connessione",
     "Pokaż testy połączenia",
-    "Проверка подключения",
+    "Показать проверку связи",
     "接続テストを表示"
   ],
   "Play uses the encrypted relay. Settings and sign-in survive updates on this PC.": [
@@ -595,8 +595,8 @@
     "Le jeu utilise un relais chiffré. Les réglages et la connexion sont conservés après les mises à jour sur ce PC.",
     "Das Spiel nutzt ein verschlüsseltes Relay. Einstellungen und Anmeldung bleiben bei Updates auf diesem PC erhalten.",
     "Il gioco usa un relay cifrato. Su questo PC le impostazioni e l’accesso vengono mantenuti dopo gli aggiornamenti.",
-    "Gra korzysta z szyfrowanego przekaźnika. Aktualizacje na tym komputerze zachowują ustawienia i logowanie.",
-    "Игра использует зашифрованное соединение через ретранслятор. При обновлении на этом ПК настройки и вход сохраняются.",
+    "Gra korzysta z szyfrowanego przekaźnika. Aktualizacje na tym komputerze zachowują ustawienia i sesję logowania.",
+    "Игра использует зашифрованное соединение через ретранслятор. При обновлении на этом ПК настройки сохраняются, входить заново не нужно.",
     "ゲームは暗号化された中継接続を使用します。この PC で更新しても設定とログイン状態は維持されます。"
   ],
   "Enable multiplayer to get started.": [
@@ -606,7 +606,7 @@
     "Aktiviere den Mehrspielermodus, um loszulegen.",
     "Attiva la modalità multigiocatore per iniziare.",
     "Aby rozpocząć, włącz tryb wieloosobowy.",
-    "Для начала включи сетевой режим.",
+    "Для начала включите сетевой режим.",
     "マルチプレイを有効にして始めましょう。"
   ],
   "Sign in with Discord to continue.": [
@@ -616,18 +616,18 @@
     "Melde dich mit Discord an, um fortzufahren.",
     "Accedi con Discord per continuare.",
     "Zaloguj się przez Discord, aby kontynuować.",
-    "Войди через Discord, чтобы продолжить.",
+    "Войдите через Discord, чтобы продолжить.",
     "続けるには Discord でログインしてください。"
   ],
   "Ready. Connect and launch, then enter Factions in the game.": [
-    "Pronto. Conecte-se e inicie o jogo. Depois entre em Factions.",
-    "Listo. Conecta e inicia el juego y luego entra en Factions.",
+    "Pronto. Conecte-se e inicie o jogo. Depois entre em Facções.",
+    "Listo. Conecta e inicia el juego y luego entra en Facciones.",
     "Prêt. Connectez-vous et lancez le jeu, puis ouvrez Factions.",
     "Bereit. Verbinde dich, starte das Spiel und öffne Factions.",
-    "Pronto. Connettiti e avvia il gioco, poi entra in Factions.",
-    "Gotowe. Połącz się i uruchom grę, a potem wybierz Factions.",
-    "Всё готово. Подключись, запусти игру и выбери Factions.",
-    "準備完了です。接続して起動し、ゲーム内で Factions を選んでください。"
+    "Pronto. Connettiti e avvia il gioco, poi entra in Fazioni.",
+    "Gotowe. Połącz się i uruchom grę, a potem wybierz Frakcje.",
+    "Всё готово. Подключитесь, запустите игру и выберите Factions.",
+    "準備完了です。接続して起動し、ゲーム内でマルチプレイを選んでください。"
   ],
   "Checking game folders…": [
     "Verificando as pastas do jogo…",
@@ -646,7 +646,7 @@
     "Bestätige den Code {code} im Browser auf {website}. Warte auf Freigabe…",
     "Conferma il codice {code} nel browser su {website}. In attesa di approvazione…",
     "Potwierdź kod {code} w przeglądarce na stronie {website}. Oczekiwanie na zatwierdzenie…",
-    "Подтверди код {code} в браузере на сайте {website}. Ждём подтверждения…",
+    "Подтвердите код {code} в браузере на сайте {website}. Ждём подтверждения…",
     "ブラウザーで {website} を開き、コード {code} を確認してください。承認待ちです…"
   ],
   "Signed in. You can connect and launch.": [
@@ -660,33 +660,53 @@
     "ログインしました。接続して起動できます。"
   ],
   "This launcher’s credential was revoked. Your website profile is unchanged.": [
-    "O acesso deste inicializador foi revogado. Seu perfil no site continua igual.",
+    "O acesso deste launcher foi revogado. Seu perfil no site continua igual.",
     "Se revocó el acceso de este lanzador. Tu perfil del sitio web no ha cambiado.",
     "L’accès de ce lanceur a été révoqué. Votre profil sur le site reste inchangé.",
     "Der Zugriff dieses Launchers wurde widerrufen. Dein Profil auf der Website bleibt unverändert.",
     "L’accesso di questo launcher è stato revocato. Il tuo profilo sul sito è invariato.",
-    "Cofnięto dostęp tego programu uruchamiającego. Twój profil w witrynie pozostał bez zmian.",
+    "Cofnięto dostęp tego launchera. Twój profil w witrynie pozostał bez zmian.",
     "Доступ этого лаунчера отозван. Профиль на сайте не изменился.",
     "このランチャーの認証を取り消しました。ウェブサイトのプロフィールに変更はありません。"
+  ],
+  "The game did not load correctly. Please start it again. If this keeps happening, download Stragglers again.": [
+    "O jogo não foi carregado corretamente. Inicie-o de novo. Se isso continuar acontecendo, baixe o Stragglers novamente.",
+    "El juego no se cargó correctamente. Inícialo de nuevo. Si sigue ocurriendo, vuelve a descargar Stragglers.",
+    "Le jeu ne s’est pas chargé correctement. Relancez-le. Si cela se répète, téléchargez à nouveau Stragglers.",
+    "Das Spiel wurde nicht richtig geladen. Starte es bitte noch einmal. Wenn das öfter passiert, lade Stragglers neu herunter.",
+    "Il gioco non è stato caricato correttamente. Avvialo di nuovo. Se continua a succedere, scarica di nuovo Stragglers.",
+    "Gra nie wczytała się poprawnie. Uruchom ją ponownie. Jeśli to się powtarza, pobierz Stragglers ponownie.",
+    "Игра загрузилась неправильно. Запустите её ещё раз. Если это повторяется, скачайте Stragglers заново.",
+    "ゲームが正しく読み込まれませんでした。もう一度起動してください。何度も起きる場合は、Stragglers をもう一度ダウンロードしてください。"
+  ],
+  "The game is running without a crash protection. You can play, but it may crash more often.": [
+    "O jogo está rodando sem uma proteção contra falhas. Você pode jogar, mas ele pode travar com mais frequência.",
+    "El juego se está ejecutando sin una protección contra fallos. Puedes jugar, pero puede cerrarse con más frecuencia.",
+    "Le jeu fonctionne sans l'une des protections contre les plantages. Vous pouvez jouer, mais il risque de planter plus souvent.",
+    "Das Spiel läuft ohne Absturzschutz. Du kannst spielen, es kann aber öfter abstürzen.",
+    "Il gioco è in esecuzione senza una protezione dai crash. Puoi giocare, ma potrebbe andare in crash più spesso.",
+    "Gra działa bez jednego z zabezpieczeń przed awariami. Możesz grać, ale awarie mogą zdarzać się częściej.",
+    "Игра работает без одной из защит от сбоев. Играть можно, но вылеты возможны чаще.",
+    "ゲームはクラッシュ防止機能の一つがない状態で動作しています。プレイはできますが、クラッシュが増える可能性があります。"
   ],
   "Client stopped (exit {code}). Open log for details.": [
     "O cliente parou (código {code}). Abra o log para ver detalhes.",
     "El cliente se detuvo (código {code}). Abre el registro para ver los detalles.",
     "Client arrêté (code {code}). Ouvrez le journal pour en savoir plus.",
     "Client beendet (Code {code}). Details findest du im Protokoll.",
-    "Client arrestato (codice {code}). Apri il registro per i dettagli.",
+    "Client arrestato (codice {code}). Apri il log per i dettagli.",
     "Klient zakończył pracę (kod {code}). Szczegóły znajdziesz w dzienniku.",
     "Клиент завершил работу (код {code}). Подробности в журнале.",
     "クライアントが終了しました（終了コード {code}）。詳細はログを開いてください。"
   ],
   "Please wait for the local troubleshooting operation to finish.": [
-    "Aguarde a conclusão do diagnóstico local.",
-    "Espera a que termine el diagnóstico local.",
+    "Aguarde a conclusão da solução de problemas local.",
+    "Espera a que termine la solución de problemas local.",
     "Attendez la fin du dépannage local.",
     "Bitte warte, bis die lokale Fehlerbehebung abgeschlossen ist.",
-    "Attendi il termine della diagnostica locale.",
-    "Poczekaj na zakończenie lokalnej diagnostyki.",
-    "Дождись завершения локальной диагностики.",
+    "Attendi il termine della risoluzione dei problemi locale.",
+    "Poczekaj na zakończenie lokalnego rozwiązywania problemów.",
+    "Дождитесь завершения локальной диагностики.",
     "ローカルのトラブルシューティングが完了するまでお待ちください。"
   ],
   "Steam’s browser opens next. After you approve the sign-in there, Steam’s game menu appears. Choose its first entry, Resume game, to come back here. If the menu doesn’t appear, press the STEAM button and select the running game.": [
@@ -696,7 +716,7 @@
     "Als Nächstes öffnet sich der Browser von Steam. Sobald du die Anmeldung dort freigibst, erscheint das Spielmenü von Steam. Wähle dort den ersten Eintrag, um hierher zurückzukehren. Falls das Menü nicht erscheint, drücke die STEAM-Taste und wähle das laufende Spiel aus.",
     "Ora si apre il browser di Steam. Dopo che avrai approvato l’accesso, comparirà il menu di gioco di Steam. Scegli la prima voce per tornare qui. Se il menu non compare, premi il pulsante STEAM e seleziona il gioco in esecuzione.",
     "Teraz otworzy się przeglądarka Steam. Gdy zatwierdzisz w niej logowanie, pojawi się menu gry w Steam. Wybierz pierwszą pozycję, aby tu wrócić. Jeśli menu się nie pojawi, naciśnij przycisk STEAM i wybierz uruchomioną grę.",
-    "Сейчас откроется браузер Steam. После подтверждения входа появится меню игры в Steam. Выбери первый пункт, чтобы вернуться сюда. Если меню не появится, нажми кнопку STEAM и выбери запущенную игру.",
+    "Сейчас откроется браузер Steam. После подтверждения входа появится меню игры в Steam. Выберите первый пункт, чтобы вернуться сюда. Если меню не появится, нажмите кнопку STEAM и выберите запущенную игру.",
     "次に Steam のブラウザーが開きます。そこでログインを承認すると、Steam のゲームメニューが表示されます。一番上の項目を選択すると、ここに戻ります。メニューが表示されない場合は、STEAM ボタンを押して実行中のゲームを選択してください。"
   ]
 }

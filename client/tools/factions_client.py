@@ -268,10 +268,14 @@ def saved_game_environment():
     """Use the regular launcher's settings without opening another UI."""
     from run_game import launcher_module
     launcher = launcher_module()
+    launcher.settle_upscaler()
     switches = launcher.read_switches()
     env = launcher.game_env(switches, overrides=launcher.read_overrides(),
-                            folders=launcher.read_folders())
+                            folders=launcher.read_folders(), multiplayer=True)
     env.setdefault('GOW3_CONFIG', str(launcher.INI))
+    # The end of a frame no longer waits for two results the match does not need: steadier frames.
+    # Multiplayer only, until single player is checked. GOW3_LATE_RESULTS=0 is the way back.
+    env.setdefault('GOW3_LATE_RESULTS', '1')
     if switches['profile']:
         Path(launcher.PROFILE_ENV['GOW3_DUMP_DIR']).mkdir(parents=True, exist_ok=True)
     return env
@@ -527,4 +531,4 @@ def run_session(args, settings, config, trace):
 if __name__ == "__main__":
     try: sys.exit(main())
     except KeyboardInterrupt: sys.exit(130)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-26. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-26, 2026-12-27. See CHANGES.md.

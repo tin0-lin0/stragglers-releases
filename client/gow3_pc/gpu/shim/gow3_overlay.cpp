@@ -370,7 +370,7 @@ std::string OverlayText() {
     P::Sample sample = P::Latest();
     sample.fps = frame_ms_avg > 0.0f ? 1000.0f / frame_ms_avg : 0.0f;
     sample.frame_ms = frame_ms_avg;
-    sample.upscaler = UpscalerLabel(s.upscaler);
+    sample.upscaler = s.temporal_aa_live ? UpscalerLabel(s.upscaler) : "";
     return P::Format(sample, items, s.overlay_layout == 0);
 }
 
@@ -413,6 +413,9 @@ void ImageTab() {
             ChoiceRow("Anti-aliasing", s.upscaler, labels, values, count,
                       "Smooths jagged and flickering edges using earlier frames. TAA is the lightest; FSR "
                       "and DLAA keep more detail. Costs a little GPU time.");
+            if (!s.temporal_aa_live && s.upscaler != Gow3Settings::UpscalerOff) {
+                InfoRow("Anti-aliasing", "applies the next time the game starts");
+            }
             if (!s.dlss_supported) {
                 const char* problem = s.dlss_problem.load();
                 InfoRow("NVIDIA DLAA", problem ? problem : "needs an NVIDIA RTX graphics card");
@@ -2122,4 +2125,4 @@ void Render(vk::CommandBuffer cmdbuf, vk::ImageView view, vk::Extent2D extent) {
 }
 
 } // namespace Gow3Overlay
-// Stragglers Online changes on 2026-12-19, 2026-12-20. See CHANGES.md.
+// Stragglers Online changes on 2026-12-19, 2026-12-20, 2026-12-27. See CHANGES.md.

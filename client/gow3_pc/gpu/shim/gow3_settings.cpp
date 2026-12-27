@@ -226,7 +226,16 @@ Values& Get() {
 namespace {
 /// The settings as the game last read or wrote them (see Save).
 KeyValues synced;
+std::mutex synced_mutex; ///< the menu saves on another thread than the renderer falls back
 } // namespace
+
+void UseFsr3ThisRun() {
+    std::scoped_lock lock{synced_mutex};
+    Get().upscaler = UpscalerFsr3;
+    for (auto& [key, value] : synced) {
+        if (key == "upscaler") value = UpscalerName(UpscalerFsr3);
+    }
+}
 
 std::mutex& ControlsMutex() {
     static std::mutex mutex;
@@ -313,7 +322,10 @@ void Load() {
                                                  : v.engine_fps.load();
     v.startup_deferred_readback = v.deferred_readback;
     v.startup_stale_readback = v.stale_readback;
-    synced = Current();
+    {
+        std::scoped_lock lock{synced_mutex};
+        synced = Current();
+    }
     ControlsChanged();
 }
 
@@ -333,7 +345,7 @@ void ConfigureUpscalerSupport(bool fsr4, bool fsr411) {
         v.fsr4_problem = "GPU does not support the selected FSR 4 shaders; using FSR 3.1";
         std::printf("Upscaler: %s unsupported on this GPU; falling back to FSR 3.1 before the first frame\n",
                     UpscalerName(requested));
-        v.upscaler = UpscalerFsr3;
+        UseFsr3ThisRun();
     }
 }
 
@@ -346,7 +358,7 @@ void ConfigureDlssSupport(bool available, const char* problem) {
     if (v.upscaler == UpscalerDlss && !available) {
         std::printf("Upscaler: DLSS unavailable (%s); falling back to FSR 3.1\n",
                     kept.empty() ? "gow3_dlss.dll or nvngx_dlss.dll missing" : kept.c_str());
-        v.upscaler = UpscalerFsr3;
+        UseFsr3ThisRun();
     }
 }
 
@@ -479,6 +491,7 @@ void Save() {
     // Keys the in-game menu left alone since the game last read or wrote the file keep the
     // file's value: the launcher may have changed them while the game ran (it used to be
     // overwritten with the game's older value, e.g. a 165 FPS limit after choosing 60).
+    std::scoped_lock lock{synced_mutex};
     const KeyValues ours = Current();
     const KeyValues file_values = ReadFile();
     std::string text = "# The Last of Us Remastered settings (in-game menu: Insert / R3+L2)\n";
@@ -580,3 +593,4 @@ extern "C" int gow3gpu_settings_sun_shadow_distance(void) {
 extern "C" int gow3gpu_settings_light_shadow_distance(void) {
     return Gow3Settings::Get().light_shadow_distance;
 }
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

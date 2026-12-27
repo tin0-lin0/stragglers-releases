@@ -11,7 +11,7 @@ factions_client_profile factions_client_settings factions_community_presence
 factions_dlc factions_health factions_instance factions_perf_trace factions_presence
 factions_profile_bridge factions_relay_client factions_storage factions_support
 factions_telemetry factions_trophies factions_trophy_sync factions_voice factions_vpn stragglers_paths pkg_install pkg_setup probe_tlou run_game tlou_factions_content
-tlou_factions_downloads tlou_factions_run tlou_net_config
+tlou_factions_downloads tlou_factions_run tlou_net_config upscaler_choice
 """.split()
 LAUNCHER = """
 factions_health_panel.py factions_launcher.pyw factions_overlay.py factions_presence_panel.py
@@ -88,4 +88,4 @@ def check_inventory(files, read):
         elif path.suffix.lower() in ('.sh', '.ps1', '.cmd', '.bat'):
             if _PRIVATE_REF.search(read(name).decode('utf-8')):
                 raise ValueError(f'Server reference in script {name}')
-# Stragglers Online changes on 2026-12-20, 2026-12-25, 2026-12-26. See CHANGES.md.
+# Stragglers Online changes on 2026-12-20, 2026-12-25, 2026-12-26, 2026-12-27. See CHANGES.md.

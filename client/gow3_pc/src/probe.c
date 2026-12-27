@@ -57,6 +57,12 @@ static uint64_t read64(FILE *f) {
     for (int i = 7; i >= 0; --i) n = (n << 8) | b[i];
     return n;
 }
+/* Stragglers: the launcher knows this exit code (stragglers_ui.GAME_NOT_LOADED) and says the same. */
+static void __attribute__((noreturn)) not_loaded(void) {
+    printf("STOP: the game did not load correctly. Start it again. If this keeps happening, download "
+           "Stragglers again.\n");
+    exit(24);
+}
 /* Red-zone protection (scripts/red_zone.py): guest code keeps data in the 128 bytes below rsp and
  * Windows writes its exception frame there on every GPU page-tracking fault. */
 static RedZoneTable *red_zone;
@@ -1357,10 +1363,33 @@ int main(int argc, char **argv) {
     }
     /* The red-zone stubs follow the image (rel32 jmps reach them). */
 #ifdef _WIN32
-    if (red_zone_file) red_zone=red_zone_load(red_zone_file);
+    if (red_zone_file) {
+        red_zone=red_zone_load(red_zone_file);
+        if (!red_zone) { /* read wrong, or locked by a scanner for a moment? */
+            Sleep(200);
+            red_zone=red_zone_load(red_zone_file);
+        }
+    }
     if (red_zone && red_zone->rz_code_offset!=round_page(size)) {
         printf("Red zone: protection unavailable (stub offset does not match this page size)\n");
         red_zone=NULL;
+    }
+    /* Stragglers: the table was made, but is missing or damaged now (a virus scanner?). On a CPU without
+     * all of the PS4's instructions it also holds their replacements: stop. Others can play without
+     * the protection, and <table>.off lets the launcher say so. A damaged table goes, so that the next
+     * start makes a new one. */
+    if (red_zone_file && !red_zone) {
+        char missing[128];
+        remove(red_zone_file);
+        if (cpu_missing_features(cpu_feature_words(), missing, sizeof missing)) {
+            printf("Red zone: no table, and this CPU needs its replacements for: %s\n", missing);
+            not_loaded();
+        }
+        printf("Red zone: the game runs without this protection\n");
+        char note[1024];
+        const int length = snprintf(note, sizeof note, "%s.off", red_zone_file);
+        FILE *off = length > 0 && (size_t)length < sizeof note ? fopen(note, "wb") : NULL;
+        if (off) fclose(off);
     }
 #endif
     const size_t red_zone_area = red_zone ? round_page(red_zone_code_size(red_zone)) : 0;
@@ -1370,9 +1399,12 @@ int main(int argc, char **argv) {
     reserve_near_image(size);
     if (fread(image, 1, size, f) != size || fgetc(f) != EOF) fail("incorrect memory image size");
     fclose(f);
-    if (red_zone && !red_zone_matches(red_zone, image, size)) {
-        printf("Red zone: protection unavailable (the table is for another image)\n");
-        red_zone = NULL;
+    /* Stragglers: the table is made from this file at every start, so a mismatch is always a fault. */
+    uint8_t image_hash[32];
+    if (red_zone && !red_zone_matches(red_zone, image, size, image_hash)) {
+        printf("Red zone: table and image do not match, checking again\n");
+        if (!red_zone_recheck(red_zone, argv[1], image, size, image_hash)) not_loaded();
+        printf("Red zone: the image matches now\n");
     }
     if (!cpu_only) {
         char title[128]="The Last of Us Remastered", serial[16]="UNKNOWN", sfo[4096];
@@ -1514,4 +1546,4 @@ int main(int argc, char **argv) {
 #endif
     fail("entry unexpectedly returned");
 }
-// Stragglers Online changes on 2026-12-26. See CHANGES.md.
+// Stragglers Online changes on 2026-12-26, 2026-12-27. See CHANGES.md.

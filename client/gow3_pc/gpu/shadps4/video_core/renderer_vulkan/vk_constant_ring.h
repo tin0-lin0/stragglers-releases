@@ -76,15 +76,38 @@ public:
         return position;
     }
 
+    /// Stage A, diagnostics (GOW3_RING_STATS=1): what the ring waits for.
+    void PrintState() {
+        auto* semaphore = scheduler.GetWorkSemaphore();
+        semaphore->Refresh();
+        const u64 tail = stamps_tail.load(std::memory_order_relaxed);
+        const u64 head = stamps_head.load(std::memory_order_acquire);
+        const StampEntry first = tail < head ? stamps[tail % stamps.size()] : StampEntry{};
+        const StampEntry last = tail < head ? stamps[(head - 1) % stamps.size()] : StampEntry{};
+        std::printf("  ring state: %.1f MB in use, %llu stamps waiting (%.1f to %.1f MB behind; "
+                    "ticks %llu to %llu, first %s), scheduler tick %llu, %llu stamps dropped\n",
+                    (position - retired) / 1e6, static_cast<unsigned long long>(head - tail),
+                    (position - first.end) / 1e6, (position - last.end) / 1e6,
+                    static_cast<unsigned long long>(first.tick),
+                    static_cast<unsigned long long>(last.tick),
+                    tail < head && semaphore->IsFree(first.tick) ? "free" : "in use",
+                    static_cast<unsigned long long>(scheduler.CurrentTick()),
+                    static_cast<unsigned long long>(dropped.load(std::memory_order_relaxed)));
+    }
+
     /// Stage B, after recording a packet whose allocations end at `end`. Stamps of one
     /// submission tick are merged: only the last end per tick is published.
+    /// gow3 23 Dec 2026: the end is published when the tick moves on even if no packet allocates
+    /// any more. Waiting for a new end left the ring full for the rest of the session once a
+    /// whole ring had gone by within one tick (a long frame): stage A was refused everything, so
+    /// no new end ever came, and every constant took the recording thread's slower path.
     void Stamp(u64 end) {
-        if (end == pending_end) {
-            return;
-        }
         const u64 tick = scheduler.CurrentTick();
         if (tick != pending_tick && pending_end != last_published) {
             Publish(pending_end, pending_tick);
+        }
+        if (end == pending_end) {
+            return;
         }
         pending_end = end;
         pending_tick = tick;
@@ -94,6 +117,7 @@ private:
     void Publish(u64 end, u64 tick) {
         const u64 at = stamps_head.load(std::memory_order_relaxed);
         if (at - stamps_tail.load(std::memory_order_acquire) >= stamps.size()) {
+            dropped.fetch_add(1, std::memory_order_relaxed);
             return; // full: this region retires with a later stamp
         }
         stamps[at % stamps.size()] = {end, tick};
@@ -101,11 +125,26 @@ private:
         last_published = end;
     }
 
+    /// Stragglers: while the ring is full this runs for every small buffer, ~4,000 times a frame.
+    /// Asking the driver each time took half of the GPU command thread on an integrated GPU under
+    /// Proton. Without a stamp there is nothing to retire. With one, the driver is asked once per
+    /// submission tick; in between the last known value counts, which other code refreshes too.
+    /// Until then the caller leaves the binding to stage B, as with any full ring.
     void Retire() {
-        auto* semaphore = scheduler.GetWorkSemaphore();
-        semaphore->Refresh();
         u64 at = stamps_tail.load(std::memory_order_relaxed);
         const u64 head = stamps_head.load(std::memory_order_acquire);
+        if (at == head) {
+            return;
+        }
+        auto* semaphore = scheduler.GetWorkSemaphore();
+        if (!semaphore->IsFree(stamps[at % stamps.size()].tick)) {
+            const u64 tick = scheduler.CurrentTick();
+            if (tick == asked_tick) {
+                return;
+            }
+            asked_tick = tick;
+            semaphore->Refresh();
+        }
         while (at < head && semaphore->IsFree(stamps[at % stamps.size()].tick)) {
             retired = stamps[at % stamps.size()].end;
             ++at;
@@ -122,10 +161,13 @@ private:
     VideoCore::Buffer buffer;
     u64 position = 0;     ///< stage A
     u64 retired = 0;      ///< stage A: the GPU is done with everything before this
+    u64 asked_tick = ~u64{0}; ///< stage A: the submission tick Retire last asked the driver in
     u64 pending_end = 0, pending_tick = 0, last_published = 0; ///< stage B
     std::array<StampEntry, 1024> stamps{};
+    std::atomic<u64> dropped{0}; ///< diagnostics
     alignas(64) std::atomic<u64> stamps_head{0}; ///< stage B writes
     alignas(64) std::atomic<u64> stamps_tail{0}; ///< stage A reads
 };
 
 } // namespace Vulkan
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

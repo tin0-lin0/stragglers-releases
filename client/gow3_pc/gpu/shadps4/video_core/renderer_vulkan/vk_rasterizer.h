@@ -169,6 +169,8 @@ public:
     /// `protected_only` (compute releases): only the read-protected ones (eop_readbacks); the
     /// others need the graphics fence to wait for them.
     bool ReadBackEopResults(bool protected_only = false);
+    /// The part of it fences wait for: true if some were queued.
+    bool ReadBackGatingResults(bool protected_only);
     /// gow3 12 Nov 2026: a guest occlusion query event (EVENT_WRITE ZPASS_DONE, a pixel-pipe stat
     /// dump) at `address`, in order with the draws: the begin (address 16-byte aligned) or the end
     /// (+8) of a query whose results block holds `pairs` {begin, end} counter pairs, one per
@@ -332,6 +334,8 @@ private:
                       Shader::Backend::Bindings& binding, u32& write_index, bool& barrier,
                       bool on_helper = false);
     bool BindResources(const Pipeline* pipeline);
+    /// gow3: the draw samples the scene's materials (texture LOD bias while upscaling).
+    [[nodiscard]] bool SceneMaterialDraw(const GraphicsPipeline& pipeline);
     void BindSamplers(const Shader::Info& stage, const PreparedStage* prepared,
                       Shader::Backend::Bindings& binding, u32& write_index);
     /// gow3: a stage's resolved textures remembered by its prepared T# hashes
@@ -377,6 +381,11 @@ private:
 
     /// Display pass: counts the frame (Gow3Stats::gpu_frames) and, with GOW3_BUFFER_STATS, the lag.
     void NoteFrameStart();
+    /// gow3: a new frame for the camera tracking and the upscaler; `frame` is the finished one.
+    void StartFrame(VideoCore::ImageId frame);
+    /// tlou: GOW3_FRAME_CS=<hash>,...: compute shaders writing the finished frame into a display
+    /// buffer (The Last of Us' tonemap 15d34dcb): the frame ends there, not at a draw.
+    void OnFrameCompute(const Shader::Info& cs);
     /// GOW3_GPU_PROFILE: a timestamp where a render pass starts (vk_gpu_profiler.h).
     void MarkPass(const GraphicsPipeline* pipeline, const RenderState& state);
     void BindVertexBuffers(const GraphicsPipeline* pipeline,
@@ -415,6 +424,7 @@ private:
     std::unique_ptr<CameraMotion> camera_motion; // gow3: motion vectors (docs/upscaler.md)
     std::unique_ptr<SceneTargets> scene_targets;
     bool scene_started = false;
+    u32 frames_without_tonemap = 0; ///< at a reduced size, see DrawRecord
     VAddr frame_display_address = 0; ///< display buffer of the last frame start
     std::unique_ptr<ObjectMotion> object_motion;
     bool motion_draw = false;
@@ -564,6 +574,10 @@ private:
     /// blood and other decals): the event's interrupt marks the batch done and the game reads
     /// the hits at once; fences are written when recorded, so it read stale results (no hits).
     std::vector<std::pair<VAddr, u64>> eop_readbacks;
+    /// gow3 19 Dec 2026 (GOW3_LATE_RESULTS): copies of small GPU values the game reads back each
+    /// frame (Cs_MemCpy, other than mesh ray casts). Read-protected like eop_readbacks, so a read
+    /// before they land waits for them, but the fences after them do not.
+    std::vector<std::pair<VAddr, u64>> eop_late_readbacks;
     /// gow3 18 Oct: ray-cast results (all EOP readback shaders but the 6a6422a9 copies) are read
     /// back without protecting their pages: the guest reads them after the fence, which is
     /// written once they land (GOW3_DEFER_RAYCAST_FENCES). Protected, every guest write into
@@ -767,4 +781,4 @@ private:
 };
 
 } // namespace Vulkan
-// Stragglers Online changes on 2026-12-25. See CHANGES.md.
+// Stragglers Online changes on 2026-12-25, 2026-12-27. See CHANGES.md.

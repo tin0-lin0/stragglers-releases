@@ -808,7 +808,24 @@ std::tuple<ImageId, int, int> TextureCache::ResolveOverlap(const ImageInfo& imag
 
         // Size is greater but resources are not, because the tiling mode is different.
         // Likely the address is reused for a image with a different tiling mode.
-        if (image_info.tile_mode != cache_image.info.tile_mode) {
+        // Stragglers: or with fewer mips and more layers. After a map change a 256x256 texture of 9 mips
+        // gave way to an array of 5 mips and 8 layers of the same kind, and the game was stopped below
+        // although the old one had not been used for 18,520 submissions.
+        if (image_info.tile_mode != cache_image.info.tile_mode || safe_to_delete) {
+            if (image_info.tile_mode == cache_image.info.tile_mode) {
+                static u32 noted = 0; // says that this happened, the first times
+                if (++noted <= 12) {
+                    const auto& old = cache_image.info;
+                    std::printf("Texture address reused: %#llx, %ux%u mips %u layers %u (%#llx bytes, unused for %llu "
+                                "submissions) gives way to %ux%u mips %u layers %u (%#llx bytes)\n",
+                                static_cast<unsigned long long>(old.guest_address), old.size.width, old.size.height,
+                                old.resources.levels, old.resources.layers, static_cast<unsigned long long>(old.guest_size),
+                                static_cast<unsigned long long>(scheduler.CurrentTick() - cache_image.tick_accessed_last),
+                                image_info.size.width, image_info.size.height, image_info.resources.levels,
+                                image_info.resources.layers, static_cast<unsigned long long>(image_info.guest_size));
+                    std::fflush(stdout);
+                }
+            }
             if (safe_to_delete) {
                 FreeImage(cache_image_id);
             }
@@ -930,7 +947,9 @@ std::tuple<ImageId, int, int> TextureCache::ResolveOverlap(const ImageInfo& imag
                   merged_image_id.index, static_cast<int>(binding), scheduler.CurrentTick(),
                   scheduler.CurrentTick() - cache_image.tick_accessed_last);
 
-        UNREACHABLE_MSG("Encountered unresolvable image overlap with equal memory address.");
+        // Stragglers: the old one was used a moment ago. Both stay, as with another tiling above: the next
+        // lookup finds the new image, and the old one goes with the usual cleanup. The game was stopped here.
+        return {merged_image_id, -1, -1};
     }
 
     // Right overlap, the image requested is a possible subresource of the image from cache.
@@ -2082,3 +2101,4 @@ void TextureCache::DeleteImage(ImageId image_id) {
 }
 
 } // namespace VideoCore
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.

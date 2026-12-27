@@ -1,5 +1,7 @@
 # Client changes relative to Raven v0.2.4
 
+On 2026-12-27 beta 5 makes multiplayer faster and steadier, adds experimental FSR 3 and TAA, keeps characters sharp in fast camera turns with motion blur off, fixes rare crashes when entering Factions and while a map loads, checks at the start that the game was loaded correctly and corrects launcher translations. The third-party dependency sources are unchanged.
+
 On 2026-12-26 beta 4 adds in-game voice with an opt-in microphone using the bundled Opus library, orders connection events and corrects timing errors in the game runtime. It updates setup, launcher layout, Linux drive checks and Russian booster names. The third-party dependency sources are unchanged.
 
 Stragglers Online adds the Factions client, networking and signaling, profile bridge, multiplayer launcher and setup, managed-launch behavior, local diagnostics, localization and native in-game overlay. The service runs separately.
@@ -13,9 +15,9 @@ The following dates are from the recorded development changes. The source packag
 | Client file | Dates |
 |---|---|
 | gow3_pc/build.sh | 2026-11-16, 2026-11-17, 2026-12-26 |
-| gow3_pc/gpu/CMakeLists.txt | 2026-11-16, 2026-11-17, 2026-12-25, 2026-12-26 |
+| gow3_pc/gpu/CMakeLists.txt | 2026-11-16, 2026-11-17, 2026-12-25, 2026-12-26, 2026-12-27 |
 | gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_instance.cpp | 2026-11-16 |
-| gow3_pc/gpu/shim/gow3_overlay.cpp | 2026-12-19, 2026-12-20 |
+| gow3_pc/gpu/shim/gow3_overlay.cpp | 2026-12-19, 2026-12-20, 2026-12-27 |
 | gow3_pc/gpu/shim/stragglers_overlay.h | 2026-12-19, 2026-12-20 |
 | gow3_pc/src/local_peer.h | 2026-11-16 |
 | gow3_pc/src/runtime.c | 2026-11-16, 2026-12-26 |
@@ -33,33 +35,33 @@ The following dates are from the recorded development changes. The source packag
 | gow3_pc/tests/test_pipeline_binary_initialization.cpp | 2026-11-16 |
 | gow3_pc/tests/test_services.c | 2026-11-16, 2026-11-17, 2026-12-26 |
 | launcher/README-community.txt | 2026-11-16, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25 |
-| launcher/RELEASE-NOTES.txt | 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26 |
+| launcher/RELEASE-NOTES.txt | 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27 |
 | launcher/branding/stragglers-64.png | 2026-11-17 |
 | launcher/branding/stragglers.ico | 2026-11-17 |
 | launcher/factions_health_panel.py | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-26 |
-| launcher/factions_launcher.pyw | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26 |
+| launcher/factions_launcher.pyw | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27 |
 | launcher/factions_overlay.py | 2026-12-19, 2026-12-20 |
 | launcher/factions_presence_panel.py | 2026-12-15, 2026-12-20, 2026-12-21, 2026-12-23 |
 | launcher/factions_support_panel.py | 2026-11-20, 2026-11-22, 2026-12-20 |
 | launcher/factions_telemetry_panel.py | 2026-11-16, 2026-12-19, 2026-12-20 |
-| launcher/locales/diagnostics.json | 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26 |
-| launcher/locales/multiplayer.json | 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26 |
-| launcher/locales/panels.json | 2026-12-20, 2026-12-21, 2026-12-25 |
-| launcher/locales/signin.json | 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25 |
-| launcher/locales/updates.json | 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25 |
+| launcher/locales/diagnostics.json | 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27 |
+| launcher/locales/multiplayer.json | 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27 |
+| launcher/locales/panels.json | 2026-12-20, 2026-12-21, 2026-12-25, 2026-12-27 |
+| launcher/locales/signin.json | 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-27 |
+| launcher/locales/updates.json | 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-27 |
 | launcher/pkg_installer.py | 2026-11-16, 2026-12-20, 2026-12-21, 2026-12-23 |
 | launcher/recomplauncher.json | 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26 |
 | launcher/stragglers_i18n.py | 2026-12-20, 2026-12-25, 2026-12-26 |
-| launcher/stragglers_ui.py | 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26 |
+| launcher/stragglers_ui.py | 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27 |
 | launcher/tlou-launcher.c | 2026-11-16, 2026-12-20 |
 | launcher/tlou-starter.rc | 2026-11-16, 2026-11-17, 2026-11-18 |
-| launcher/tlou_launcher.pyw | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26 |
-| tools/build_client_064.py | 2026-12-15, 2026-12-19, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-25, 2026-12-26 |
-| tools/build_client_067.py | 2026-12-20, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-25, 2026-12-26 |
+| launcher/tlou_launcher.pyw | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27 |
+| tools/build_client_064.py | 2026-12-15, 2026-12-19, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27 |
+| tools/build_client_067.py | 2026-12-20, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27 |
 | tools/build_pkg_extractor.py | 2026-11-16, 2026-12-25 |
-| tools/client_inventory.py | 2026-12-20, 2026-12-25, 2026-12-26 |
+| tools/client_inventory.py | 2026-12-20, 2026-12-25, 2026-12-26, 2026-12-27 |
 | tools/factions_bridge.py | 2026-12-20, 2026-12-23 |
-| tools/factions_client.py | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-26 |
+| tools/factions_client.py | 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-26, 2026-12-27 |
 | tools/factions_client_firewall.ps1 | 2026-12-20 |
 | tools/factions_client_log.py | 2026-11-21 |
 | tools/factions_client_login.py | 2026-11-16 |
@@ -83,33 +85,33 @@ The following dates are from the recorded development changes. The source packag
 | tools/package_check.py | 2026-11-16, 2026-11-17, 2026-11-18, 2026-12-20 |
 | tools/package_factions.py | 2026-11-16, 2026-11-17, 2026-11-18, 2026-12-19, 2026-12-21, 2026-12-22 |
 | tools/pkg_install.py | 2026-11-16, 2026-12-21, 2026-12-25 |
-| tools/probe_tlou.py | 2026-11-16, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-26 |
-| tools/run_game.py | 2026-12-20 |
+| tools/probe_tlou.py | 2026-11-16, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-26, 2026-12-27 |
+| tools/run_game.py | 2026-12-20, 2026-12-27 |
 | tools/stragglers_paths.py | 2026-12-20 |
 | tools/tlou_factions_content.py | 2026-11-16 |
 | tools/tlou_factions_downloads.py | 2026-11-16, 2026-12-15, 2026-12-20 |
 | tools/tlou_factions_run.py | 2026-12-20 |
 | tools/tlou_net_config.py | 2026-11-16, 2026-11-20, 2026-11-22, 2026-12-15, 2026-12-20, 2026-12-21 |
-| server/client-release.json | 2026-12-23, 2026-12-25, 2026-12-26 |
+| server/client-release.json | 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27 |
 | launcher/branding/trophies.png | 2026-12-25 |
 | launcher/factions_trophy_panel.py | 2026-12-25 |
-| launcher/locales/trophies.json | 2026-12-25 |
+| launcher/locales/trophies.json | 2026-12-25, 2026-12-27 |
 | tools/factions_trophies.py | 2026-12-25 |
 | tools/factions_trophy_sync.py | 2026-12-25 |
-| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_rasterizer.cpp | 2026-12-25 |
-| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_rasterizer.h | 2026-12-25 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_rasterizer.cpp | 2026-12-25, 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_rasterizer.h | 2026-12-25, 2026-12-27 |
 | gow3_pc/src/runtime_rwlock.c | 2026-12-25 |
 | gow3_pc/tests/test_rwlock_nested.c | 2026-12-25 |
 | tools/pkg_setup.py | 2026-12-25, 2026-12-26 |
 | tools/patches/orbis-large-pkg.patch | 2026-12-25 |
 | launcher/factions_voice_panel.py | 2026-12-26 |
 | launcher/factions_welcome.py | 2026-12-26 |
-| launcher/locales/voice.json | 2026-12-26 |
-| launcher/locales/welcome.json | 2026-12-26 |
+| launcher/locales/voice.json | 2026-12-26, 2026-12-27 |
+| launcher/locales/welcome.json | 2026-12-26, 2026-12-27 |
 | tools/factions_voice.py | 2026-12-26 |
 | gow3_pc/packaging/windows/README.md | 2026-12-26 |
 | gow3_pc/shell.nix | 2026-12-26 |
-| gow3_pc/src/probe.c | 2026-12-26 |
+| gow3_pc/src/probe.c | 2026-12-26, 2026-12-27 |
 | gow3_pc/src/runtime_jobs.c | 2026-12-26 |
 | gow3_pc/src/runtime_jobs.h | 2026-12-26 |
 | gow3_pc/src/runtime_races.c | 2026-12-26 |
@@ -121,3 +123,29 @@ The following dates are from the recorded development changes. The source packag
 | gow3_pc/tests/test_jobs.c | 2026-12-26 |
 | gow3_pc/tests/test_races.c | 2026-12-26 |
 | gow3_pc/tests/test_voice.c | 2026-12-26 |
+| tools/upscaler_choice.py | 2026-12-27 |
+| gow3_pc/README.md | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/buffer_cache/buffer_cache.cpp | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/buffer_cache/buffer_cache.h | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/host_shaders/camera_motion.comp | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/host_shaders/taa_sharpen.comp | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/host_shaders/ui_to_display.comp | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/finished_picture.h | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_camera_motion.cpp | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_camera_motion.h | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_constant_ring.h | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_presenter.cpp | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_shader_util.cpp | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_temporal_upscaler.cpp | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/vk_temporal_upscaler.h | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/renderer_vulkan/whole_movement.h | 2026-12-27 |
+| gow3_pc/gpu/shadps4/video_core/texture_cache/texture_cache.cpp | 2026-12-27 |
+| gow3_pc/gpu/shim/gow3_settings.cpp | 2026-12-27 |
+| gow3_pc/gpu/shim/gow3_settings.h | 2026-12-27 |
+| gow3_pc/scripts/red_zone_table.py | 2026-12-27 |
+| gow3_pc/src/red_zone.c | 2026-12-27 |
+| gow3_pc/src/red_zone.h | 2026-12-27 |
+| gow3_pc/tests/test_finished_picture.cpp | 2026-12-27 |
+| gow3_pc/tests/test_red_zone_check.c | 2026-12-27 |
+| gow3_pc/tests/test_upscaler_fallback.cpp | 2026-12-27 |
+| gow3_pc/tests/test_whole_movement.cpp | 2026-12-27 |

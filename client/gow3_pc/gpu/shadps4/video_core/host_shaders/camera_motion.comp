@@ -15,6 +15,11 @@ layout(binding = 3, std430) writeonly buffer NextFrame { uint next_frame[]; };
 layout(binding = 1, rg16f) uniform writeonly image2D motion_img; // pixels, previous - current
 // Object motion from the G-buffer: rg pixels, b = valid, a = written depth.
 layout(binding = 2) uniform texture2D object_tex;
+#ifdef CHARACTERS
+// Stragglers, mode 5: object_tex is the game's own velocity image (previous minus current, in parts of
+// the picture, at half the size), valid where the scene's stencil says character.
+layout(binding = 3) uniform utexture2D stencil_tex;
+#endif
 #endif
 
 layout(push_constant) uniform Constants {
@@ -28,6 +33,7 @@ layout(push_constant) uniform Constants {
                        // pass camera, 3 = none (zero), 4 = 2 with the object motion (characters);
                        // debug: 0 motion, 1 raw depth,
                        // 2 view z / 50, 3 reprojected previous frame, 4 |difference|
+    float movement;    // mode 5: how much of the movement since the last frame object_tex holds
 };
 
 void main() {
@@ -86,7 +92,7 @@ void main() {
     imageStore(color_img, pixel, vec4(mix(current.rgb, mv_color, 0.75), current.a));
 #else
     vec2 result = motion;
-    if (mode == 2 || mode == 4) {
+    if (mode == 2 || mode == 4 || (mode & 255u) == 5u) {
         // The game's camera velocity pass (CameraMotion::OnVelocityConstants): reproject holds
         // the view to previous clip x, y, w rows; proj the view from uv; prev_proj.xy the view
         // z from depth.
@@ -100,6 +106,26 @@ void main() {
         if (any(isnan(result)) || any(isinf(result))) {
             result = vec2(0.0);
         }
+#ifdef CHARACTERS
+        const uint character = mode >> 8;
+        if (!sky && (texelFetch(stencil_tex, pixel, 0).r & character) == character) {
+            // Of the four nearest pixels the one that moves most against the camera. Zero is no
+            // character: the image holds the camera's motion for nothing else. Without any of them
+            // the camera's stays.
+            const vec2 at = (vec2(pixel) + 0.5) * vec2(textureSize(object_tex, 0)) / vec2(textureSize(depth_tex, 0));
+            const ivec2 first = ivec2(floor(at - 0.5)), last = textureSize(object_tex, 0) - 1;
+            const vec2 camera_only = result;
+            float most = 0.0;
+            for (int i = 0; i < 4; ++i) {
+                const vec2 own = texelFetch(object_tex, clamp(first + ivec2(i & 1, i >> 1), ivec2(0), last), 0).rg * size / movement;
+                const float apart = distance(own, camera_only);
+                if (own != vec2(0.0) && apart > most && !any(isnan(own)) && !any(isinf(own))) {
+                    most = apart;
+                    result = own;
+                }
+            }
+        }
+#endif
         if (mode == 4 && !sky && all(lessThan(pixel, textureSize(object_tex, 0)))) {
             // Characters' own motion from their vertices (previous minus current clip position,
             // pixels, b = valid, a = the depth it was drawn at). A later draw over the pixel

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Writes <out>/red-zone.bin for the loader's --red-zone (src/red_zone.c): HEADER, then the
-G3RZONE1 section of scripts/red_zone.py. A table that matches the image is kept.
+"""Writes <out>/red-zone.bin for the loader's --red-zone (src/red_zone.c): HEADER, the sha256
+of all the rest (Stragglers: a damaged table is noticed), then the G3RZONE1
+section of scripts/red_zone.py. A table that matches the image is kept.
 
 Usage: red_zone_table.py out/boot-linked.bin --out out [--isa auto|force|off]
 Needs iced-x86: python -m pip install --no-cache-dir --target gow3_pc/out/pydeps iced-x86
@@ -9,7 +10,7 @@ The same table also carries the software replacements for the instructions an ol
 (BMI1, LZCNT, MOVBE, F16C; isa_emulation.py): --isa auto (the default; TLOU_ISA_REWRITE=auto|force|off)
 replaces those the CPU does not have, force replaces all of them, off none. Exit status: 0 table written
 (or kept), 1 no table (iced missing, invalid image), 3 the CPU needs the replacements and they were
-not made.
+not made, 4 some of them cannot be made at all.
 """
 import argparse
 import hashlib
@@ -24,6 +25,12 @@ import red_zone
 import cpu_features
 
 HEADER = struct.Struct('<8sQ32sQ')    # magic, image size, sha256, section bytes
+BODY = HEADER.size + 32
+
+
+def checksum(data):
+    """The sha256 a table's bytes should have at HEADER.size: over everything else."""
+    return hashlib.sha256(data[:HEADER.size] + data[BODY:]).digest()
 
 
 def read_boot_linked(data):
@@ -46,9 +53,10 @@ def cached(path, digest, image_size, kinds=frozenset()):
     try:
         data = path.read_bytes()
         magic, size, sha, section_bytes = HEADER.unpack_from(data, 0)
-        if magic != b'G3RZTAB1' or size != image_size or sha != digest or not section_bytes:
+        if (magic != b'G3RZTAB2' or size != image_size or sha != digest or not section_bytes
+                or data[HEADER.size:BODY] != checksum(data)):
             return None
-        section = data[HEADER.size:]
+        section = data[BODY:]
         magic, _, _, _, _, version, crc = red_zone.SECTION.unpack_from(section, 0)
         if magic != red_zone.MAGIC or version != red_zone.VERSION or crc != red_zone.source_crc(kinds):
             return None
@@ -105,9 +113,10 @@ def main(argv):
             print(red_zone.isa_summary(builder))
             print(f'ISA emulation: {left} instructions (or functions) could not be replaced, no table made')
             table.unlink(missing_ok=True)
-            return 3
+            return 4
         section = red_zone.encode_section(builder, stats, key)
-        table.write_bytes(HEADER.pack(b'G3RZTAB1', len(image), digest, len(section)) + section)
+        header = HEADER.pack(b'G3RZTAB2', len(image), digest, len(section))
+        table.write_bytes(header + checksum(header + bytes(32) + section) + section)
         note = table.with_name('red-zone-isa.txt')
         text = red_zone.isa_summary(builder)
         if text:
@@ -125,3 +134,4 @@ def main(argv):
 
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))
+# Stragglers Online changes on 2026-12-27. See CHANGES.md.

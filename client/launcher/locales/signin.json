@@ -1,28 +1,28 @@
 {
   "Share launcher version with server while signed in (24 h)": [
-    "Compartilhar versão do inicializador com o servidor após login (24 h)",
+    "Compartilhar versão do launcher com o servidor enquanto conectado (24 h)",
     "Compartir versión del lanzador con el servidor al iniciar sesión (24 h)",
     "Partager la version du lanceur avec le serveur une fois connecté (24 h)",
     "Angemeldet die Launcher-Version mit dem Server teilen (24 Std.)",
     "Condividi la versione del launcher col server dopo l’accesso (24 h)",
-    "Po zalogowaniu udostępnij serwerowi wersję launchera (24 godz.)",
+    "Udostępniaj serwerowi wersję launchera, gdy jesteś zalogowany (24 godz.)",
     "После входа сообщать серверу версию лаунчера (24 ч)",
     "ログイン中にランチャーのバージョンをサーバーと共有（24時間）"
   ],
   "Multiplayer requires membership in our Discord server so we can enforce fair play. Single player needs no sign-in.": [
     "Para jogar online, entre no nosso servidor do Discord. Assim podemos garantir o jogo limpo. A campanha dispensa login.",
     "Para jugar en línea, únete a nuestro servidor de Discord. Así podemos hacer cumplir las reglas de juego limpio. La campaña no requiere iniciar sesión.",
-    "Pour jouer en ligne, rejoins notre serveur Discord. Cela nous permet de faire respecter les règles du jeu. Aucun compte requis pour la campagne.",
+    "Pour jouer en ligne, rejoignez notre serveur Discord. Cela nous permet de faire respecter le fair-play. Aucun compte requis pour la campagne.",
     "Für den Mehrspielermodus musst du unserem Discord-Server beitreten. So können wir die Fairplay-Regeln durchsetzen. Für die Kampagne brauchst du keine Anmeldung.",
     "Per giocare online devi unirti al nostro server Discord. Così possiamo far rispettare le regole del gioco leale. La campagna non richiede l’accesso.",
     "Gra wieloosobowa wymaga dołączenia do naszego serwera Discord. Dzięki temu możemy egzekwować zasady fair play. Kampania nie wymaga logowania.",
-    "Для сетевой игры нужно вступить на наш сервер Discord. Так мы следим за соблюдением правил честной игры. Для кампании вход не нужен.",
-    "マルチプレイには、フェアプレイのルールを守っていただくため、当サーバーへの Discord での参加が必要です。シングルプレイはログイン不要です。"
+    "Для сетевой игры нужно присоединиться к нашему серверу Discord. Так мы следим за соблюдением правил честной игры. Для кампании вход не нужен.",
+    "マルチプレイでは、フェアプレイを守るため、私たちの Discord サーバーへの参加が必要です。シングルプレイはログイン不要です。"
   ],
   "Your sign-in ended. Select Sign in with Discord to reconnect.": [
     "Sua sessão terminou. Selecione Entrar com o Discord para se reconectar.",
     "Tu sesión ha terminado. Vuelve a iniciar sesión con Discord.",
-    "Ta session est terminée. Reconnecte-toi avec Discord.",
+    "Votre session est terminée. Reconnectez-vous avec Discord.",
     "Deine Sitzung ist abgelaufen. Melde dich erneut mit Discord an.",
     "La sessione è terminata. Accedi di nuovo con Discord.",
     "Sesja wygasła. Zaloguj się ponownie przez Discord.",
@@ -32,11 +32,11 @@
   "Join the Stragglers Discord and accept the rules with the account you use to sign in.": [
     "Entre no servidor do Stragglers no Discord e aceite as regras com a mesma conta usada para entrar no jogo.",
     "Únete al Discord de Stragglers y acepta las reglas con la cuenta que usas para iniciar sesión.",
-    "Rejoins le Discord de Stragglers et accepte les règles avec le compte utilisé pour te connecter.",
+    "Rejoignez le Discord de Stragglers et acceptez les règles avec le compte utilisé pour vous connecter.",
     "Tritt dem Stragglers-Discord bei und akzeptiere die Regeln mit dem Konto, mit dem du dich anmeldest.",
     "Entra nel server Discord di Stragglers e accetta le regole con lo stesso account che usi per accedere.",
     "Dołącz do serwera Stragglers na Discordzie i zaakceptuj zasady na koncie, którego używasz do logowania.",
-    "Вступите на сервер Stragglers в Discord и примите правила с той же учётной записью, с которой входите в игру.",
+    "Присоединитесь к серверу Stragglers в Discord и примите правила с той же учётной записью, с которой входите в игру.",
     "ログインに使うアカウントで Stragglers の Discord サーバーに参加し、ルールに同意してください。"
   ],
   "Discord launcher sign-in requires an HTTPS server.": [
@@ -45,7 +45,7 @@
     "La connexion via Discord dans le lanceur nécessite un serveur HTTPS.",
     "Für die Anmeldung mit Discord im Launcher ist ein HTTPS-Server erforderlich.",
     "Per accedere con Discord dal launcher serve un server HTTPS.",
-    "Logowanie przez Discord w programie uruchamiającym wymaga serwera HTTPS.",
+    "Logowanie przez Discord w launcherze wymaga serwera HTTPS.",
     "Для входа через Discord в лаунчере нужен сервер с поддержкой HTTPS.",
     "ランチャーからDiscordでログインするには、HTTPS対応のサーバーが必要です。"
   ],
@@ -85,7 +85,7 @@
     "Ce serveur ne permet pas encore de se connecter via Discord depuis le lanceur.",
     "Dieser Server unterstützt die Anmeldung mit Discord im Launcher noch nicht.",
     "Questo server non supporta ancora l’accesso con Discord dal launcher.",
-    "Ten serwer jeszcze nie obsługuje logowania przez Discord w programie uruchamiającym.",
+    "Ten serwer jeszcze nie obsługuje logowania przez Discord w launcherze.",
     "Этот сервер пока не поддерживает вход через Discord в лаунчере.",
     "このサーバーは、ランチャーからのDiscordログインにまだ対応していません。"
   ],
@@ -164,18 +164,18 @@
     "Se rechazó el inicio de sesión en el navegador.",
     "La connexion a été refusée dans le navigateur.",
     "Die Anmeldung wurde im Browser abgelehnt.",
-    "Accesso negato nel browser.",
+    "Accesso rifiutato nel browser.",
     "Odrzucono logowanie w przeglądarce.",
     "Вход отклонён в браузере.",
     "ブラウザーでログインが拒否されました。"
   ],
   "Sign-in expired. Click Sign in with Discord to start again.": [
     "O prazo expirou. Clique em “Entrar com o Discord” para recomeçar.",
-    "El plazo ha caducado. Haz clic en «Entrar con Discord» para empezar de nuevo.",
+    "El plazo ha caducado. Haz clic en «Iniciar sesión con Discord» para empezar de nuevo.",
     "Le délai a expiré. Cliquez sur « Connexion via Discord » pour recommencer.",
     "Die Anmeldung ist abgelaufen. Klicke erneut auf „Mit Discord anmelden“.",
     "Tempo scaduto. Fai clic su «Accedi con Discord» per ricominciare.",
-    "Upłynął czas logowania. Kliknij „Zaloguj przez Discord”, aby zacząć od nowa.",
+    "Upłynął czas logowania. Kliknij „Zaloguj się przez Discord”, aby zacząć od nowa.",
     "Время входа истекло. Нажмите «Войти через Discord», чтобы начать заново.",
     "ログインの有効期限が切れました。「Discord でログイン」をクリックしてやり直してください。"
   ],
@@ -185,7 +185,7 @@
     "Limite de connexions au lanceur atteinte. Révoquez l’accès d’un ancien appareil sur la page « Launcher access » du site, puis réessayez.",
     "Zu viele Anmeldungen im Launcher. Entziehe einem alten Gerät auf der Website unter „Launcher access“ den Zugriff und versuche es erneut.",
     "Hai raggiunto il limite di accessi al launcher. Revoca l’accesso di un vecchio dispositivo nella pagina «Launcher access» del sito e riprova.",
-    "Osiągnięto limit logowań. Na stronie „Launcher access” cofnij dostęp jednemu ze starszych urządzeń i spróbuj ponownie.",
+    "Osiągnięto limit logowań w launcherze. Na stronie „Launcher access” w naszej witrynie cofnij dostęp jednemu ze starszych urządzeń i spróbuj ponownie.",
     "Достигнут лимит входов в лаунчер. На странице «Launcher access» на сайте отзовите доступ у старого устройства и повторите попытку.",
     "ランチャーのログイン数が上限に達しました。サイトの「Launcher access」で古い端末のアクセス権を取り消してから、もう一度お試しください。"
   ],
@@ -210,7 +210,7 @@
     "ログイン中に予期しない応答を受け取りました。"
   ],
   "Server sign-out failed. Try again when the server is reachable.": [
-    "Não foi possível sair do servidor. Tente de novo quando ele estiver acessível.",
+    "Não foi possível encerrar a sessão no servidor. Tente de novo quando ele estiver acessível.",
     "No se pudo cerrar la sesión en el servidor. Vuelve a intentarlo cuando esté disponible.",
     "Échec de la déconnexion du serveur. Réessayez quand il sera accessible.",
     "Abmeldung vom Server fehlgeschlagen. Versuche es erneut, sobald der Server erreichbar ist.",
@@ -225,7 +225,7 @@
     "La connexion sécurisée au lanceur nécessite actuellement Windows.",
     "Die geschützte Anmeldung im Launcher erfordert derzeit Windows.",
     "Per ora l’accesso protetto al launcher richiede Windows.",
-    "Chronione logowanie w programie uruchamiającym wymaga obecnie systemu Windows.",
+    "Chronione logowanie w launcherze wymaga obecnie systemu Windows.",
     "Защищённый вход в лаунчер пока доступен только в Windows.",
     "ランチャーの保護されたログイン機能には、現在Windowsが必要です。"
   ],
@@ -265,7 +265,7 @@
     "Le lanceur ne prend pas en charge ce mode de connexion. Reconnectez-vous.",
     "Der Launcher unterstützt diese Anmeldung nicht. Melde dich erneut an.",
     "Il launcher non supporta questo accesso. Accedi di nuovo.",
-    "Program uruchamiający nie obsługuje tej metody logowania. Zaloguj się ponownie.",
+    "Launcher nie obsługuje tej metody logowania. Zaloguj się ponownie.",
     "Лаунчер не поддерживает этот способ входа. Войдите снова.",
     "ランチャーはこのログイン方式に対応していません。再度ログインしてください。"
   ],
@@ -275,7 +275,7 @@
     "Les identifiants Discord du lanceur nécessitent HTTPS.",
     "Die Discord-Anmeldedaten des Launchers erfordern HTTPS.",
     "Le credenziali Discord del launcher richiedono HTTPS.",
-    "Dane logowania przez Discord w programie uruchamiającym wymagają HTTPS.",
+    "Dane logowania przez Discord w launcherze wymagają HTTPS.",
     "Для передачи данных входа через Discord в лаунчере требуется HTTPS.",
     "ランチャーでDiscordの認証情報を使用するにはHTTPSが必要です。"
   ],
@@ -295,7 +295,7 @@
     "Votre session sur le lanceur a expiré. Reconnectez-vous avec Discord.",
     "Deine Anmeldung im Launcher ist abgelaufen. Melde dich erneut mit Discord an.",
     "La sessione del launcher è scaduta. Accedi di nuovo con Discord.",
-    "Sesja w programie uruchamiającym wygasła. Zaloguj się ponownie przez Discord.",
+    "Sesja w launcherze wygasła. Zaloguj się ponownie przez Discord.",
     "Срок действия сеанса в лаунчере истёк. Войдите через Discord снова.",
     "ランチャーのログイン期限が切れました。Discordで再度ログインしてください。"
   ],
@@ -315,7 +315,7 @@
     "Le fichier des paramètres du lanceur est trop volumineux.",
     "Die Einstellungsdatei des Launchers ist zu groß.",
     "Il file delle impostazioni del launcher è troppo grande.",
-    "Plik ustawień programu uruchamiającego jest zbyt duży.",
+    "Plik ustawień launchera jest zbyt duży.",
     "Файл настроек лаунчера слишком большой.",
     "保存されたランチャーの設定ファイルが大きすぎます。"
   ],
@@ -325,7 +325,7 @@
     "Paramètres du lanceur non valides.",
     "Ungültige Launcher-Einstellungen.",
     "Impostazioni del launcher non valide.",
-    "Nieprawidłowe ustawienia programu uruchamiającego.",
+    "Nieprawidłowe ustawienia launchera.",
     "Некорректные настройки лаунчера.",
     "ランチャーの設定が無効です。"
   ],

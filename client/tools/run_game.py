@@ -109,6 +109,7 @@ def main():
     if game_running():
         notify("The game is already running. Close it before starting another one.")
         return 2
+    launcher.settle_upscaler()
     log, output = open_run_log(launcher)
     if output is None:
         return subprocess.call(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL)
@@ -142,4 +143,4 @@ if __name__ == "__main__":
     except BaseException as error:
         report_failure(error)
         raise
-# Stragglers Online changes on 2026-12-20. See CHANGES.md.
+# Stragglers Online changes on 2026-12-20, 2026-12-27. See CHANGES.md.

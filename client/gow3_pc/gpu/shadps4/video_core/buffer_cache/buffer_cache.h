@@ -12,6 +12,7 @@
 
 #include "gow3_copy.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <bitset>
@@ -277,8 +278,11 @@ public:
     /// them (the guest refills the buffer; see Rasterizer::ReadBackEopResults).
     /// gow3: `never_protect`: the pages stay accessible whatever the readback mode (results
     /// the guest reads only after a fence written when they land).
+    /// `gates_fences` false: end-of-pipe fences recorded after it do not wait for it
+    /// (Rasterizer::ReadBackEopResults, GOW3_LATE_RESULTS).
     void DownloadRangesAsync(std::span<const std::pair<VAddr, u64>> ranges, bool protect = false,
-                             bool yield_to_cpu = false, bool never_protect = false);
+                             bool yield_to_cpu = false, bool never_protect = false,
+                             bool gates_fences = true);
 
     /// gow3 diagnostics (GOW3_CLOTH_PEEK=1): copies the GPU's data of [address, size) into a
     /// staging buffer (guest memory untouched); PollPeeks scans finished copies for exploded
@@ -329,6 +333,19 @@ public:
 
     /// Return true when a region is modified from the CPU
     [[nodiscard]] bool IsRegionCpuModified(VAddr addr, size_t size);
+
+    /// gow3 23 Dec 2026, any thread: whether the recording thread last served this read-only range
+    /// from the arena (UseArenaForStatic). Copying it per bind is wasted work then. A guess: a
+    /// range that has just been demoted is streamed by the recording thread, as when unknown.
+    [[nodiscard]] bool IsKnownStatic(VAddr device_addr, u64 size) const noexcept {
+        const u64 key = StaticRangeKey(device_addr, size);
+        return known_static[StaticRangeSlot(key)].load(std::memory_order_relaxed) == key;
+    }
+    /// The same for a range the CPU rewrote after it had been taken for a static one.
+    [[nodiscard]] bool IsKnownDynamic(VAddr device_addr, u64 size) const noexcept {
+        const u64 key = StaticRangeKey(device_addr, size);
+        return known_static[StaticRangeSlot(key)].load(std::memory_order_relaxed) == ~key;
+    }
 
     /// Return true when a region is modified from the GPU
     [[nodiscard]] bool IsRegionGpuModified(VAddr addr, size_t size);
@@ -456,6 +473,15 @@ private:
     // (a newcomer whose slot holds an active range streams instead).
     static constexpr u32 StaticRangeBits = 16;
     std::vector<StaticRange> static_ranges = std::vector<StaticRange>(1u << StaticRangeBits);
+    static constexpr u64 StaticRangeKey(VAddr device_addr, u64 size) noexcept {
+        return device_addr ^ (size << 44);
+    }
+    static constexpr u64 StaticRangeSlot(u64 key) noexcept {
+        return (key * 0x9E3779B97F4A7C15ull) >> (64 - StaticRangeBits);
+    }
+    /// What static_ranges says of each slot, for other threads: the key of a range in the arena,
+    /// the complement of a demoted one's, 0 for neither (IsKnownStatic, IsKnownDynamic).
+    std::unique_ptr<std::atomic<u64>[]> known_static{new std::atomic<u64>[1u << StaticRangeBits]{}};
     u64 static_binds = 0, static_bytes = 0, static_promoted = 0, static_demoted = 0;
     /// 0: stream it; 1: arena, synchronize (first use); 2: arena, already uploaded and clean.
     int UseArenaForStatic(VAddr device_addr, u32 size);
@@ -827,6 +853,7 @@ private:
         bool watching = false; ///< `watched` is read-protected (from the first poll after submission)
         bool yield_to_cpu = false; ///< see DownloadRangesAsync
         bool open = false; ///< gow3: never protected (fence-gated results), in open_readback_ranges
+        bool gates_fences = true; ///< gow3: fences wait for it (DeferUntilLastReadback)
         /// gow3: run once the data is in guest memory (fence labels of ray-cast batches).
         std::vector<std::function<void()>> on_landed;
         /// gow3 tests (GOW3_TEST_READBACK_LAG): when it was queued.
@@ -887,11 +914,15 @@ public:
     /// keeps feeding the GPU meanwhile (GOW3_LAND_ON_GUEST).
     [[nodiscard]] u64 WatchingTick(VAddr page) const;
 
-    /// gow3: runs `fn` (GPU thread) when the newest pending readback has landed in guest memory;
-    /// false when no readback is pending. Ray-cast batches' end-of-pipe fences: the guest reads
+    /// gow3: runs `fn` (GPU thread) when the newest pending readback that fences wait for (or that
+    /// earlier ones already wait for) has landed in guest memory; false when there is none. Ray-cast batches' end-of-pipe fences: the guest reads
     /// the results once it sees the fence, so the fence is written after them (as on the console,
     /// where the GPU writes both in order), not when the command is recorded.
     bool DeferUntilLastReadback(std::function<void()> fn, VAddr label, u64 value = 0, u32 bytes = 0);
+    /// Stragglers: whether that has a readback to wait for.
+    bool FencesWait() const {
+        return std::ranges::any_of(pending_readbacks, [](const auto& r) { return r.gates_fences || !r.on_landed.empty(); });
+    }
     /// The readback a deferred fence at `address` (4 bytes) waits for. A GPU wait (WAIT_REG_MEM)
     /// on such a fence lands that readback first (LandReadbacks), as the GPU would execute the
     /// fence before the wait. Counting the value as written instead let the GPU thread run past
@@ -1015,3 +1046,4 @@ private:
 };
 
 } // namespace VideoCore
+// Stragglers Online changes on 2026-12-27. See CHANGES.md.
