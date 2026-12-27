@@ -45,7 +45,7 @@
 
 ## Client source
 
-[Browse the 0.6.7-beta.5 preview source](client/) or read the [build instructions](client/README.md). The [regular RecompLauncher release](https://github.com/tin0-lin0/stragglers-releases/releases/tag/v0.6.7-beta.2) stays on 0.6.7-beta.2 with its [own source snapshot](https://github.com/tin0-lin0/stragglers-releases/tree/3d85a9cb0fbc743823bba8a0bfefecf7c17452da/client).
+[Browse the 0.6.7-beta.5 preview source](client/) or read the [build instructions](client/README.md). The [regular RecompLauncher release](https://github.com/tin0-lin0/stragglers-releases/releases/tag/v0.6.7-beta.4) stays on 0.6.7-beta.4 with its [own source snapshot](https://github.com/tin0-lin0/stragglers-releases/tree/19d490bcd46d133b586b5e228890848c8d768a4c/client).
 
 On Windows, use a short checkout path or clone with `git clone -c core.longpaths=true https://github.com/tin0-lin0/stragglers-releases.git` for the longer shader filenames.
 
