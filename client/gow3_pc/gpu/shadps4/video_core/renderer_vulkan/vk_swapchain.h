@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <functional>
 #include <mutex>
 #include <vector>
 #include "common/types.h"
@@ -96,6 +97,13 @@ public:
         return needs_hdr;
     }
 
+    /// gow3 20 Oct 2026: presents on their own queue (Instance::SeparatePresentQueue) take that
+    /// queue's lock only; on the graphics queue the submit lock, as before.
+    static std::mutex& PresentLock(const Instance& instance);
+
+    /// Stragglers: waits until the presenting thread's own submissions are done (WaitIdle).
+    std::function<void()> finish_presents;
+
 private:
     /// Selects the best available swapchain image format
     void FindPresentFormat();
@@ -108,6 +116,11 @@ private:
 
     /// Destroys current swapchain resources
     void Destroy();
+
+    /// Stragglers: waits for the device with every queue locked. Vulkan asks for that, and the GPU thread submits all
+    /// the time: on a new size or VSync the driver could lose the device, seen with a loading screen's many frames.
+    /// The caller holds neither the submit nor the present lock.
+    void WaitIdle();
 
     /// Performs creation of image views and framebuffers from the swapchain images
     void SetupImages();
@@ -142,3 +155,4 @@ private:
 };
 
 } // namespace Vulkan
+// Stragglers Online changes on 2026-12-28. See CHANGES.md.

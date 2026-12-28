@@ -496,6 +496,9 @@ add_executable(graphics-settings-test EXCLUDE_FROM_ALL ../tests/test_graphics_se
     shim/gow3_settings.cpp)
 target_include_directories(graphics-settings-test PRIVATE shim)
 target_compile_options(graphics-settings-test PRIVATE -UNDEBUG)
+add_executable(late-results-test EXCLUDE_FROM_ALL ../tests/test_late_results.cpp)
+target_include_directories(late-results-test PRIVATE shim)
+target_compile_options(late-results-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
 add_executable(actor-hook-test EXCLUDE_FROM_ALL ../tests/test_actor_hook.cpp)
 target_include_directories(actor-hook-test PRIVATE shim)
 target_compile_options(actor-hook-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
@@ -506,6 +509,12 @@ add_executable(page-state-test EXCLUDE_FROM_ALL ../tests/test_page_state.cpp)
 target_include_directories(page-state-test PRIVATE ../tests/stubs shim shadps4)
 target_link_libraries(page-state-test PRIVATE Boost::headers)
 target_compile_options(page-state-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
+
+# When the frame limit is lifted while a Factions match loads (gow3_loading.h).
+add_executable(loading-test EXCLUDE_FROM_ALL ../tests/test_loading.cpp shim/gow3_loading.cpp)
+target_include_directories(loading-test PRIVATE shim)
+target_compile_features(loading-test PRIVATE cxx_std_20)
+target_compile_options(loading-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
 
 add_executable(fsr4-bench EXCLUDE_FROM_ALL tools/fsr4_bench.cpp
     shadps4/video_core/renderer_vulkan/fsr411/fsr411.cpp)
@@ -524,4 +533,4 @@ if (WIN32)
         endif()
     endforeach()
 endif()
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-25, 2026-12-26, 2026-12-27. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28. See CHANGES.md.

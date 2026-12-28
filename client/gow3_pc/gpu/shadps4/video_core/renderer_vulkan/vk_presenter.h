@@ -103,6 +103,12 @@ public:
     Frame* PrepareBlankFrame(bool present_thread);
 
     void Present(Frame* frame, bool is_reusing_frame = false, bool is_game_frame = true);
+    /// Stragglers: whether the GPU has finished drawing `frame` (any thread).
+    [[nodiscard]] bool FrameDone(const Frame* frame) const;
+    /// Gives a prepared frame back without showing it. Any thread.
+    void Drop(Frame* frame);
+    /// Whether the display has let go of the frame shown last. Only while no frame is being presented.
+    [[nodiscard]] bool ShownFrameDone() const;
     /// gow3: a black frame with the loading screen (Gow3Overlay::SetLoading) only.
     void PresentLoadingFrame();
     Frame* PrepareLastFrame();
@@ -145,3 +151,4 @@ private:
 };
 
 } // namespace Vulkan
+// Stragglers Online changes on 2026-12-28. See CHANGES.md.

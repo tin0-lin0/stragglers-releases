@@ -21,9 +21,11 @@
 #include <sys/resource.h>
 #endif
 #include "common/assert.h"
+#include "gow3_late_results.h"
 #include "gow3_toggles.h"
 #include "gow3_settings.h"
 #include "gow3_graphics.h"
+#include "gow3_loading.h"
 #include "video_core/renderer_vulkan/vk_frame_capture.h"
 #include "common/debug.h"
 #include "common/thread.h"
@@ -383,12 +385,42 @@ static void LogFrameEvent(char kind) {
     }
 }
 
+namespace {
+bool MovieActive(std::chrono::steady_clock::time_point now);
+}
+
 void VideoOutDriver::Flip(const Request& req) {
     LogFrameEvent('P');
+    // Stragglers: a loading screen's frames do not wait for the display (VSync), the load goes forward with each of
+    // them: while the display still has the last one, the next is not shown (gow3_loading.h). Nobody else hands frames
+    // to the swap thread, so with nothing under way there it stays that way during the last question. A movie's frames
+    // are all shown, it runs at 60 Hz anyway.
+    const bool drop = separate_swap && Gow3Loading::Lifted() && !MovieActive(std::chrono::steady_clock::now()) && ([this] {
+        std::scoped_lock lock{swap_mutex};
+        return swap_busy || !swap_queue.empty();
+    }() || !presenter->ShownFrameDone());
+    if (drop) {
+        presenter->Drop(req.frame);
+    } else
     // Update HDR status before presenting, then present the frame (gow3: on the swap thread).
     RunPresenter([this, frame = req.frame, hdr = req.port->is_hdr] {
         presenter->SetHDR(hdr);
+        if (Gow3LateResults::GetMode() != Gow3LateResults::Mode::Auto) {
+            presenter->Present(frame);
+            return;
+        }
+        // Stragglers: a frame the GPU has finished and that still waits here for a good part of the time between
+        // two frames is held back by the screen: VSync, the driver's limit or the Steam Deck's own. Presenting also
+        // blocks while the GPU is the bottleneck, but then the frame is not finished yet. With the screen holding
+        // the frames this thread waits nearly all the time, so two thirds leave other short waits out.
+        using Clock = std::chrono::steady_clock;
+        static Clock::time_point last{};
+        const bool done = presenter->FrameDone(frame);
+        const auto start = Clock::now();
         presenter->Present(frame);
+        const auto end = Clock::now();
+        screen_paces.store(done && (end - start) * 3 >= (end - last) * 2, std::memory_order_relaxed);
+        last = end;
     });
     Vulkan::FrameCapture::OnFlip(req.index >= 0 ? req.port->buffer_slots[req.index].address_left
                                                 : 0);
@@ -946,7 +978,17 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
     // The menu's limit also applies with the frame rate unlocked (GOW3_VBLANK_HZ=0,
     // 480 Hz vblank); only an explicit GOW3_FPS_LIMIT fixes it.
     const bool fixed_limit = std::getenv("GOW3_FPS_LIMIT") != nullptr;
+    // gow3 26 Nov 2026: while the game's loading screen is up the limit is lifted (the load
+    // goes forward per frame; gow3_loading.h). GOW3_LOADING_UNCAP=0 keeps it.
+    const auto loading_screen = [] {
+        return Gow3Loading::Active(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                       std::chrono::steady_clock::now().time_since_epoch())
+                                       .count());
+    };
     const auto current_limit = [&] {
+        if (loading_screen()) {
+            return Gow3Loading::FrameLimit();
+        }
         const auto& s = Gow3Settings::Get();
         return fixed_limit ? EmulatorSettings.GetFrameLimit()
                            : u32(Gow3Graphics::PresentLimit(s.fps_limit));
@@ -957,6 +999,29 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
     auto next_flip = std::chrono::steady_clock::now();
     std::printf("VideoOut: vblank %u Hz, frame limit %u FPS\n",
                 EmulatorSettings.GetVblankFrequency(), frame_limit);
+
+    // Stragglers: whether a limit holds the game's frames back, for the late results. Called with the time a frame is
+    // taken, before next_flip moves on: it was there for its turn, or the screen holds the frames back. Without a limit
+    // of ours only the screen can.
+    Gow3LateResults::HoldSwitch hold;
+    const auto set_wait = [](bool wait) {
+        if (Gow3LateResults::wait_at_limit.exchange(wait, std::memory_order_relaxed) != wait) {
+            static u32 changes = 0;
+            if (++changes <= 60 || changes % 20 == 0) {
+                std::printf("Late results: %s (change %u)\n",
+                            wait ? "a limit is held, the end of a frame waits for them"
+                                 : "the limit is not held, the end of a frame does not wait for them", changes);
+                std::fflush(stdout);
+            }
+        }
+    };
+    const auto note_flip = [&](std::chrono::steady_clock::time_point now) {
+        if (Gow3LateResults::GetMode() != Gow3LateResults::Mode::Auto || Gow3Loading::Lifted()) {
+            return; // loading: the loop below
+        }
+        const bool ready = frame_limit && hold.Ready(now - next_flip, frame_period);
+        set_wait(hold.Update(ready || screen_paces.load(std::memory_order_relaxed), now));
+    };
 
     const auto receive_request = [this] -> Request {
         std::scoped_lock lk{mutex};
@@ -982,7 +1047,7 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
     // and lower limits keep the fast vblank (frames shown as soon as they are done).
     const bool adaptive_vblank = EmulatorSettings.GetVblankFrequency() == 480;
     const auto paced_period = [&](u32 limit) {
-        if (!adaptive_vblank) {
+        if (!adaptive_vblank || loading_screen()) {
             return base_period;
         }
         static const double refresh = Gow3DisplayRefreshRate();
@@ -1052,6 +1117,10 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
 #endif
 
     while (!token.stop_requested()) {
+        // Stragglers: from the first moment of a loading screen on, also before it has presented a frame.
+        if (Gow3Loading::Lifted() && Gow3LateResults::GetMode() == Gow3LateResults::Mode::Auto) {
+            set_wait(hold.Loading(std::chrono::steady_clock::now()));
+        }
         if (const u32 limit = current_limit(); limit != frame_limit) {
             frame_limit = limit;
             frame_period = limit ? std::chrono::nanoseconds(1000000000 / limit) : std::chrono::nanoseconds(0);
@@ -1117,6 +1186,9 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
         const bool flip_slot = movie || !frame_limit || now >= next_flip;
         if (flip_slot && vblank_status.count % (main_port.flip_rate + 1) == 0) {
             const auto request = receive_request();
+            if (request && !movie) {
+                note_flip(now);
+            }
             if (request && frame_limit) {
                 next_flip = std::max(next_flip + frame_period, now - frame_period);
             }
@@ -1130,6 +1202,7 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
                 }
             } else {
                 Flip(request);
+                Gow3Loading::NoteFrame();
                 FRAME_END;
             }
         }
@@ -1177,8 +1250,10 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
                 const auto now = std::chrono::steady_clock::now();
                 const auto request = receive_request();
                 if (request) {
+                    note_flip(now);
                     next_flip = std::max(next_flip + frame_period, now - frame_period);
                     Flip(request);
+                    Gow3Loading::NoteFrame();
                     FRAME_END;
                 }
             }
@@ -1204,8 +1279,10 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
             const auto now = std::chrono::steady_clock::now();
             const auto request = receive_request();
             if (request) {
+                note_flip(now);
                 next_flip = std::max(next_flip + frame_period, now - frame_period);
                 Flip(request);
+                Gow3Loading::NoteFrame();
                 FRAME_END;
             }
         }
@@ -1214,3 +1291,4 @@ void VideoOutDriver::PresentThread(std::stop_token token) {
 }
 
 } // namespace Libraries::VideoOut
+// Stragglers Online changes on 2026-12-28. See CHANGES.md.

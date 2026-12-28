@@ -151,7 +151,6 @@ The transport supports multiple peers and rooms with capacity eight. The normal
 start minimum is six; an explicitly configured test server can use two or four.
 Client 0.4 supports all three settings. A server change requires a game relaunch,
 not another download. Client 0.3 cannot join a server configured for four.
-Six/eight-player voting, loading and gameplay still require human acceptance.
 Allow higher-ping matches is ON by default from 0.6.0. It widens the generated
 search criteria sooner, with a final strict ceiling of 400 ms peer RTT through
 the relay. Turn it off before launch to restore the original policy. It can help
@@ -204,17 +203,15 @@ UPnP is optional for relay play. There is no universal "outbound UDP enabled" fl
 
 The existing LAN prototype supports two PCs on a trusted private IPv4 network.
 Profiles now upload/download through the helper and persist on a matching updated
-server. Open log shows loaded/saved revisions. Game profile bytes remain opaque;
-rank/clan restoration needs an in-game save/relaunch test. Old unsaved progression
-is not imported automatically. No server means no confirmed save.
+server. Open log shows loaded/saved revisions. Old unsaved progression is not
+imported automatically. No server means no confirmed save.
 An updated relay-enabled server selects encrypted Internet UDP transport
 automatically. Use its HTTPS URL. The helper checks UDP reachability before launch
 and shows client-to-relay RTT in Open log. This mode needs no client router port
 forwarding or VPN. If the network blocks outbound UDP, the check fails; TCP
 gameplay fallback and automatic hole punching/UPnP are not implemented.
-The 0.2 sign-in build passed a two-player Internet playtest. This 0.3 dynamic
-transport needs a new end-to-end gameplay check. Use one client per PC; running
-multiple clients on the same PC is not supported by this helper's local ports.
+Use one client per PC; running multiple clients on the same PC is not supported
+by this helper's local ports.
 The old cloud deployment does not gain relay support merely by updating clients.
 The multiplayer beta has no one-hour launcher limit. The game's own
 inactivity rules still apply.

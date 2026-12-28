@@ -13,6 +13,7 @@
 #include "imgui/renderer/imgui_core.h"
 #include "sdl_window.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
+#include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_swapchain.h"
 
 namespace Vulkan {
@@ -105,12 +106,7 @@ void Swapchain::SetHDR(bool hdr) {
         return;
     }
 
-    auto result = instance.GetDevice().waitIdle();
-    if (result != vk::Result::eSuccess) {
-        LOG_WARNING(ImGui, "Failed to wait for Vulkan device idle on mode change: {}",
-                    vk::to_string(result));
-    }
-
+    WaitIdle();
     needs_hdr = hdr;
     Recreate(width, height);
     ImGui::Core::OnSurfaceFormatChange(needs_hdr ? SURFACE_FORMAT_HDR.format
@@ -236,10 +232,7 @@ void Swapchain::UpdateVsync() {
     if (Gow3Settings::Get().vsync == vsync) {
         return;
     }
-    if (const auto result = instance.GetDevice().waitIdle(); result != vk::Result::eSuccess) {
-        LOG_WARNING(Render_Vulkan, "Failed to wait for the device before a VSync change: {}",
-                    vk::to_string(result));
-    }
+    WaitIdle();
     FindPresentMode();
     Recreate(width, height);
 }
@@ -277,13 +270,30 @@ void Swapchain::SetSurfaceProperties() {
     }
 }
 
+std::mutex& Swapchain::PresentLock(const Instance& instance) {
+    static std::mutex present_queue_mutex;
+    return instance.SeparatePresentQueue() ? present_queue_mutex : Scheduler::submit_mutex;
+}
+
+void Swapchain::WaitIdle() {
+    // First without the locks: the last present may wait for a frame whose drawing the GPU thread still has to submit.
+    if (finish_presents) {
+        finish_presents();
+    }
+    std::mutex& present_mutex = PresentLock(instance);
+    std::unique_lock present_lock{present_mutex};
+    std::unique_lock submit_lock{Scheduler::submit_mutex, std::defer_lock};
+    if (&present_mutex != &Scheduler::submit_mutex) {
+        submit_lock.lock();
+    }
+    if (const auto result = instance.GetDevice().waitIdle(); result != vk::Result::eSuccess) {
+        LOG_WARNING(Render_Vulkan, "Failed to wait for device to become idle: {}", vk::to_string(result));
+    }
+}
+
 void Swapchain::Destroy() {
     vk::Device device = instance.GetDevice();
-    const auto wait_result = device.waitIdle();
-    if (wait_result != vk::Result::eSuccess) {
-        LOG_WARNING(Render_Vulkan, "Failed to wait for device to become idle: {}",
-                    vk::to_string(wait_result));
-    }
+    WaitIdle();
 
     for (auto& image_view : images_view) {
         device.destroyImageView(image_view);
@@ -365,3 +375,4 @@ void Swapchain::SetupImages() {
 }
 
 } // namespace Vulkan
+// Stragglers Online changes on 2026-12-28. See CHANGES.md.

@@ -113,6 +113,8 @@ STARTUP = [
         ("Menos esperas entre estágios", "GOW3_FEWER_DRAINS", "1", "0", True),
         ("Busca de dados sem bloquear", "GOW3_FETCH_NO_BLOCK", "1", "0", True),
         ("Timer de 1 ms", "GOW3_TIMER_RES", "1", "0", True),
+        # Loads go forward per loading-screen frame (gow3_pc/gpu/shim/gow3_loading.h); off: loading screens keep the frame limit.
+        ("Telas de loading sem limite de FPS (carrega mais rápido)", "GOW3_LOADING_UNCAP", "1", "0", True),
         ("Sem limitação de energia", "GOW3_POWER_THROTTLE", "0", "1", True),
         ("Condition variables rápidas", "GOW3_FUTEX_COND", "1", "0", True),
         ("Reaproveitar buffers de draws", "GOW3_PREP_POOL", "1", "0", True),
@@ -801,6 +803,15 @@ DEBUG_TEXT = {
         'Warstwy HUD do krawędzi ekranu (ultrawide)',
         'Слои HUD до краёв экрана (ultrawide)',
         'HUDのレイヤーを画面端まで表示 (ウルトラワイド)'),
+    'Telas de loading sem limite de FPS (carrega mais rápido)': (
+        'Loading screens without the FPS limit (faster loads)',
+        'Pantallas de carga sin límite de FPS (carga más rápida)',
+        'Écrans de chargement sans limite de FPS (chargement plus rapide)',
+        'Ladebildschirme ohne FPS-Limit (schnelleres Laden)',
+        'Schermate di caricamento senza limite di FPS (caricamento più rapido)',
+        'Ekrany ładowania bez limitu FPS (szybsze wczytywanie)',
+        'Экраны загрузки без ограничения FPS (быстрее загрузка)',
+        'ロード画面で FPS 制限を解除 (ロードが速くなる)'),
 }
 
 # Controls window: the keyboard and mouse maps the game reads from tlou.ini (key_map, mouse_map:
@@ -3592,4 +3603,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28. See CHANGES.md.

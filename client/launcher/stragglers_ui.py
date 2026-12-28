@@ -20,6 +20,10 @@ from stragglers_i18n import translator
 # The runtime's exit code when the game's image in memory is wrong, also after reading it again (gow3_pc/src/probe.c).
 GAME_NOT_LOADED = 24
 NOT_LOADED_TEXT = 'The game did not load correctly. Please start it again. If this keeps happening, download Stragglers again.'
+# The game's executable is not the one the changes for a private lobby were made for (tools/probe_tlou.py).
+LOBBY_NOT_POSSIBLE = 25
+LOBBY_NOT_POSSIBLE_TEXT = 'This game version cannot play in a private lobby, so the game was not started. Leave the lobby on the website to play publicly.'
+PRIVATE_LOBBY_TEXT = "You are in a private lobby. These matches don't count: rank, supplies, clan and leaderboard stay as they are. Leave the lobby on the website to play publicly."
 # Beside the runtime's log while the game runs without its red-zone table (tools/probe_tlou.py, gow3_pc/src/probe.c).
 UNPROTECTED_FILE = 'red-zone.bin.off'
 UNPROTECTED_TEXT = 'The game is running without a crash protection. You can play, but it may crash more often.'
@@ -535,4 +539,4 @@ class ReleaseView:
         self.notes=tk.Text(frame,wrap='word',font=('Segoe UI',10),padx=10,pady=10)
         self.notes.pack(fill='both',expand=True)
         self.render_notes(); self.sync()
-# Stragglers Online changes on 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27. See CHANGES.md.
+# Stragglers Online changes on 2026-11-17, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28. See CHANGES.md.

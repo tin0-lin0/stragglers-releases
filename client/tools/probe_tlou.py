@@ -406,6 +406,37 @@ FIXES = {
     "presence-mutex": [(0x9AA935, "E8F6712D00", "0F1F440000")],
 }
 
+# 27 Dec 2026: matches in a private lobby do not count, as the game's own private matches never did. The game asks
+# "is this public matchmaking?" (0x418450, the state at 0x15DEF40) or "does this match have progress?" (0x3F0420, the
+# kind of game at 0x15DF2B0 is 1, public) wherever it counts, but also to let players in late, to handle lost connections
+# and to search for the next match. A lobby uses the public search, so both states have to stay. Only the counting places
+# get the answer no instead (xor eax, eax and a 3-byte nop for the call). They were found by looking at every place that
+# writes into the save. All or none, and only when the server says that this start belongs to a lobby
+# (TLOU_PRIVATE_MATCHES=1, factions_client.py). The save itself goes on, so loadouts and outfits stay.
+PRIVATE_MATCHES = "private-matches"
+_NOT_PUBLIC = "31C00F1F00"
+PRIVATE_MATCHES_PATCH = [
+    (0x3798C8, "E883EB0900", _NOT_PUBLIC),   # end of a match: wins, totals, leaderboard reports, the clan's day
+    (0x379500, "E84BEF0900", _NOT_PUBLIC),   # leaving early: a clan day without supplies
+    (0x37A499, "740E", "EB0E"),              # the page with the clan's day: straight to the next search instead
+    (0x3A746D, "E8DE0F0700", _NOT_PUBLIC),   # counters during a match, two groups
+    (0x3A751D, "E82E0F0700", _NOT_PUBLIC),
+    (0x3B756D, "E8DE0E0600", _NOT_PUBLIC),   # matches begun and not finished, two places
+    (0x3B75BD, "E88E0E0600", _NOT_PUBLIC),
+    (0x386031, "E81A240900", _NOT_PUBLIC),   # four single counters
+    (0x3B2E61, "E8EA550600", _NOT_PUBLIC),
+    (0x3D75B1, "E89A0E0400", _NOT_PUBLIC),
+    (0x41609E, "E8AD230000", _NOT_PUBLIC),
+    (0x3CDDE4, "E837260200", _NOT_PUBLIC),   # progress of the clan's mission, two places
+    (0x3CE7CC, "E84F1C0200", _NOT_PUBLIC),
+    (0x3CD18A, "E891320200", _NOT_PUBLIC),   # a player's totals by kind
+    (0x3CD559, "E8C22E0200", _NOT_PUBLIC),   # two single counters
+    (0x3CFF7C, "E89F040200", _NOT_PUBLIC),
+    (0x3E18B0, "E89B6B0300", _NOT_PUBLIC),   # the host adds one to a counter of a player it removes
+    (0x3F9E90, "740C", "9090"),              # matches begun: only public ones, so never here
+    (0x3F7EEF, "0F94C1", "B10190"),          # a counter that leaves private matches out: always as in one
+]
+
 
 def image_patches(elf_path, out_path, patches, applied=None):
     """Writes the chosen changes ({name: changes}, from CHEATS and FIXES) as a G3PATCH2 file for
@@ -722,11 +753,17 @@ def main():
             patches[name] = CHEATS[name]
         elif name != "none":
             print(f"Cheats: unknown '{name}' (known: {', '.join(CHEATS)})")
+    private_matches = os.environ.get("TLOU_PRIVATE_MATCHES") == "1"
+    if private_matches:
+        patches[PRIVATE_MATCHES] = PRIVATE_MATCHES_PATCH
     applied = set()
     if patches:
         patch_file = image_patches(out / "eboot.elf", out / "patches.bin", patches, applied)
         if patch_file:
             command += ["--patches", str(patch_file)]
+    if private_matches and PRIVATE_MATCHES not in applied:
+        print("STOP: this game version cannot play uncounted matches in a private lobby. The game was not started.", flush=True)
+        sys.exit(25)   # stragglers_ui.LOBBY_NOT_POSSIBLE
     if size != RENDER_DEFAULT and resolution_patch not in applied:
         size, extra = RENDER_DEFAULT, 0
         choice = upscaler_choice.without_reduction(choice, size)
@@ -816,4 +853,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-# Stragglers Online changes on 2026-11-16, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-26, 2026-12-27. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-18, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-26, 2026-12-27, 2026-12-28. See CHANGES.md.

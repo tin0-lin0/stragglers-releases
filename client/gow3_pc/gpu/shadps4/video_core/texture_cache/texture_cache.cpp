@@ -832,13 +832,23 @@ std::tuple<ImageId, int, int> TextureCache::ResolveOverlap(const ImageInfo& imag
             return {merged_image_id, -1, -1};
         }
 
+        // Stragglers: no longer a stop (below), so the details only the first times. A request answered by a view of
+        // a third image comes here again with every image registered.
+        static u32 kept = 0;
+        if (++kept > 12) {
+            if (kept % 1000 == 0) {
+                std::printf("Texture address shared: %u times, both kept\n", kept);
+                std::fflush(stdout);
+            }
+            return {merged_image_id, -1, -1};
+        }
         // Enhanced debug logging for unreachable case
         // Calculate expected size based on format and dimensions
         u64 expected_size =
             (static_cast<u64>(image_info.size.width) * static_cast<u64>(image_info.size.height) *
              static_cast<u64>(image_info.size.depth) * static_cast<u64>(image_info.num_bits) / 8);
         LOG_ERROR(Render_Vulkan,
-                  "Unresolvable image overlap with equal memory address:\n"
+                  "Two images at one memory address, both are kept:\n"
                   "=== OLD IMAGE (cached) ===\n"
                   "  Address:        {:#x}\n"
                   "  Size:           {:#x} bytes\n"
@@ -2101,4 +2111,4 @@ void TextureCache::DeleteImage(ImageId image_id) {
 }
 
 } // namespace VideoCore
-// Stragglers Online changes on 2026-12-27. See CHANGES.md.
+// Stragglers Online changes on 2026-12-27, 2026-12-28. See CHANGES.md.

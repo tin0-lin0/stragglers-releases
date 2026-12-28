@@ -669,6 +669,26 @@
     "Доступ этого лаунчера отозван. Профиль на сайте не изменился.",
     "このランチャーの認証を取り消しました。ウェブサイトのプロフィールに変更はありません。"
   ],
+  "This game version cannot play in a private lobby, so the game was not started. Leave the lobby on the website to play publicly.": [
+    "Esta versão do jogo não funciona em um lobby privado, por isso o jogo não foi iniciado. Saia do lobby no site para jogar em partidas públicas.",
+    "Esta versión del juego no funciona en una sala privada, así que el juego no se inició. Sal de la sala en el sitio web para jugar en partidas públicas.",
+    "Cette version du jeu ne fonctionne pas dans un salon privé, le jeu n’a donc pas été lancé. Quittez le salon sur le site web pour jouer en partie publique.",
+    "Diese Spielversion funktioniert nicht in einer privaten Lobby, deshalb wurde das Spiel nicht gestartet. Verlass die Lobby auf der Website, um öffentlich zu spielen.",
+    "Questa versione del gioco non funziona in una lobby privata, quindi il gioco non è stato avviato. Esci dalla lobby sul sito web per giocare in partite pubbliche.",
+    "Ta wersja gry nie działa w prywatnej poczekalni, dlatego gra nie została uruchomiona. Opuść poczekalnię na stronie internetowej, aby grać w meczach publicznych.",
+    "Эта версия игры не работает в приватном лобби, поэтому игра не запущена. Выйдите из лобби на сайте, чтобы играть в публичных матчах.",
+    "このバージョンのゲームはプライベートロビーでは遊べないため、ゲームを起動しませんでした。公開マッチで遊ぶには、ウェブサイトでロビーから退出してください。"
+  ],
+  "You are in a private lobby. These matches don't count: rank, supplies, clan and leaderboard stay as they are. Leave the lobby on the website to play publicly.": [
+    "Você está em um lobby privado. Estas partidas não contam: patente, suprimentos, clã e ranking continuam iguais. Saia do lobby no site para jogar em partidas públicas.",
+    "Estás en una sala privada. Estas partidas no cuentan: el rango, los suministros, el clan y la clasificación no cambian. Sal de la sala en el sitio web para jugar en partidas públicas.",
+    "Vous êtes dans un salon privé. Ces parties ne comptent pas : le rang, les provisions, le clan et le classement restent inchangés. Quittez le salon sur le site web pour jouer en partie publique.",
+    "Du bist in einer privaten Lobby. Diese Matches zählen nicht: Rang, Vorräte, Clan und Rangliste bleiben, wie sie sind. Verlass die Lobby auf der Website, um öffentlich zu spielen.",
+    "Sei in una lobby privata. Queste partite non contano: grado, scorte, clan e classifica restano come sono. Esci dalla lobby sul sito web per giocare in partite pubbliche.",
+    "Jesteś w prywatnej poczekalni. Te mecze się nie liczą: ranga, zapasy, klan i ranking pozostają bez zmian. Opuść poczekalnię na stronie internetowej, aby grać w meczach publicznych.",
+    "Вы в приватном лобби. Эти матчи не засчитываются: ранг, припасы, клан и рейтинг не меняются. Выйдите из лобби на сайте, чтобы играть в публичных матчах.",
+    "プライベートロビーに参加中です。ここでのマッチは記録に反映されません。ランク、物資、クラン、ランキングは変わりません。公開マッチで遊ぶには、ウェブサイトでロビーから退出してください。"
+  ],
   "The game did not load correctly. Please start it again. If this keeps happening, download Stragglers again.": [
     "O jogo não foi carregado corretamente. Inicie-o de novo. Se isso continuar acontecendo, baixe o Stragglers novamente.",
     "El juego no se cargó correctamente. Inícialo de nuevo. Si sigue ocurriendo, vuelve a descargar Stragglers.",

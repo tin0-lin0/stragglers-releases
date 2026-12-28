@@ -1,5 +1,26 @@
 STRAGGLERS CLIENT — VERSION HISTORY
 
+0.6.7-beta.6 — Shorter loading
+
+DEVELOPER'S NOTE
+Loading is much shorter, above all in the campaign, and holding a frame rate limit adds less input delay. If anything goes wrong while loading, please send us the log. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in.
+
+WHAT'S NEW
+• Shorter loading screens. In our tests the campaign gained most: one level loaded in 4 instead of 20 seconds. A public match loads a few seconds faster.
+• Less input delay when a frame rate limit is held.
+• Fewer crashes when the window changes its size or VSync is switched.
+• The game no longer calls its old Google Analytics address.
+• The launcher says beside the FSR setting when FSR helps.
+
+KNOWN ISSUE
+The game can crash if you change the window's size many times in a row.
+
+INSTALLATION AND COMPATIBILITY
+Extract into a new folder. Your sign-in, game folders, multiplayer settings and multiplayer progress carry over.
+Campaign saves and the main launcher's settings stay in the old folder. To take them along, copy analysis\tlou-user from the old client folder to the same place in the new one before your first start.
+Keep your previous client folder in case you want to go back.
+You can play together with people on earlier 0.6 versions. Protocol 2 is unchanged.
+
 0.6.7-beta.5 — More speed and FSR 3
 
 DEVELOPER'S NOTE

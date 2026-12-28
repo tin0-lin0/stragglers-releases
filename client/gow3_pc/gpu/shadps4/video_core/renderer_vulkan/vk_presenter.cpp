@@ -15,6 +15,7 @@
 #include "gow3_overlay.h"
 #include "gow3_settings.h"
 #include "gow3_graphics.h"
+#include "gow3_loading.h"
 #include "video_core/renderer_vulkan/vk_temporal_upscaler.h"
 #include "video_core/renderer_vulkan/vk_presenter.h"
 #include "video_core/renderer_vulkan/vk_warmup_inbox.h"
@@ -46,15 +47,6 @@
 #endif
 
 namespace Vulkan {
-
-namespace {
-/// gow3 20 Oct 2026: presents on their own queue (Instance::SeparatePresentQueue) take that
-/// queue's lock only; on the graphics queue the submit lock, as before.
-std::mutex& PresentLock(const Instance& instance) {
-    static std::mutex present_queue_mutex;
-    return instance.SeparatePresentQueue() ? present_queue_mutex : Scheduler::submit_mutex;
-}
-} // namespace
 
 bool CanBlitToSwapchain(const vk::PhysicalDevice physical_device, vk::Format format) {
     const vk::FormatProperties props{physical_device.getFormatProperties(format)};
@@ -149,6 +141,7 @@ Presenter::Presenter(Frontend::WindowSDL& window_, AmdGpu::Liverpool* liverpool_
       texture_cache{rasterizer->GetTextureCache()} {
     const u32 num_images = swapchain.GetImageCount();
     const vk::Device device = instance.GetDevice();
+    swapchain.finish_presents = [this] { present_scheduler.Finish(); };
 
     // Create presentation frames.
     present_frames.resize(num_images);
@@ -936,11 +929,27 @@ void Presenter::PresentLoadingFrame() {
     info.AddSignal(swapchain.GetPresentReadySemaphore());
     present_scheduler.Flush(info);
     {
-        std::scoped_lock present_lock{PresentLock(instance)};
+        std::scoped_lock present_lock{Swapchain::PresentLock(instance)};
         swapchain.Present();
     }
     // A few frames a second during start-up: waiting keeps semaphores and the swapchain simple.
     present_scheduler.Finish();
+}
+
+bool Presenter::FrameDone(const Frame* frame) const {
+    const auto [result, tick] = instance.GetDevice().getSemaphoreCounterValue(frame->ready_semaphore);
+    return result == vk::Result::eSuccess && tick >= frame->ready_tick;
+}
+
+bool Presenter::ShownFrameDone() const {
+    return !last_submit_frame ||
+           instance.GetDevice().getFenceStatus(last_submit_frame->present_done) != vk::Result::eNotReady;
+}
+
+void Presenter::Drop(Frame* frame) {
+    std::scoped_lock lock{free_mutex};
+    free_queue.push(frame);
+    free_cv.notify_one();
 }
 
 void Presenter::Present(Frame* frame, bool is_reusing_frame, bool is_game_frame) {
@@ -1119,11 +1128,12 @@ void Presenter::Present(Frame* frame, bool is_reusing_frame, bool is_game_frame)
     scheduler.Flush(info);
 
     // Present to swapchain.
-    {
-        std::scoped_lock present_lock{PresentLock(instance)};
-        if (!swapchain.Present() && window.GetWidth() != 0 && window.GetHeight() != 0) {
-            swapchain.Recreate(window.GetWidth(), window.GetHeight());
-        }
+    const bool current = [&] {
+        std::scoped_lock present_lock{Swapchain::PresentLock(instance)};
+        return swapchain.Present();
+    }();
+    if (!current && window.GetWidth() != 0 && window.GetHeight() != 0) {
+        swapchain.Recreate(window.GetWidth(), window.GetHeight()); // takes the locks itself
     }
 
     free_frame();
@@ -1141,6 +1151,19 @@ Frame* Presenter::GetRenderFrame() {
         std::unique_lock lock{free_mutex};
         free_cv.wait(lock, [this] { return !free_queue.empty(); });
         LOG_DEBUG(Render_Vulkan, "Got render frame, remaining {}", free_queue.size() - 1);
+
+        // Stragglers: with VSync the frame shown last is held until the display has taken it. A loading screen does
+        // not wait for that, another frame is free (driver.cpp Flip).
+        if (Gow3Loading::Lifted()) {
+            const auto held = [this](const Frame* f) {
+                return instance.GetDevice().getFenceStatus(f->present_done) == vk::Result::eNotReady ||
+                       (f->ready_semaphore && !FrameDone(f));
+            };
+            for (size_t i = 1; i < free_queue.size() && held(free_queue.front()); ++i) {
+                free_queue.push(free_queue.front());
+                free_queue.pop();
+            }
+        }
 
         // Take the frame from the queue
         frame = free_queue.front();
@@ -1163,6 +1186,18 @@ Frame* Presenter::GetRenderFrame() {
         if (result == vk::Result::eTimeout) {
             continue;
         }
+    }
+
+    // Stragglers: the fence above says nothing about a frame that was dropped and never presented (Drop). The GPU may
+    // still draw it, and a new size would destroy its image.
+    if (frame->ready_semaphore && !FrameDone(frame)) {
+        const vk::SemaphoreWaitInfo info{
+            .semaphoreCount = 1,
+            .pSemaphores = &frame->ready_semaphore,
+            .pValues = &frame->ready_tick,
+        };
+        const auto drawn = device.waitSemaphores(info, std::numeric_limits<u64>::max());
+        ASSERT_MSG(drawn == vk::Result::eSuccess, "Waiting for a dropped frame failed: {}", vk::to_string(drawn));
     }
 
     if (frame->width != expected_frame_width || frame->height != expected_frame_height ||
@@ -1189,4 +1224,4 @@ void Presenter::SetExpectedGameSize(s32 width, s32 height) {
 }
 
 } // namespace Vulkan
-// Stragglers Online changes on 2026-12-27. See CHANGES.md.
+// Stragglers Online changes on 2026-12-27, 2026-12-28. See CHANGES.md.

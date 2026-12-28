@@ -580,6 +580,13 @@ int main(int argc,char **argv) {
     assert((ntohl(address)>>24)==127);
     uint32_t previous=address;
     assert(net_resolve(resolver,"bad host/name",&address,0,0,0)<0 && address==previous);
+    /* The game's old statistics: no such host, whatever the PC's own resolver says. */
+    check_error(net_resolve(resolver,"www.google-analytics.com",&address,0,0,0),230);
+    check_error(net_resolve(resolver,"WWW.Google-Analytics.com.",&address,0,0,0),230);
+    check_error(net_resolve(resolver,"google-analytics.com",&address,0,0,0),230);
+    assert(address==previous);
+    assert(statistics_host("ssl.google-analytics.com") && !statistics_host("notgoogle-analytics.com") &&
+           !statistics_host("google-analytics.com.example") && !statistics_host("127.0.0.1") && !statistics_host("."));
     assert(net_resolver_destroy(resolver)==0);
     check_error(net_resolve(resolver,"localhost",&address,0,0,0),NET_BADF);
     assert(net_pool_destroy(pool)==0);
@@ -702,4 +709,4 @@ int main(int argc,char **argv) {
     puts("net test: ok (localhost TCP, binary round trip, EOF, DNS, errors, lifecycle)");
     return 0;
 }
-// Stragglers Online changes on 2026-11-16. See CHANGES.md.
+// Stragglers Online changes on 2026-11-16, 2026-12-28. See CHANGES.md.

@@ -437,6 +437,23 @@ static ABI int32_t net_unsupported(void) {
     return net_error(enabled() ? NET_OPNOTSUPP : NET_NETUNREACH);
 }
 
+/* The game's own statistics: at every Factions start it reports "netinit" to Naughty Dog's old Google Analytics
+ * account (eboot 0x3bb183 to 0x3bb2f8). That tells Google the player's address and that they play, for nothing. So the
+ * name does not exist here: the game skips the report and goes on, as without internet (0x9a84a3, 0x3bb19e). */
+static int statistics_host(const char *name) {
+    static const char blocked[]="google-analytics.com";
+    size_t length=strlen(name), size=sizeof(blocked)-1;
+    if (length && name[length-1]=='.') --length;
+    if (length<size) return 0;
+    const char *tail=name+length-size;
+    for (size_t i=0;i<size;++i) {
+        char c=tail[i];
+        if (c>='A' && c<='Z') c=(char)(c+('a'-'A'));
+        if (c!=blocked[i]) return 0;
+    }
+    return length==size || tail[-1]=='.';
+}
+
 /* Synchronous IPv4 resolver. Timeout/retry are currently governed by the host resolver;
  * asynchronous flags are explicitly rejected. Output stays untouched on failure. */
 static ABI int32_t net_resolve(int32_t id,const char *name,void *address,int timeout,int retry,int flags) {
@@ -447,6 +464,10 @@ static ABI int32_t net_resolve(int32_t id,const char *name,void *address,int tim
     if (flags) return net_error(227); /* RESOLVER_ENOSUPPORT */
     NetObject *o=acquire(id,OBJECT_RESOLVER);
     if (!o) return net_error(NET_BADF);
+    if (statistics_host(name)) {
+        printf("Runtime: no request to %s, the game's old statistics\n",name); fflush(stdout);
+        release(o); return net_error(230); /* ENOHOST */
+    }
     struct addrinfo hints={0}, *result=NULL;
     hints.ai_family=AF_INET; hints.ai_socktype=SOCK_STREAM; hints.ai_protocol=IPPROTO_TCP;
     int error=getaddrinfo(name,NULL,&hints,&result);
@@ -937,4 +958,4 @@ static const RuntimeExport exports[]={
     {"sceNetInetPton",net_pton}, {"sceNetInetNtop",net_ntop},
 };
 uintptr_t runtime_net_resolve(const char *name) { return RUNTIME_LOOKUP(exports,name); }
-// Stragglers Online changes on 2026-11-16, 2026-11-17. See CHANGES.md.
+// Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-28. See CHANGES.md.

@@ -264,6 +264,12 @@ def write_peer_roster(path, manifest):
     atomic_file(Path(path), ('\n'.join(lines)+'\n').encode('ascii'))
 
 
+# Development switches that change the running game or its input. Players' matches never take them from
+# outside; the test scripts add theirs after saved_game_environment, in their own code.
+DEVELOPMENT_SWITCHES = ('GOW3_POKE', 'GOW3_TIME_SCALE', 'GOW3_EXEC_WATCH', 'GOW3_EXEC_WATCH_FILE', 'GOW3_PAD_REPLAY',
+                        'TLOU_LAB_START')
+
+
 def saved_game_environment():
     """Use the regular launcher's settings without opening another UI."""
     from run_game import launcher_module
@@ -272,8 +278,11 @@ def saved_game_environment():
     switches = launcher.read_switches()
     env = launcher.game_env(switches, overrides=launcher.read_overrides(),
                             folders=launcher.read_folders(), multiplayer=True)
+    for switch in DEVELOPMENT_SWITCHES:
+        env.pop(switch, None)
     env.setdefault('GOW3_CONFIG', str(launcher.INI))
     # The end of a frame no longer waits for two results the match does not need: steadier frames.
+    # At a held FPS limit it waits again by itself (gow3_late_results.h): late results only add delay there.
     # Multiplayer only, until single player is checked. GOW3_LATE_RESULTS=0 is the way back.
     env.setdefault('GOW3_LATE_RESULTS', '1')
     if switches['profile']:
@@ -328,7 +337,7 @@ def session_changed(original, current):
     """A running game's fixed peer binding cannot adopt a new discovery lease."""
     if original.get('version') == 2:
         # Other players may enter, leave, or restart. Only our own lease is fixed.
-        if any(original.get(k) != current.get(k) for k in ('version', 'mode', 'slot', 'name', 'address', 'session', 'minimum_players')):
+        if any(original.get(k) != current.get(k) for k in ('version', 'mode', 'slot', 'name', 'address', 'session', 'minimum_players', 'matches_count')):
             return True
         return original.get('relay') != current.get('relay')
     keys = ('version', 'slot', 'mode', 'name', 'address', 'peer_name', 'peer_address', 'peer_token')
@@ -392,6 +401,7 @@ def run_session(args, settings, config, trace):
     if modern:
         registration['client_protocol'] = 2
         registration['supported_minimum_players'] = [2, 4, 6]
+        registration['uncounted_matches'] = True   # needed for a private lobby
         endpoint.client_session = registration['client']
     roster_path = profile / ('peers-' + registration['client'] + '.txt')
     stopped = threading.Event(); process = None; profile_bridge = None; relay_client = None
@@ -399,11 +409,13 @@ def run_session(args, settings, config, trace):
     roster_lock = threading.Lock()
     telemetry_file = settings.folder / 'factions-telemetry.json' if modern else data_root(ROOT) / 'analysis/factions-telemetry.json'
     server_sample = None
+    private_lobby = False
     phase = 'connecting' if modern else 'waiting-for-peer'
     def publish_telemetry():
         local = relay_client.telemetry() if relay_client else {'mode': 'direct-lan' if phase == 'running' else 'pending', 'status': phase}
         report = {'version': 1, 'updated_at': time.time(), 'pid': os.getpid(), 'player': name,
                   'server': endpoint.url.geturl(), 'phase': phase, 'local': local, 'server_sample': server_sample}
+        if private_lobby: report['private_lobby'] = True   # the launcher says that these matches do not count
         try: timed(trace, 'telemetry_write', atomic_file, telemetry_file, json.dumps(report, allow_nan=False).encode())
         except OSError: pass  # Diagnostics must never interrupt a match or profile save.
     def telemetry_loop():
@@ -429,6 +441,11 @@ def run_session(args, settings, config, trace):
             if time.monotonic() > deadline: raise RuntimeError("Other PC did not join within ten minutes")
             time.sleep(2)
         env = client_env(manifest, roster_path if modern else None, base=saved_game_environment())
+        env.pop('TLOU_PRIVATE_MATCHES', None)
+        if modern and manifest.get('matches_count') is False:   # said only for a start in a private lobby
+            private_lobby = True
+            env['TLOU_PRIVATE_MATCHES'] = '1'
+            print('Private lobby: these matches do not count. Rank, supplies, clan and leaderboard stay as they are.', flush=True)
         # Public name/logo only; the optional worker starts with the native game.
         env['STRAGGLERS_DISCORD_PRESENCE'] = '1' if config.get('discord_presence', True) is True else '0'
         env.update(voice_environment(config))
@@ -531,4 +548,4 @@ def run_session(args, settings, config, trace):
 if __name__ == "__main__":
     try: sys.exit(main())
     except KeyboardInterrupt: sys.exit(130)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-26, 2026-12-27. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-26, 2026-12-27, 2026-12-28. See CHANGES.md.

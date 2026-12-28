@@ -12,7 +12,7 @@ from build_client_064 import ROOT, VERSION, starter
 from client_inventory import SOURCES, check_inventory
 
 NATIVE = 'gow3_pc/out/gow3-probe.exe'
-RELEASE_DIGEST = 'a3fdcdc78a2e9cbffe82aacf10ca52322d23f46c4d9fdac1e9799b43f9cb3d05'
+RELEASE_DIGEST = 'a1732106f400fe835dd2d7369ccdff83595570e6099f16fafe57a8cf686d1b5b'
 
 
 def validate_name(name):
@@ -44,7 +44,7 @@ def main():
     archive = None
     if args.release:
         if hashlib.sha256(args.release.read_bytes()).hexdigest() != RELEASE_DIGEST:
-            raise ValueError('Expected the original 0.6.7-beta.5 Windows ZIP')
+            raise ValueError('Expected the original 0.6.7-beta.6 Windows ZIP')
         archive = zipfile.ZipFile(args.release)
     output.mkdir(parents=True, exist_ok=False)
     stage = output/'TLOU-Community'
@@ -84,4 +84,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-# Stragglers Online changes on 2026-12-20, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27. See CHANGES.md.
+# Stragglers Online changes on 2026-12-20, 2026-12-21, 2026-12-22, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28. See CHANGES.md.

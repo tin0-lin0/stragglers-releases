@@ -727,6 +727,7 @@ static int mapped(Segment *segments, uint64_t count, uint64_t address, uint64_t 
 }
 extern ABI float gow3_orbs_gain(void *player, float requested);
 extern void gow3_orbs_status(int supported);
+extern void gow3gpu_loading_game_image(const unsigned char *image);
 extern uintptr_t gow3_cheat_flag(unsigned id);
 extern uintptr_t gow3_actor_slots_address(void);
 extern void gow3_actor_status(int supported);
@@ -1498,6 +1499,9 @@ int main(int argc, char **argv) {
     }
     if (!executable_entry) fail("entry is not executable");
     printf("Mapped %" PRIu64 " bytes, %" PRIu64 " segments; applied %" PRIu64 " relocations\n", size, ns, nr);
+    /* The present thread reads the image from here on: not before, no page of it is readable for a moment above. */
+    if (gpu_enabled && mapped(segments, ns, 0x3AFCC0, 16) && mapped(segments, ns, 0x15C2B3C, 0x1000))
+        gow3gpu_loading_game_image(image); /* gpu/shim/gow3_loading.h */
     if (native_libc) {
         for (uint64_t m=0;m<module_count;++m) {
             int init_executable=0;
@@ -1546,4 +1550,4 @@ int main(int argc, char **argv) {
 #endif
     fail("entry unexpectedly returned");
 }
-// Stragglers Online changes on 2026-12-26, 2026-12-27. See CHANGES.md.
+// Stragglers Online changes on 2026-12-26, 2026-12-27, 2026-12-28. See CHANGES.md.

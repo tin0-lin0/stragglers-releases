@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <deque>
 #include <functional>
 
@@ -124,6 +125,9 @@ private:
     std::condition_variable_any swap_cv;
     std::deque<std::function<void()>> swap_queue;
     bool swap_busy = false;
+    /// Stragglers: the last finished frame waited at the screen: VSync or a limit outside the game paces it
+    /// (swap thread writes, present thread reads; gow3_late_results.h).
+    std::atomic<bool> screen_paces{false};
     bool separate_swap = true;
     std::jthread swap_thread; ///< before present_thread: destroyed after it
 
@@ -148,3 +152,4 @@ private:
 };
 
 } // namespace Libraries::VideoOut
+// Stragglers Online changes on 2026-12-28. See CHANGES.md.

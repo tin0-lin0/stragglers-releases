@@ -17,6 +17,7 @@
 
 #include <xxhash.h>
 #include "video_core/renderer_vulkan/ui_composition.h"
+#include "gow3_late_results.h"
 #include "gow3_toggles.h"
 #include "gow3_watch_range.h"
 #include "video_core/renderer_vulkan/vk_frame_capture.h"
@@ -44,6 +45,7 @@
 #include "video_core/renderer_vulkan/tlou_auto_readback.h"
 #include "video_core/texture_cache/image_view.h"
 #include "video_core/texture_cache/texture_cache.h"
+#include "gow3_loading.h"
 
 namespace Vulkan {
 
@@ -4048,6 +4050,7 @@ void Rasterizer::OcclusionQueryEvent(VAddr address, u32 pairs) {
     static std::atomic<u32> queries{0}, visible{0};
     static std::atomic<s64> last_report{0};
     ++queries;
+    Gow3Loading::NoteOcclusionQuery(); // a game frame: a loading screen draws none
     if (const s64 now = std::chrono::duration_cast<std::chrono::seconds>(
                             std::chrono::steady_clock::now().time_since_epoch())
                             .count();
@@ -4113,18 +4116,22 @@ void Rasterizer::ReportRaycastDiag() {
 // frame on a GTX 1050 Ti at 1080p. The game starts its next frame on those fences, with one frame
 // in flight, so the GPU ran dry meanwhile (~14%) and frames came in pairs (17 and 35 ms). The block
 // is read-protected until it lands and the image is read one frame old anyway: their fences no
-// longer wait. Stragglers: off (they wait, as before) unless GOW3_LATE_RESULTS=1, until it is measured
-// in multiplayer.
+// longer wait. Stragglers: off (they wait, as before) unless GOW3_LATE_RESULTS=1, which multiplayer sets. They
+// wait again while a limit is held (gow3_late_results.h), so this can change from one call to the next.
 static bool LateResults() {
-    static const bool enabled = [] {
-        const char* env = std::getenv("GOW3_LATE_RESULTS");
-        const bool on = env && env[0] == '1';
-        std::printf("Late results: %s\n", on ? "the end of a frame does not wait for them (GOW3_LATE_RESULTS=1)"
-                                             : "the end of a frame waits for them");
+    static const bool said = [] {
+        using Gow3LateResults::Mode;
+        const Mode mode = Gow3LateResults::GetMode();
+        std::printf("Late results: %s\n",
+                    mode == Mode::Off ? "the end of a frame waits for them"
+                    : mode == Mode::Always
+                        ? "the end of a frame does not wait for them (GOW3_LATE_RESULTS=always)"
+                        : "the end of a frame does not wait for them, except at a held limit (GOW3_LATE_RESULTS=1)");
         std::fflush(stdout);
-        return on;
+        return true;
     }();
-    return enabled;
+    (void)said;
+    return Gow3LateResults::Active();
 }
 
 bool Rasterizer::ReadBackEopResults(bool protected_only) {
@@ -4163,8 +4170,9 @@ bool Rasterizer::ReadBackGatingResults(bool protected_only) {
     if (!protected_only && !eop_soft_readbacks.empty()) {
         std::erase_if(eop_soft_readbacks, [this](const auto& r) { return !IsMapped(r.first, r.second); });
         if (!eop_soft_readbacks.empty()) {
-            buffer_cache.DownloadRangesAsync(eop_soft_readbacks, false, true, false, !LateResults());
-            soft_pending = !LateResults();
+            const bool wait = !LateResults(); // once: another thread changes it
+            buffer_cache.DownloadRangesAsync(eop_soft_readbacks, false, true, false, wait);
+            soft_pending = wait;
         }
         eop_soft_readbacks.clear();
     }
@@ -8971,4 +8979,4 @@ void Rasterizer::NoteFrameStart() {
 }
 
 } // namespace Vulkan
-// Stragglers Online changes on 2026-12-25, 2026-12-27. See CHANGES.md.
+// Stragglers Online changes on 2026-12-25, 2026-12-27, 2026-12-28. See CHANGES.md.
