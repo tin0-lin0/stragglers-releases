@@ -738,5 +738,115 @@
     "Teraz otworzy się przeglądarka Steam. Gdy zatwierdzisz w niej logowanie, pojawi się menu gry w Steam. Wybierz pierwszą pozycję, aby tu wrócić. Jeśli menu się nie pojawi, naciśnij przycisk STEAM i wybierz uruchomioną grę.",
     "Сейчас откроется браузер Steam. После подтверждения входа появится меню игры в Steam. Выберите первый пункт, чтобы вернуться сюда. Если меню не появится, нажмите кнопку STEAM и выберите запущенную игру.",
     "次に Steam のブラウザーが開きます。そこでログインを承認すると、Steam のゲームメニューが表示されます。一番上の項目を選択すると、ここに戻ります。メニューが表示されない場合は、STEAM ボタンを押して実行中のゲームを選択してください。"
+  ],
+  "Play Single Player": [
+    "Jogar a campanha",
+    "Jugar la campaña",
+    "Jouer en solo",
+    "Kampagne spielen",
+    "Gioca la campagna",
+    "Graj w kampanię",
+    "Одиночная игра",
+    "シングルプレイ"
+  ],
+  "GET STARTED": [
+    "COMECE AQUI",
+    "PRIMEROS PASOS",
+    "PREMIERS PAS",
+    "ERSTE SCHRITTE",
+    "PER INIZIARE",
+    "PIERWSZE KROKI",
+    "НАЧАЛО РАБОТЫ",
+    "はじめに"
+  ],
+  "Install your base game and update directly from PKG files.\nAlready extracted? Choose your folders below.": [
+    "Instale o jogo base e a atualização direto dos arquivos PKG.\nJá extraiu? Escolha as pastas abaixo.",
+    "Instala el juego base y la actualización directamente desde los archivos PKG.\n¿Ya los extrajiste? Elige las carpetas abajo.",
+    "Installez le jeu de base et la mise à jour directement depuis les fichiers PKG.\nDéjà extraits ? Choisissez les dossiers ci-dessous.",
+    "Installiere Hauptspiel und Update direkt aus PKG-Dateien.\nSchon entpackt? Wähle unten deine Ordner.",
+    "Installa il gioco base e l’aggiornamento direttamente dai file PKG.\nLi hai già estratti? Scegli le cartelle qui sotto.",
+    "Zainstaluj grę podstawową i aktualizację bezpośrednio z plików PKG.\nJuż rozpakowane? Wybierz foldery poniżej.",
+    "Установите базовую игру и обновление прямо из файлов PKG.\nУже распаковали? Выберите папки ниже.",
+    "ゲーム本体と更新データを PKG ファイルから直接インストールできます。\n展開済みの場合は、下でフォルダーを選択してください。"
+  ],
+  "Install from PKG…": [
+    "Instalar via PKG…",
+    "Instalar desde PKG…",
+    "Installer depuis un PKG…",
+    "Aus PKG installieren…",
+    "Installa da PKG…",
+    "Zainstaluj z PKG…",
+    "Установить из PKG…",
+    "PKG からインストール…"
+  ],
+  "Use extracted game folders…": [
+    "Usar pastas do jogo já extraídas…",
+    "Usar carpetas del juego ya extraídas…",
+    "Utiliser des dossiers de jeu extraits…",
+    "Entpackte Spielordner verwenden…",
+    "Usa cartelle di gioco già estratte…",
+    "Użyj rozpakowanych folderów gry…",
+    "Использовать распакованные папки игры…",
+    "展開済みのゲームフォルダーを使用…"
+  ],
+  "Choose your game and update folders to get ready.": [
+    "Escolha as pastas do jogo e da atualização para começar.",
+    "Elige las carpetas del juego y de la actualización para empezar.",
+    "Choisissez les dossiers du jeu et de la mise à jour pour commencer.",
+    "Wähle die Ordner für Spiel und Update, um loszulegen.",
+    "Scegli le cartelle del gioco e dell’aggiornamento per iniziare.",
+    "Aby zacząć, wybierz foldery gry i aktualizacji.",
+    "Для начала выберите папки игры и обновления.",
+    "まずゲームと更新データのフォルダーを選択してください。"
+  ],
+  "Game running. Open multiplayer setup for status.": [
+    "Jogo em execução. Veja o status na configuração multijogador.",
+    "Juego en ejecución. Consulta el estado en la configuración multijugador.",
+    "Jeu en cours. Consultez l’état dans les réglages multijoueur.",
+    "Das Spiel läuft. Den Status zeigt das Mehrspielerfenster.",
+    "Gioco in esecuzione. Controlla lo stato nelle opzioni multigiocatore.",
+    "Gra jest uruchomiona. Stan znajdziesz w ustawieniach trybu wieloosobowego.",
+    "Игра запущена. Состояние показано в настройках сетевой игры.",
+    "ゲームは実行中です。状態はマルチプレイ設定で確認できます。"
+  ],
+  "Online play · Sign in with Discord in multiplayer setup.": [
+    "Jogo online · Entre com o Discord na configuração multijogador.",
+    "Juego en línea · Inicia sesión con Discord en la configuración multijugador.",
+    "Jeu en ligne · Connectez-vous via Discord dans les réglages multijoueur.",
+    "Online spielen · Melde dich im Mehrspielerfenster mit Discord an.",
+    "Gioco online · Accedi con Discord nelle opzioni multigiocatore.",
+    "Gra online · Zaloguj się przez Discord w ustawieniach trybu wieloosobowego.",
+    "Игра по сети · Войдите через Discord в настройках сетевой игры.",
+    "オンラインプレイ · マルチプレイ設定で Discord にログインしてください。"
+  ],
+  "Choose your base game and 1.11 update folders in multiplayer setup.": [
+    "Escolha as pastas do jogo base e da atualização 1.11 na configuração multijogador.",
+    "Elige las carpetas del juego base y de la actualización 1.11 en la configuración multijugador.",
+    "Choisissez les dossiers du jeu de base et de la mise à jour 1.11 dans les réglages multijoueur.",
+    "Wähle im Mehrspielerfenster die Ordner für Hauptspiel und Update 1.11.",
+    "Scegli le cartelle del gioco base e dell’aggiornamento 1.11 nelle opzioni multigiocatore.",
+    "Wybierz foldery gry podstawowej i aktualizacji 1.11 w ustawieniach trybu wieloosobowego.",
+    "Выберите папки базовой игры и обновления 1.11 в настройках сетевой игры.",
+    "マルチプレイ設定でゲーム本体と更新データ 1.11 のフォルダーを選択してください。"
+  ],
+  "Checking game folder…": [
+    "Verificando a pasta do jogo…",
+    "Comprobando la carpeta del juego…",
+    "Vérification du dossier du jeu…",
+    "Spielordner wird geprüft…",
+    "Verifica della cartella di gioco…",
+    "Sprawdzanie folderu gry…",
+    "Проверяем папку игры…",
+    "ゲームフォルダーを確認しています…"
+  ],
+  "Please wait for troubleshooting to finish before launching a game.": [
+    "Aguarde o fim da solução de problemas antes de iniciar um jogo.",
+    "Espera a que termine la solución de problemas antes de iniciar un juego.",
+    "Attendez la fin du dépannage avant de lancer un jeu.",
+    "Warte, bis die Fehlerbehebung fertig ist, bevor du ein Spiel startest.",
+    "Attendi la fine della risoluzione dei problemi prima di avviare un gioco.",
+    "Przed uruchomieniem gry poczekaj na zakończenie rozwiązywania problemów.",
+    "Перед запуском игры дождитесь окончания диагностики.",
+    "トラブルシューティングが終わってからゲームを起動してください。"
   ]
 }

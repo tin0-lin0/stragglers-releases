@@ -1,5 +1,25 @@
 STRAGGLERS CLIENT — VERSION HISTORY
 
+0.6.7-beta.7 — A quicker way out, a clearer aim
+
+DEVELOPER'S NOTE
+Leaving Factions is much quicker, and aiming at lower resolutions is clearer. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in.
+
+WHAT'S NEW
+• A quicker way back to the main menu. Leaving Factions right after entering took 46 seconds at a limit of 30 FPS in our tests, now about 4.5.
+• Clearer aiming below 1920x1080. The soft blur around your target is part of the original game and was made for 1080p. It now scales with your resolution.
+• The game's inactivity timer now recognizes looking around with the mouse.
+• The main page of the launcher is now in the language you choose, in all nine languages.
+
+KNOWN ISSUE
+The game can crash if you change the window's size many times in a row.
+
+INSTALLATION AND COMPATIBILITY
+Extract into a new folder. Your sign-in, game folders, multiplayer settings and multiplayer progress carry over.
+Campaign saves and the main launcher's settings stay in the old folder. To take them along, copy analysis\tlou-user from the old client folder to the same place in the new one before your first start.
+Keep your previous client folder in case you want to go back.
+You can play together with people on earlier 0.6 versions. Protocol 2 is unchanged.
+
 0.6.7-beta.6 — Shorter loading
 
 DEVELOPER'S NOTE

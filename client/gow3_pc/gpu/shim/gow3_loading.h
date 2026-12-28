@@ -14,7 +14,8 @@
 // one per frame; the loading screen none), or 300 s. A movie keeps its own 60 Hz (driver.cpp).
 // Stragglers: the load of a Factions match writes no such line, and its loading screen draws an
 // occlusion query in every frame. There the game's own network state says when this player loads. While
-// he waits for the others the limit is as set.
+// he waits for the others the limit is as set. The same for the black screen after leaving Factions (issue 50): the game
+// finishes what it began to load at the entry before it goes to the main menu, also a fixed amount per frame.
 // With VSync the display takes only some of a loading screen's frames (driver.cpp Flip).
 // GOW3_LOADING_UNCAP=0 (launcher debug menu): the limit stays as set.
 // GOW3_LOADING_FPS=<n>: limit during loading screens (default 0 = as fast as the vblank).
@@ -35,6 +36,6 @@ void NoteFrame();
 } // namespace Gow3Loading
 
 extern "C" void gow3gpu_loading_screen_begin(void);
-/// The loaded program, whose first 0x15C4000 bytes are readable. Ignored if it is not update 1.11.
+/// The loaded program, whose first 0x1643D9C bytes are readable, as far as they are looked at. Ignored if it is not update 1.11.
 extern "C" void gow3gpu_loading_game_image(const unsigned char* image);
 // Stragglers Online changes on 2026-12-28. See CHANGES.md.

@@ -26,6 +26,7 @@
  * turn each kept from one call to the next. */
 #include "runtime_mouselook.h"
 #include "runtime.h"
+#include "runtime_mouse_idle.h"
 #include "gpu/gow3gpu.h"
 #include <math.h>
 #include <stdint.h>
@@ -36,7 +37,12 @@
 
 static unsigned char *image;
 
-void runtime_mouselook_set_image(unsigned char *base) { image = base; }
+static void check_idle_rule(void);
+void runtime_mouselook_set_image(unsigned char *base) {
+    const int first = image == NULL;
+    image = base;
+    if (first && image) check_idle_rule();
+}
 unsigned char *runtime_mouselook_image(void) { return image; }
 
 int runtime_mouselook_enabled(void) {
@@ -196,6 +202,66 @@ static void turn_debug(TurnDebug *d, float heading_now, float asked_degrees, con
     }
 }
 
+/* Stragglers 28 Dec 2026 (issue 54): looking around with the mouse is input for the game's rule about idle players, as it
+ * is with the stick. In a public match 0x377fc0 sends a player to the menu after 60 seconds without one, and a host takes
+ * the match with him. It counts the face buttons, L1, R1 and a stick changing its direction; the mouse turns the camera
+ * past the stick, so somebody who only looked around and shot was idle. A real turn (runtime_mouse_idle.h) now sets the
+ * counter back, as the game does itself. Without the focus the mouse is not ours, so a player who left is still sent out.
+ * Only while there is a network player of ours, as the rule itself asks first (never in the campaign), and only when its
+ * code is the one we know: the bytes below hold where that player, the counter and the limit are. GOW3_MOUSE_IDLE=0: the
+ * game's own. */
+enum {
+    TLOU_NET_ME = 0x15d5d40 + 0x48, /* net-game-manager.cpp, GetMeNetPlayerTracker(0); NULL without a network game */
+    TLOU_IDLE_SECONDS = 0x1598070,  /* float */
+};
+static int idle_rule;
+static MouseIdleTurn idle_turn;
+
+static void check_idle_rule(void) {
+    static const struct {
+        uint64_t offset;
+        unsigned length;
+        unsigned char expected[33];
+    } known[] = {
+        /* lea rdi, [0x15d5d40]; xor esi, esi; call 0x3ecb60; test rax, rax; je past the counting */
+        {0x37802e, 19, {0x48, 0x8d, 0x3d, 0x0b, 0xdd, 0x25, 0x01, 0x31, 0xf6, 0xe8, 0x24, 0x4b, 0x07, 0x00, 0x48, 0x85,
+                        0xc0, 0x74, 0x39}},
+        /* the end of 0x3ecb60: movsxd rax, ebx; mov rax, [r14 + rax * 8 + 0x48]; pop; ret */
+        {0x3ecbdb, 13, {0x48, 0x63, 0xc3, 0x49, 0x8b, 0x44, 0xc6, 0x48, 0x5b, 0x41, 0x5e, 0x5d, 0xc3}},
+        /* mov al, 1; mov dword [seconds], 0; jmp; vmovss xmm0, [seconds]; vucomiss xmm0, [limit]; setbe al */
+        {0x37815a, 33, {0xb0, 0x01, 0xc7, 0x05, 0x0a, 0xff, 0x21, 0x01, 0x00, 0x00, 0x00, 0x00, 0xeb, 0x13, 0xc5, 0xfa,
+                        0x10, 0x05, 0x00, 0xff, 0x21, 0x01, 0xc5, 0xf8, 0x2e, 0x05, 0xc8, 0x62, 0xd5, 0x00, 0x0f, 0x96,
+                        0xc0}},
+        {0x10ce440, 4, {0x00, 0x00, 0x70, 0x42}}, /* the limit, 60.0f */
+    };
+    const char *env = getenv("GOW3_MOUSE_IDLE");
+    if (env && env[0] == '0') {
+        puts("Mouse look: does not count as input for the game's idle rule (GOW3_MOUSE_IDLE=0)");
+        return;
+    }
+    for (unsigned i = 0; i < sizeof(known) / sizeof(known[0]); ++i) {
+        if (memcmp(image + known[i].offset, known[i].expected, known[i].length)) {
+            printf("Mouse look: the game's idle rule is not the known one (%#llx), left alone\n",
+                   (unsigned long long)known[i].offset);
+            return;
+        }
+    }
+    idle_rule = 1;
+    puts("Mouse look: counts as input for the game's idle rule (GOW3_MOUSE_IDLE=0: not)");
+}
+
+/* A camera turned by the mouse in this frame, degrees. */
+static void mouse_turned(uint32_t frame, float yaw, float pitch) {
+    if (!idle_rule || !__atomic_load_n((void *const *)(image + TLOU_NET_ME), __ATOMIC_RELAXED)) return;
+    lock();
+    const int input = mouse_idle_turn(&idle_turn, frame, now_ms(), yaw, pitch);
+    unlock();
+    if (input) {
+        float none = 0.0f;
+        __atomic_store((float *)(image + TLOU_IDLE_SECONDS), &none, __ATOMIC_RELAXED);
+    }
+}
+
 /* Third-person camera input 0x297440(camera, stick). */
 static TurnDebug follow_debug = {.name = "camera"};
 static volatile uint64_t camera_called_ms, aim_called_ms;
@@ -241,6 +307,7 @@ static ABI void *tlou_camera_input(unsigned char *camera, const float *stick, vo
                 *(float *)(camera + 0x340) = next;
             }
         }
+        mouse_turned(frame, asked, dy * per_count * 57.29578f);
         /* as the stick does: no recentring for a while after input */
         *(uint32_t *)(camera + 0x390) = frame;
         camera[0x370] = 0;
@@ -297,7 +364,8 @@ static ABI void *tlou_aim_input(void *out, unsigned char *controller, void *stic
     if (!controller || !direction || !image) return NULL;
     __atomic_store_n(&aim_called_ms, now_ms(), __ATOMIC_RELAXED);
     float dx = 0, dy = 0;
-    const int took = frame_look(controller, tlou_frame(), &dx, &dy);
+    const uint32_t frame = tlou_frame();
+    const int took = frame_look(controller, frame, &dx, &dy);
     float asked = 0.0f;
     char extra[64] = "";
     if (took && (dx != 0.0f || dy != 0.0f) && isfinite(direction[0]) && isfinite(direction[1]) &&
@@ -321,6 +389,7 @@ static ABI void *tlou_aim_input(void *out, unsigned char *controller, void *stic
                 direction[1] = length * sinf(elevation);
             }
         }
+        mouse_turned(frame, asked, dy * per_count * 57.29578f);
     }
     if (look_debug()) {
         snprintf(extra, sizeof(extra), ", elevation %.1f",
@@ -415,3 +484,4 @@ void runtime_mouselook_set_stick_boost(float boost) {
     float *slot = __atomic_load_n(&boost_slot, __ATOMIC_ACQUIRE);
     if (slot) __atomic_store(slot, &boost, __ATOMIC_RELAXED);
 }
+// Stragglers Online changes on 2026-12-28. See CHANGES.md.

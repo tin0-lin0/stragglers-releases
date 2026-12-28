@@ -1,5 +1,7 @@
 # Client changes relative to Raven v0.2.4
 
+On 2026-12-28 beta 7 shortens the way out of Factions, scales the depth of field blur with the resolution, counts mouse look as input for the inactivity timer and translates the main launcher page. The third-party dependency sources are unchanged.
+
 On 2026-12-28 beta 6 shortens loading times, reduces input delay at a fixed frame rate, improves window resizing and removes a legacy analytics request. The third-party dependency sources are unchanged.
 
 On 2026-12-27 beta 5 makes multiplayer faster and steadier, adds experimental FSR 3 and TAA, keeps characters sharp in fast camera turns with motion blur off, fixes rare crashes when entering Factions and while a map loads, checks at the start that the game was loaded correctly and corrects launcher translations. The third-party dependency sources are unchanged.
@@ -162,3 +164,6 @@ The following dates are from the recorded development changes. The source packag
 | gow3_pc/tests/test_file_mods.c | 2026-12-28 |
 | gow3_pc/tests/test_late_results.cpp | 2026-12-28 |
 | gow3_pc/tests/test_loading.cpp | 2026-12-28 |
+| gow3_pc/src/runtime_mouse_idle.h | 2026-12-28 |
+| gow3_pc/src/runtime_mouselook.c | 2026-12-28 |
+| gow3_pc/tests/test_mouse_idle.c | 2026-12-28 |

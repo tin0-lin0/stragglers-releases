@@ -425,17 +425,28 @@ class ReleaseView:
         self.update_available = False
         self.window = None
         self.status = tk.StringVar(master=root, value=self.tr('Updates not checked yet'))
-        self.caption = tk.StringVar(master=root, value='Stragglers '+self.version+' · '+self.tr('Updates'))
-        self.checked = tk.StringVar(master=root, value=self.tr('Last checked: never'))
+        self.caption, self.checked = tk.StringVar(master=root), tk.StringVar(master=root)
+        self._caption = 'Updates'
+        self.speak()
         self.button = None
         self.download = None
         self.managed = managed()
         if self.managed:
             self._set_status('Updates managed by RecompLauncher')
-            self.caption.set('Stragglers '+self.version+' · '+self.tr('What’s new'))
+            self._caption = 'What’s new'
+            self.speak()
             return
         root.after(200, self.poll)
         if auto: root.after(1200, self.check)
+
+    def speak(self):
+        """Take over the main window's language, also after it changed."""
+        self.tr = translator(self.root)
+        key, values = self._status
+        self.status.set(self.tr(key, **values))
+        self.checked.set(self.tr('Last checked: {time}', time=self.last_check) if self.last_check else self.tr('Last checked: never'))
+        name = '' if self._caption in ('Update available', 'Up to date') else 'Stragglers '
+        self.caption.set(name+self.version+' · '+self.tr(self._caption))
 
     def _set_status(self, key, **values):
         self._status = key, values
@@ -486,7 +497,7 @@ class ReleaseView:
             data, error = self.results.get_nowait()
             self.busy = False
             self.last_check = datetime.now().astimezone().strftime('%Y-%m-%d %H:%M:%S %Z')
-            self.checked.set(self.tr('Last checked: {time}', time=self.last_check))
+            self.speak()
             if error: self._set_status(error)
             else:
                 self.release = data
@@ -497,7 +508,8 @@ class ReleaseView:
                     self._set_status('You’re up to date.')
                 else:
                     self._set_status('You’re running a newer build. No update needed.')
-                self.caption.set(self.version+' · '+self.tr('Update available' if self.update_available else 'Up to date'))
+                self._caption = 'Update available' if self.update_available else 'Up to date'
+                self.speak()
                 self.render_notes()
             self.sync()
         except queue.Empty: pass

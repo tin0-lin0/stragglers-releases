@@ -1500,7 +1500,8 @@ int main(int argc, char **argv) {
     if (!executable_entry) fail("entry is not executable");
     printf("Mapped %" PRIu64 " bytes, %" PRIu64 " segments; applied %" PRIu64 " relocations\n", size, ns, nr);
     /* The present thread reads the image from here on: not before, no page of it is readable for a moment above. */
-    if (gpu_enabled && mapped(segments, ns, 0x3AFCC0, 16) && mapped(segments, ns, 0x15C2B3C, 0x1000))
+    if (gpu_enabled && mapped(segments, ns, 0x3AFCC0, 16) && mapped(segments, ns, 0x15C2B3C, 0x1000) &&
+        mapped(segments, ns, 0x15DEE39, 2) && mapped(segments, ns, 0x1643D70, 0x2C))
         gow3gpu_loading_game_image(image); /* gpu/shim/gow3_loading.h */
     if (native_libc) {
         for (uint64_t m=0;m<module_count;++m) {

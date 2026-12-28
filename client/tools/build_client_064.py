@@ -4,7 +4,7 @@ from pathlib import Path
 from package_factions import windows_version
 from client_inventory import STARTER
 ROOT=Path(__file__).resolve().parents[1]
-VERSION="0.6.7-beta.6"
+VERSION="0.6.7-beta.7"
 
 def starter(output, stage, version=VERSION):
     _, numbers = windows_version(version)

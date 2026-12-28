@@ -27,6 +27,7 @@
 #include "core/emulator_settings.h"
 #include "core/memory.h"
 #include "shader_recompiler/ir/passes/ir_passes.h"
+#include "shader_recompiler/render_size_literals.h"
 #include "shader_recompiler/runtime_info.h"
 #include "video_core/amdgpu/liverpool.h"
 #include "video_core/amdgpu/pm4_cmds.h"
@@ -364,6 +365,27 @@ bool LateConstantsVerify() {
         return env && env[0] == '1';
     }();
     return verify;
+}
+
+// Stragglers 28 Dec 2026, The Last of Us Remastered: how far the depth of field blurs, relative to the picture, as on the
+// PS4. cs e772672a turns the depth into the blur's radius in PIXELS: clamp(slope / depth + offset, 0, largest), near and
+// far. The game works these six numbers out for 1920x1080 only (0xB87220: intensity * 1.5 * 12), whatever size it draws
+// at: at 1280x720 the blur was 1.5 times as wide as on the PS4, at 3840x2160 half as wide. GOW3_DOF_SIZE=0: the game's own.
+// The blur itself (cs 1c79578b and 0506b946) takes 12 pixels at most.
+std::vector<u32> DofRadiiForRenderSize(u64 shader, std::span<const u32> flat) {
+    static const float scale = [] {
+        const char* env = std::getenv("GOW3_DOF_SIZE");
+        return env && env[0] == '0' ? 1.0f : float(Shader::GameRenderSize() >> 16) / 1080.0f;
+    }();
+    constexpr size_t First = 48, Last = 53; ///< slopes near, far; offsets near, far; largest near, far
+    if (shader != 0xe772672a || scale == 1.0f || flat.size() <= Last) {
+        return {};
+    }
+    std::vector<u32> words(flat.begin(), flat.end());
+    for (size_t i = First; i <= Last; ++i) {
+        words[i] = std::bit_cast<u32>(std::bit_cast<float>(words[i]) * scale);
+    }
+    return words;
 }
 
 bool LateConstantsEnabled() {
@@ -1845,7 +1867,8 @@ void Rasterizer::CollectRingBindings(const Shader::Info& stage, const PreparedDr
         if (desc.IsSpecial()) {
             if (desc.buffer_type == Shader::BufferType::Flatbuf &&
                 !stage.flattened_ud_buf.empty()) {
-                copy(index, stage.flattened_ud_buf.data(), 0,
+                const auto dof_radii = DofRadiiForRenderSize(stage.pgm_hash, stage.flattened_ud_buf);
+                copy(index, dof_radii.empty() ? stage.flattened_ud_buf.data() : dof_radii.data(), 0,
                      stage.flattened_ud_buf.size() * sizeof(u32));
             }
             continue;
@@ -5974,8 +5997,9 @@ void Rasterizer::BindBuffers(const Shader::Info& stage, const PreparedStage* pre
                     FrameCapture::Buffer(stage.pgm_hash, binding.buffer, 0,
                                          stage.FlatUserData().data(), ubo_size);
                 }
-                const u64 offset =
-                    vk_buffer.Copy(stage.FlatUserData().data(), ubo_size, alignment);
+                const auto dof_radii = DofRadiiForRenderSize(stage.pgm_hash, stage.FlatUserData());
+                const u64 offset = vk_buffer.Copy(
+                    dof_radii.empty() ? stage.FlatUserData().data() : dof_radii.data(), ubo_size, alignment);
                 if (LateConstantsEnabled()) {
                     NoteLateFlatCopy(vk_buffer, offset, stage, ubo_size, 0);
                 }

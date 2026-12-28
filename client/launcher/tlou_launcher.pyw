@@ -2426,12 +2426,13 @@ class Launcher(tk.Tk):
                                         key_for(self.pacing_labels, switches["frame_pacing"], self.t("pacing_auto")))
         self.info(panel, row + 5, "frame_pacing")
 
-        self.play_button = tk.Button(self, text="Play Single Player" if self.community_build else self.t("play"), command=self.play, bg=ACCENT, fg=BG,
+        self.play_button = tk.Button(self, text=self.play_text(), command=self.play, bg=ACCENT, fg=BG,
                                      activebackground=ACCENT_HOT, activeforeground=BG, bd=0, relief="flat",
                                      font=("Segoe UI Semibold", 15), cursor="hand2", disabledforeground="#77756f")
         self.play_button.place(x=self.WIDTH - self.across(300), y=self.HEIGHT - self.down(88), width=self.across(256),
                                height=self.down(52))
         if self.community_build:
+            self.stragglers_releases.speak()
             tk.Button(self, textvariable=self.stragglers_releases.caption,
                       command=self.stragglers_releases.show, bg=BG, fg=ACCENT, relief='flat',
                       cursor='hand2', wraplength=self.across(212)).place(
@@ -2442,21 +2443,22 @@ class Launcher(tk.Tk):
                                        cursor="hand2", disabledforeground="#77756f", wraplength=170)
         self.sync_update_button()
         if self.community_build:
+            tr = translator(self)
             area = self.setup_area = ScrollArea(self, PANEL, self.across(486))
             setup = area.body
             setup.configure(padx=self.across(18), pady=16)
-            tk.Label(setup,text="GET STARTED",bg=PANEL,fg=ACCENT,font=("Segoe UI Semibold",12)).pack(anchor="w")
-            tk.Label(setup,text="Install your base game and update directly from PKG files.\nAlready extracted? Choose your folders below.",
+            tk.Label(setup,text=tr("GET STARTED"),bg=PANEL,fg=ACCENT,font=("Segoe UI Semibold",12)).pack(anchor="w")
+            tk.Label(setup,text=tr("Install your base game and update directly from PKG files.\nAlready extracted? Choose your folders below."),
                      bg=PANEL,fg=TEXT,justify="left",wraplength=self.across(440),font=("Segoe UI",10)).pack(anchor="w",pady=(8,12))
             for label,command in (("Install from PKG…",self.open_installer),("Use extracted game folders…",self.open_folders)):
-                tk.Button(setup,text=label,command=command,bg="#303030",fg=TEXT,activebackground="#444",
+                tk.Button(setup,text=tr(label),command=command,bg="#303030",fg=TEXT,activebackground="#444",
                           activeforeground=ACCENT,bd=0,padx=12,pady=9,anchor="w",cursor="hand2").pack(fill="x",pady=4)
-            self.multiplayer_button = tk.Button(setup,text='Multiplayer',command=self.open_multiplayer,
+            self.multiplayer_button = tk.Button(setup,text=tr('Multiplayer'),command=self.open_multiplayer,
                 bg='#303030',fg=TEXT,activebackground=ACCENT_HOT,activeforeground=BG,
                 relief='raised',bd=2,padx=12,pady=10,anchor='w',cursor='hand2',
                 font=('Segoe UI Semibold',15),disabledforeground='#77756f',takefocus=True)
             self.multiplayer_button.pack(fill='x',pady=(12,4))
-            self.multiplayer_hint = tk.Label(setup,text='Choose your game and update folders to get ready.',
+            self.multiplayer_hint = tk.Label(setup,text=tr('Choose your game and update folders to get ready.'),
                 bg=PANEL,fg=MUTED,font=('Segoe UI',9),wraplength=self.across(440),justify='left')
             self.multiplayer_hint.pack(anchor='w')
             from stragglers_ui import setup_guide_button
@@ -2759,14 +2761,18 @@ class Launcher(tk.Tk):
         threading.Thread(target=check, daemon=True).start()
         self.after(2000, self.refresh)
 
+    def play_text(self):
+        return translator(self)("Play Single Player") if self.community_build else self.t("play")
+
     def show_state(self, running):
+        tr = translator(self)
         if self.community_build:
             ready = self.mp_ready
             self.multiplayer_button.configure(bg=ACCENT if ready and not running else '#303030',
                 fg=BG if ready and not running else TEXT)
-            self.multiplayer_hint.configure(text='Game running. Open multiplayer setup for status.' if running else
-                'Online play · Sign in with Discord in multiplayer setup.' if ready else
-                getattr(self, 'mp_error', '') or 'Choose your base game and 1.11 update folders in multiplayer setup.')
+            self.multiplayer_hint.configure(text=tr('Game running. Open multiplayer setup for status.') if running else
+                tr('Online play · Sign in with Discord in multiplayer setup.') if ready else
+                getattr(self, 'mp_error', '') or tr('Choose your base game and 1.11 update folders in multiplayer setup.'))
         # probe_tlou.py deleted the file at the start: the menu's choices go back once it runs.
         if running and not self.was_running and self.disabled:
             self.after(3000, lambda: write_toggles(toggle_mask(self.disabled)))
@@ -2774,17 +2780,17 @@ class Launcher(tk.Tk):
             self.show_upscaler(self.picture_choice(read_ini()))   # chosen in the game's menu
         self.was_running = running
         if self.play_checking:
-            self.canvas.itemconfigure(self.status, text='Checking game storage before launch…', fill=MUTED)
+            self.canvas.itemconfigure(self.status, text=tr('Checking game storage before launch…'), fill=MUTED)
             self.play_button.config(state='disabled', text=self.t('starting'), bg=DISABLED)
         elif self.ready_message:
-            self.canvas.itemconfigure(self.status, text=self.ready_message,
+            self.canvas.itemconfigure(self.status, text=self.translated(self.ready_message),
                                       fill=MUTED if self.ready_message == 'Checking game folders…' else ERROR)
             retry = not running and not self.update_busy and self.ready_message not in ('Checking game folders…', self.t('no_exe'))
             self.play_button.config(state="normal" if retry else "disabled",
-                text="Play Single Player" if self.community_build else self.t("play"), bg=ACCENT if retry else DISABLED)
+                text=self.play_text(), bg=ACCENT if retry else DISABLED)
         elif self.update_busy and self.update_note:
             self.canvas.itemconfigure(self.status, text=self.note(), fill=MUTED)
-            self.play_button.config(state="disabled", text="Play Single Player" if self.community_build else self.t("play"), bg=DISABLED)
+            self.play_button.config(state="disabled", text=self.play_text(), bg=DISABLED)
         elif running:
             own = self.process is not None and self.process.returncode is None   # not multiplayer's game
             text = (translator(self)(UNPROTECTED_TEXT) if own and (LOG.parent / UNPROTECTED_FILE).is_file() else
@@ -2793,10 +2799,10 @@ class Launcher(tk.Tk):
             self.play_button.config(state="disabled", text=self.t("running"), bg=DISABLED)
         elif self.update_note:
             self.canvas.itemconfigure(self.status, text=self.note(), fill=ACCENT)
-            self.play_button.config(state="normal", text="Play Single Player" if self.community_build else self.t("play"), bg=ACCENT)
+            self.play_button.config(state="normal", text=self.play_text(), bg=ACCENT)
         else:
             self.canvas.itemconfigure(self.status, text=self.t("ready"), fill=MUTED)
-            self.play_button.config(state="normal", text="Play Single Player" if self.community_build else self.t("play"), bg=ACCENT)
+            self.play_button.config(state="normal", text=self.play_text(), bg=ACCENT)
         if self.community_build:
             self.place_setup()   # the texts may have changed their height
         if self.process is not None and self.process.returncode == GAME_NOT_LOADED and self.not_loaded is not self.process:
@@ -2819,10 +2825,10 @@ class Launcher(tk.Tk):
             if paths != self.storage_selection():
                 return
             if result.get('state') == 'fail':
-                messagebox.showerror('Game storage', result['detail'], parent=self)
+                messagebox.showerror(translator(self)('Game storage'), self.translated(result['detail']), parent=self)
                 return
             if result['state'] == 'warn':
-                messagebox.showwarning('Game storage', result['detail'], parent=self)
+                messagebox.showwarning(translator(self)('Game storage'), self.translated(result['detail']), parent=self)
             if paths != self.storage_selection():
                 return
             if result['merged']:
@@ -2837,7 +2843,7 @@ class Launcher(tk.Tk):
         if self.community_build:
             if (self.multiplayer_window is not None and self.multiplayer_window.winfo_exists()
                     and self.multiplayer_window.troubleshooting_busy()):
-                messagebox.showinfo('Stragglers', 'Please wait for troubleshooting to finish before launching a game.', parent=self)
+                messagebox.showinfo('Stragglers', translator(self)('Please wait for troubleshooting to finish before launching a game.'), parent=self)
                 return
             from factions_instance import ensure_no_game
             try: ensure_no_game()
@@ -3494,7 +3500,7 @@ class Launcher(tk.Tk):
             if key not in ('game', 'update') or not value:
                 apply(value)
                 return
-            error.config(text='Checking game folder…', fg=MUTED)
+            error.config(text=translator(self)('Checking game folder…'), fg=MUTED)
             def checked(result):
                 if generation[0] != current: return
                 if 'roots' in result: apply(result['roots']['game'])

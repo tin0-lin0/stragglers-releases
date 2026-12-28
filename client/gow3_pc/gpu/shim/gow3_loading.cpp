@@ -31,10 +31,16 @@ constexpr uint64_t State = 0x15C2B3C;       ///< NET_SM_...
 constexpr uint64_t SearchLoaded = 0x15C34F0; ///< matchmaking: this player has loaded and said so
 constexpr uint64_t PrivateSaid = 0x15C341D;  ///< private match: a guest has loaded and said so
 constexpr uint64_t PrivateWaits = 0x15C341E; ///< private match: the host has loaded and waits for the others
+constexpr uint64_t NetStarts = 0x15DEE39;    ///< the game connects to the servers of Factions
+constexpr uint64_t NetUp = 0x15DEE3A;        ///< it has: the menu of Factions and matches
+constexpr uint64_t World = 0x1643D70;        ///< the worlds loaded: 2 Factions, 1 campaign, 0 neither
+constexpr uint64_t NextWorld = 0x1643D98;    ///< the worlds wanted
 std::atomic<const unsigned char*> game{nullptr};
 std::atomic<int64_t> match_started_ns{0};
 std::atomic<uint32_t> match_frames{0};
 std::atomic<bool> match_over{false}; ///< this load took longer than Longest
+bool factions_open = false;          ///< the present thread's own: the connection was up in this world
+bool match_leaves = false;           ///< the present thread's own: the load now is the way out of Factions, not a match
 
 template <typename T>
 T Read(const unsigned char* image, uint64_t offset) {
@@ -58,6 +64,27 @@ bool LoadsMatch() {
     default:
         return false;
     }
+}
+
+/// Whether the player has left Factions and the screen stays black. The game first finishes what it began to load at the
+/// entry, a little with every frame. Counted from the entry these are about 2,100 frames (36 s at 60 FPS). Whoever leaves
+/// as soon as the menu is there still has about 870 of them to wait for: 14.5 s at 60 FPS. Then the world changes.
+bool LeavesFactions() {
+    const unsigned char* image = game.load(std::memory_order_acquire);
+    if (!image || Read<int32_t>(image, World) != 2 || Read<int32_t>(image, NextWorld) != 2 ||
+        Read<uint8_t>(image, NetStarts)) {
+        factions_open = false;
+        return false;
+    }
+    if (Read<uint8_t>(image, NetUp)) {
+        factions_open = true;
+        return false;
+    }
+    return factions_open;
+}
+
+const char* What(bool leaves) {
+    return leaves ? "Leaving Factions" : "Match loading";
 }
 
 int64_t Now() {
@@ -95,16 +122,22 @@ uint32_t FrameLimit() {
 
 /// Called by the present thread only.
 static bool MatchActive(int64_t now_ns) {
-    const int64_t since = match_started_ns.load(std::memory_order_relaxed);
-    if (!LoadsMatch()) {
+    int64_t since = match_started_ns.load(std::memory_order_relaxed);
+    const bool leaves = LeavesFactions();
+    const bool loads = leaves || LoadsMatch();
+    if (!loads || leaves != match_leaves) { // over, or straight from one to the other: each has its own 300 s
         match_over.store(false, std::memory_order_relaxed);
         if (since) {
             match_started_ns.store(0, std::memory_order_relaxed);
-            std::printf("Match loading: %.1f s, %u frames with the frame limit lifted\n",
+            std::printf("%s: %.1f s, %u frames with the frame limit lifted\n", What(match_leaves),
                         (now_ns - since) / 1e9, match_frames.exchange(0));
             std::fflush(stdout);
+            since = 0;
         }
-        return false;
+        match_leaves = leaves;
+        if (!loads) {
+            return false;
+        }
     }
     if (match_over.load(std::memory_order_relaxed)) {
         return false;
@@ -117,7 +150,7 @@ static bool MatchActive(int64_t now_ns) {
     if (now_ns - since > Longest) {
         match_over.store(true, std::memory_order_relaxed);
         match_started_ns.store(0, std::memory_order_relaxed);
-        std::printf("Match loading: the frame limit is back after 300 s, the match still loads\n");
+        std::printf("%s: the frame limit is back after 300 s, the game still loads\n", What(match_leaves));
         std::fflush(stdout);
         return false;
     }
