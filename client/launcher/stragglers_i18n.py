@@ -5,7 +5,7 @@ from pathlib import Path
 from string import Formatter
 
 LANGUAGES = ('pt', 'es', 'fr', 'de', 'it', 'pl', 'ru', 'ja')
-CATALOGS = ('multiplayer', 'panels', 'diagnostics', 'updates', 'signin', 'trophies', 'voice', 'welcome')
+CATALOGS = ('multiplayer', 'panels', 'diagnostics', 'updates', 'signin', 'trophies', 'voice', 'welcome', 'carryover')
 DIRECTORY = Path(__file__).resolve().parent / 'locales'
 
 
@@ -63,4 +63,4 @@ def translator(parent):
             return Translator(code)
         parent = getattr(parent, 'master', None)
     return tr
-# Stragglers Online changes on 2026-12-20, 2026-12-25, 2026-12-26. See CHANGES.md.
+# Stragglers Online changes on 2026-12-20, 2026-12-25, 2026-12-26, 2026-12-29. See CHANGES.md.

@@ -848,5 +848,35 @@
     "Przed uruchomieniem gry poczekaj na zakończenie rozwiązywania problemów.",
     "Перед запуском игры дождитесь окончания диагностики.",
     "トラブルシューティングが終わってからゲームを起動してください。"
+  ],
+  "The host left. The search goes on by itself.": [
+    "O anfitrião saiu. A busca continua sozinha.",
+    "El anfitrión se ha ido. La búsqueda sigue sola.",
+    "L’hôte est parti. La recherche reprend toute seule.",
+    "Der Host ist weg. Die Suche läuft von selbst weiter.",
+    "L’host è uscito. La ricerca prosegue da sola.",
+    "Host wyszedł. Wyszukiwanie trwa dalej samo.",
+    "Хост вышел. Поиск продолжится сам.",
+    "ホストが退出しました。検索は自動で続きます。"
+  ],
+  "Still there? The game sends you to the menu in {seconds} s.": [
+    "Ainda está aí? O jogo volta ao menu em {seconds} s.",
+    "¿Sigues ahí? El juego te devuelve al menú en {seconds} s.",
+    "Toujours là ? Le jeu vous renvoie au menu dans {seconds} s.",
+    "Noch da? Das Spiel schickt dich in {seconds} s ins Menü.",
+    "Ci sei ancora? Il gioco ti riporta al menu tra {seconds} s.",
+    "Nadal tu jesteś? Za {seconds} s gra wróci do menu.",
+    "Вы ещё здесь? Через {seconds} с игра вернёт вас в меню.",
+    "まだいますか？あと{seconds}秒でメニューに戻ります。"
+  ],
+  "The match ends for everyone.": [
+    "A partida termina para todos.",
+    "La partida termina para todos.",
+    "La partie se termine pour tout le monde.",
+    "Das Match endet dann für alle.",
+    "La partita finisce per tutti.",
+    "Mecz skończy się dla wszystkich.",
+    "Матч закончится для всех.",
+    "全員のマッチが終了します。"
   ]
 }

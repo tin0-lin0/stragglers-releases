@@ -114,6 +114,9 @@ private:
     /// Sets the surface properties according to device capabilities
     void SetSurfaceProperties();
 
+    /// gow3: replaces a lost surface with a new one on the same window
+    void RecreateSurface();
+
     /// Destroys current swapchain resources
     void Destroy();
 
@@ -155,4 +158,4 @@ private:
 };
 
 } // namespace Vulkan
-// Stragglers Online changes on 2026-12-28. See CHANGES.md.
+// Stragglers Online changes on 2026-12-28, 2026-12-29. See CHANGES.md.

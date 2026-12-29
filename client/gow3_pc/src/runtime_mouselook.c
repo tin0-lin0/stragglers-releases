@@ -27,6 +27,7 @@
 #include "runtime_mouselook.h"
 #include "runtime.h"
 #include "runtime_mouse_idle.h"
+#include "runtime_match_notes.h"
 #include "gpu/gow3gpu.h"
 #include <math.h>
 #include <stdint.h>
@@ -445,8 +446,16 @@ static const MouseLookSite sites[] = {
       0x48, 0x49, 0x89, 0xfe, 0x48, 0x8d, 0x3d, 0x15},
      24,
      (void *)runtime_hud_quad},
+    /* Factions: the game's own state change, in 0x3afcc0 after the state is set (runtime_match_notes.c). Not its first
+     * bytes, gow3_loading.cpp compares those. mov eax, [rax + 0x130] is replayed; mov [rcx], eax; ret follow. */
+    {"The Last of Us Remastered (Factions state)",
+     0x3afcda,
+     6,
+     {0x8b, 0x80, 0x30, 0x01, 0x00, 0x00, 0x89, 0x01, 0xc3},
+     9,
+     (void *)runtime_match_notes_state},
 };
-enum { CAMERA_SITES = 2, RAYCAST_SITE = 2, HUD_SITE = 3, SITE_COUNT = sizeof(sites) / sizeof(sites[0]) };
+enum { CAMERA_SITES = 2, RAYCAST_SITE = 2, HUD_SITE = 3, STATE_SITE = 4, SITE_COUNT = sizeof(sites) / sizeof(sites[0]) };
 
 const MouseLookSite *runtime_mouselook_sites(unsigned *count) {
     static MouseLookSite chosen[SITE_COUNT];
@@ -456,6 +465,7 @@ const MouseLookSite *runtime_mouselook_sites(unsigned *count) {
     for (unsigned i = 0; i < SITE_COUNT; ++i) {
         if (i == RAYCAST_SITE && !runtime_raycast_diag_enabled()) continue;
         if (i == HUD_SITE && !runtime_hud_enabled()) continue;
+        if (i == STATE_SITE && !runtime_match_notes_checked()) continue;
         if (i < CAMERA_SITES && !runtime_mouselook_enabled()) continue;
         if (mask & (1ul << i)) chosen[n++] = sites[i];
     }
@@ -484,4 +494,4 @@ void runtime_mouselook_set_stick_boost(float boost) {
     float *slot = __atomic_load_n(&boost_slot, __ATOMIC_ACQUIRE);
     if (slot) __atomic_store(slot, &boost, __ATOMIC_RELAXED);
 }
-// Stragglers Online changes on 2026-12-28. See CHANGES.md.
+// Stragglers Online changes on 2026-12-28, 2026-12-29. See CHANGES.md.

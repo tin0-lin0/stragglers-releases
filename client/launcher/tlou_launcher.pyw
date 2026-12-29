@@ -6,6 +6,7 @@ Usage: tlou_launcher.pyw [--seconds N] [--close-after S]   (for tests: a time li
 for the launcher's window; default none)
 """
 import ctypes
+import gc
 import io
 import json
 import os
@@ -3598,6 +3599,14 @@ def main():
     sys.path.insert(0, str(ROOT/'tools'))
     from factions_instance import guard_startup
     if not guard_startup(): return
+    if COMMUNITY_BUILD:
+        try:   # the question must never keep the launcher from opening
+            from carry_over_window import first_start
+            if not first_start(ROOT, read_ui_language, ICON):
+                return
+        except Exception as error:
+            print('Settings of an earlier version:', type(error).__name__, error, file=sys.stderr or io.StringIO())
+        gc.collect()   # a window that failed must not be freed by another thread, see carry_over_window.ask
     seconds = 0
     if "--seconds" in sys.argv:
         seconds = int(sys.argv[sys.argv.index("--seconds") + 1])
@@ -3609,4 +3618,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28, 2026-12-29. See CHANGES.md.

@@ -1,5 +1,23 @@
 STRAGGLERS CLIENT — VERSION HISTORY
 
+0.6.7-beta.8 — More information while you play
+
+DEVELOPER'S NOTE
+Short messages in multiplayer now tell you when the host left and when the game is about to return you to the menu. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in.
+
+WHAT'S NEW
+• New message in multiplayer when the host leaves. The search goes on by itself.
+• New countdown when you haven't touched the controls for a while, before the game returns you to the menu.
+• Besides your sign-in and game folders, the launcher can now also bring your main launcher settings, controls and campaign saves into a new version. It asks at its first start.
+• Runs better under Proton and on laptops with two graphics chips.
+• The launcher now tells our server which version you play while you are signed in. That way we know which versions are stable and ready for everyone.
+
+INSTALLATION AND COMPATIBILITY
+Extract into a new folder. Your sign-in, game folders, multiplayer settings and multiplayer progress carry over.
+At its first start the launcher offers to copy your campaign saves and the main launcher's settings if the previous folder is beside the new one or was started with 0.6.7-beta.8 or later. Otherwise, copy analysis\tlou-user from the old client folder to the same place in the new one before your first start.
+Keep your previous client folder in case you want to go back.
+You can play together with people on earlier 0.6 versions. Protocol 2 is unchanged.
+
 0.6.7-beta.7 — A quicker way out, a clearer aim
 
 DEVELOPER'S NOTE
@@ -120,7 +138,6 @@ WHAT'S NEW
 • Your trophies are shown to other members on stragglers.online. This is on by default. Untick the option in the Trophies tab to keep them on your PC. That also removes your list from the website.
 • Multiplayer checks the game and update folders before connecting. It flags the wrong edition, a mismatched update or missing files.
 • Watch the setup video from the main launcher and see clearer multiplayer options in every supported language.
-• You can opt in to sharing the launcher version when connected. This is off by default.
 
 INSTALLATION AND COMPATIBILITY
 Extract into a new folder. Your sign-in, game folders, multiplayer settings and multiplayer progress carry over.
@@ -137,7 +154,6 @@ WHAT'S NEW
 • Multiplayer checks the game and update folders before connecting. It flags the wrong edition, a mismatched update or missing files.
 • Choose your game and optional update in RecompLauncher. Extracted folders work in place. For PKGs, review the package and confirm installation in Stragglers.
 • Watch the setup video from the main launcher and see clearer multiplayer options in every supported language.
-• You can opt in to sharing the launcher version when connected. This is off by default.
 
 0.6.6-beta.2 — Getting Started guide and Discord link
 

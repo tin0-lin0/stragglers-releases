@@ -1,14 +1,4 @@
 {
-  "Share launcher version with server while signed in (24 h)": [
-    "Compartilhar versão do launcher com o servidor enquanto conectado (24 h)",
-    "Compartir versión del lanzador con el servidor al iniciar sesión (24 h)",
-    "Partager la version du lanceur avec le serveur une fois connecté (24 h)",
-    "Angemeldet die Launcher-Version mit dem Server teilen (24 Std.)",
-    "Condividi la versione del launcher col server dopo l’accesso (24 h)",
-    "Udostępniaj serwerowi wersję launchera, gdy jesteś zalogowany (24 godz.)",
-    "После входа сообщать серверу версию лаунчера (24 ч)",
-    "ログイン中にランチャーのバージョンをサーバーと共有（24時間）"
-  ],
   "Multiplayer requires membership in our Discord server so we can enforce fair play. Single player needs no sign-in.": [
     "Para jogar online, entre no nosso servidor do Discord. Assim podemos garantir o jogo limpo. A campanha dispensa login.",
     "Para jugar en línea, únete a nuestro servidor de Discord. Así podemos hacer cumplir las reglas de juego limpio. La campaña no requiere iniciar sesión.",

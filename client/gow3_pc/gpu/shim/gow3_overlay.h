@@ -57,4 +57,9 @@ int PollChoice();
 /// `text` may hold a second line after a newline.
 void ShowTrophy(Gow3Png::Image picture, const std::string& title, const std::string& text);
 
+/// Stragglers: a line in the upper middle, whatever else of the overlay is on, until it is set to "".
+void SetNote(const std::string& text);
+bool NoteJapanese();
+
 } // namespace Gow3Overlay
+// Stragglers Online changes on 2026-12-29. See CHANGES.md.

@@ -31,6 +31,7 @@
 #endif
 
 #include "local_peer.h"
+#include "runtime_match_notes.h"
 #ifdef _WIN32
 typedef SOCKET HostSocket;
 #define HOST_INVALID INVALID_SOCKET
@@ -149,6 +150,7 @@ typedef struct {
     int local_transport;
     HostSocket socket;
     NetEpoll *epoll;
+    int64_t connected_us;
 } NetObject;
 static NetObject objects[NET_OBJECTS];
 static pthread_mutex_t net_lock=PTHREAD_MUTEX_INITIALIZER;
@@ -616,6 +618,18 @@ static ABI int32_t net_getsockname(int32_t id,unsigned char *address,uint32_t *l
 static ABI int32_t net_getpeername(int32_t id,unsigned char *address,uint32_t *length) {
     return socket_name(id,address,length,1);
 }
+/* When a stream that stood for half a minute was ended by the other side or an error: the connection to our server. The
+ * short ones (tickets, web) end all the time. */
+static int64_t server_lost_us;
+static void note_stream_end(const NetObject *o,int result,int error) {
+    if (o->socket_type!=1 || !o->connected_us || (error ? error==NET_WOULDBLOCK || error==NET_BADF : result!=0)) return;
+    const int64_t now=monotonic_us();
+    if (now-o->connected_us>30000000) __atomic_store_n(&server_lost_us,now,__ATOMIC_RELAXED);
+}
+uint64_t runtime_net_server_lost_ms(void) {
+    const int64_t at=__atomic_load_n(&server_lost_us,__ATOMIC_RELAXED);
+    return at ? (uint64_t)(monotonic_us()-at)/1000 : UINT64_MAX;
+}
 static ABI int32_t net_connect(int32_t id,const unsigned char *address,uint32_t length) {
     if (!enabled()) return net_error(NET_NETUNREACH);
     if (!address) return net_error(NET_FAULT);
@@ -643,6 +657,7 @@ static ABI int32_t net_connect(int32_t id,const unsigned char *address,uint32_t 
         }
         result=0;
     }
+    if (!error || error==NET_INPROGRESS) o->connected_us=monotonic_us();
     release(o); return error ? net_error(error) : result;
 }
 /* Framed, token-scoped loopback packets. Guest crypto/signature options describe
@@ -789,6 +804,7 @@ static int32_t transfer(int32_t id,void *data,uint64_t length,int flags,int rece
         error=wait_socket(o,!receiving,deadline);
         if (error) break;
     }
+    if (receiving && length) note_stream_end(o,result,error);
     free(packet); release(o); return error ? net_error(error) : result;
 }
 static ABI int32_t net_send(int32_t id,const void *data,uint64_t length,int flags) {
@@ -958,4 +974,4 @@ static const RuntimeExport exports[]={
     {"sceNetInetPton",net_pton}, {"sceNetInetNtop",net_ntop},
 };
 uintptr_t runtime_net_resolve(const char *name) { return RUNTIME_LOOKUP(exports,name); }
-// Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-28. See CHANGES.md.
+// Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-28, 2026-12-29. See CHANGES.md.

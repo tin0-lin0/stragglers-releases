@@ -154,6 +154,9 @@ int requested_tab = -1; // switch on the next frame (L1/R1, Q/E, menu opened)
 // The game's text dialog (SetTextEntry), guarded by imgui_mutex.
 bool text_entry_active = false;
 std::string text_entry_prompt, text_entry_text;
+// Stragglers: the line of SetNote. The text is guarded by imgui_mutex.
+std::atomic<bool> note_showing{false}, note_japanese{false};
+std::string note_text;
 // The game's save list (sceSaveDataDialog): a choice made with the arrows/D-pad.
 std::atomic<bool> choice_active{false};
 std::string choice_title;
@@ -1604,6 +1607,47 @@ void TrophyPopup() {
     draw->PopClipRect();
 }
 
+// Stragglers: a line in the upper middle (SetNote). imgui_mutex held.
+void Note() {
+    const auto screen = ImGui::GetIO().DisplaySize;
+    ImFont* font = ImGui::GetFont();
+    const float size = std::max(ImGui::GetFontSize() * 1.35f, 15.0f), s = size / 24.0f;
+    const float wrap = screen.x * 0.8f;
+    const char *begin = note_text.data(), *end = begin + note_text.size();
+    const ImVec2 box = font->CalcTextSizeA(size, FLT_MAX, wrap, begin, end);
+    const ImVec2 pad(20.0f * s, 12.0f * s);
+    const ImVec2 at(std::round((screen.x - box.x) / 2), std::round(screen.y * 0.2f));
+    ImDrawList* draw = ImGui::GetForegroundDrawList();
+    draw->AddRectFilled(ImVec2(at.x - pad.x, at.y - pad.y), ImVec2(at.x + box.x + pad.x, at.y + box.y + pad.y),
+                        IM_COL32(10, 15, 14, 224), 8.0f * s);
+    draw->AddRect(ImVec2(at.x - pad.x, at.y - pad.y), ImVec2(at.x + box.x + pad.x, at.y + box.y + pad.y),
+                  IM_COL32(209, 226, 143, 120), 8.0f * s);
+    draw->AddText(font, size, at, IM_COL32(251, 249, 235, 255), begin, end, wrap);
+}
+
+// The menu's font has no Japanese. Only a player with that language needs it: one of Windows' own, joined to ours.
+bool AddJapaneseFont() {
+#ifdef _WIN32
+    const char* windows = std::getenv("SystemRoot");
+    if (GetEnvironmentVariableW(L"STRAGGLERS_NOTE_JAPANESE", nullptr, 0) == 0 || !windows) {
+        return false;
+    }
+    for (const char* name : {"meiryo.ttc", "YuGothM.ttc", "msgothic.ttc"}) {
+        const std::string path = std::string(windows) + "\\Fonts\\" + name;
+        if (GetFileAttributesA(path.c_str()) == INVALID_FILE_ATTRIBUTES) {
+            continue;
+        }
+        ImFontConfig config;
+        config.MergeMode = true;
+        if (ImGui::GetIO().Fonts->AddFontFromFileTTF(path.c_str(), 18.0f, &config)) {
+            std::printf("Overlay: Japanese from %s\n", name);
+            return true;
+        }
+    }
+#endif
+    return false;
+}
+
 void BackgroundLoading() {
     const u32 done = background_done, total = std::max(background_total.load(), 1u);
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -1646,6 +1690,7 @@ void Init(const Vulkan::Instance& instance, vk::Format format, u32 image_count) 
     font_config.FontDataOwnedByAtlas = false;
     io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(gow3_font_ttf),
                                    int(gow3_font_ttf_end - gow3_font_ttf), 18.0f, &font_config);
+    note_japanese = AddJapaneseFont();
 
     const vk::Instance vk_instance = instance.GetInstance();
     ImGui_ImplVulkan_LoadFunctions(
@@ -1962,7 +2007,7 @@ void SetLoading(bool active, u32 done, u32 total) {
 bool Visible() {
     const auto& s = Gow3Settings::Get();
     return initialized && (loading || background_total || menu_open || text_entry_active || choice_active ||
-                           choice_retiring || s.show_fps || trophy_showing ||
+                           choice_retiring || s.show_fps || trophy_showing || note_showing ||
                            StragglersOverlay::feed.Read() != UINT64_MAX);
 }
 
@@ -2013,6 +2058,16 @@ void ShowTrophy(Gow3Png::Image picture, const std::string& title, const std::str
     }
     trophy_popups.push_back(TrophyPopupItem{std::move(picture), nullptr, title, text, {}});
     trophy_showing = true;
+}
+
+bool NoteJapanese() {
+    return note_japanese;
+}
+
+void SetNote(const std::string& text) {
+    std::scoped_lock lock{imgui_mutex};
+    note_text = text;
+    note_showing = !text.empty();
 }
 
 void SetTextEntry(bool active, const std::string& prompt, const std::string& text) {
@@ -2098,6 +2153,9 @@ void Render(vk::CommandBuffer cmdbuf, vk::ImageView view, vk::Extent2D extent) {
     if (choice_active && !menu_open) {
         ChoiceBox();
     }
+    if (!note_text.empty() && !loading) {
+        Note();
+    }
     if (!trophy_popups.empty()) {
         TrophyPopup();
     }
@@ -2125,4 +2183,4 @@ void Render(vk::CommandBuffer cmdbuf, vk::ImageView view, vk::Extent2D extent) {
 }
 
 } // namespace Gow3Overlay
-// Stragglers Online changes on 2026-12-19, 2026-12-20, 2026-12-27. See CHANGES.md.
+// Stragglers Online changes on 2026-12-19, 2026-12-20, 2026-12-27, 2026-12-29. See CHANGES.md.

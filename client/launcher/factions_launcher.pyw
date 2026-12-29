@@ -64,10 +64,6 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     switches.pack(fill='x', padx=18, pady=2 if compact else (10,6))
     master = ttk.Checkbutton(switches, text=tr('Enable multiplayer'), variable=enabled)
     master.pack(side='left')
-    share_version = tk.BooleanVar(value=saved.get('share_launcher_version') is True)
-    version_label = tr('Share launcher version with server while signed in (24 h)')
-    ttk.Checkbutton(switches, text=version_label, variable=share_version,
-                    command=lambda: change_reporting()).pack(side='right')
     form = ttk.Frame(panel); form.pack(fill='x', padx=18); form.columnconfigure(1, weight=1)
     values = {key: tk.StringVar(value=str(saved.get(key, default))) for key, default in
               [('server_url', 'https://mp.stragglers.online'), ('invite_key', ''), ('player_name', ''), ('game', ''), ('update', '')]}
@@ -167,7 +163,6 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         data = settings.load()
         data.update({k: v.get().strip() for k, v in values.items()})
         data.update(experimental_multiplayer=enabled.get(), auth_mode='discord', discord_presence=discord_presence.get(),
-                    share_launcher_version=share_version.get(),
                     allow_high_ping=high_ping.get(), search_alerts=community.auto_watch,
                     in_game_overlay=overlay_on.get(), overlay_position=overlay_position())
         data.pop('player_name', None)
@@ -316,6 +311,13 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
             env = os.environ.copy()
             env.pop(ENV_KEY, None)
             env.update(overlay.open())
+            # Two lines the game itself shows over the picture (gow3_pc/src/runtime_match_notes.c), also with the
+            # in-game overlay off: they say why a match ended, or is about to.
+            env.update(STRAGGLERS_NOTE_HOST_LEFT=tr('The host left. The search goes on by itself.'),
+                       STRAGGLERS_NOTE_IDLE=tr('Still there? The game sends you to the menu in {seconds} s.'),
+                       STRAGGLERS_NOTE_IDLE_HOST=tr('The match ends for everyone.'))
+            env.pop('STRAGGLERS_NOTE_JAPANESE', None)
+            if tr.code == 'ja': env['STRAGGLERS_NOTE_JAPANESE'] = '1'
             try:
                 state['process'] = state['log'].start(command, cwd=ROOT, env=env)
             except Exception:
@@ -346,12 +348,8 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
 
     community = PresencePanel(panel, auto_watch=saved.get('search_alerts', True) is True,
                               save_alerts=lambda value: save_preference('search_alerts', value, tr('Search alerts')))
-    def change_reporting():
-        community.monitor.launcher_version = current_version() if share_version.get() else None
-        save_preference('share_launcher_version', share_version.get(), version_label)
-
-    if share_version.get():
-        community.monitor.launcher_version = current_version()
+    # Like a browser names itself: how many players use which version, and whether their matches end well.
+    community.monitor.launcher_version = current_version()
     community.pack(fill='x', padx=18)
     buttons = ttk.Frame(panel); buttons.pack(fill='x', padx=18, pady=4 if compact else 10)
     launch = tk.Button(buttons, text=tr('Connect and launch'), command=start,
@@ -541,4 +539,4 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
 if __name__ == '__main__':
     from factions_instance import guard_startup
     if '--smoke-test' in sys.argv or guard_startup(): main('--smoke-test' in sys.argv)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28, 2026-12-29. See CHANGES.md.

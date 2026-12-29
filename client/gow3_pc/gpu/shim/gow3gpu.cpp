@@ -671,6 +671,14 @@ extern "C" void gow3gpu_trophy_earned(int id) {
     Gow3Trophies::Earned(id);
 }
 
+extern "C" void gow3gpu_note(const char* text) {
+    Gow3Overlay::SetNote(text ? text : "");
+}
+
+extern "C" int gow3gpu_note_japanese(void) {
+    return Gow3Overlay::NoteJapanese() ? 1 : 0;
+}
+
 extern "C" int gow3gpu_choice_poll(void) {
     if (g_test_choice >= 0) {
         const int pick = g_test_choice;
@@ -691,3 +699,4 @@ extern "C" int gow3gpu_text_input_poll(char* out, uint64_t size) {
     }
     return state;
 }
+// Stragglers Online changes on 2026-12-29. See CHANGES.md.

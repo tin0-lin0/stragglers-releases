@@ -27,7 +27,9 @@ Existing multiplayer selections are reused automatically; legacy main-launcher
 folder choices migrate when that installation is opened with the updated launcher.
 Moving the ZIP does not move your game files, saves or shader cache.
 Campaign saves and the main launcher's settings are in analysis\tlou-user inside the
-client folder. Copy that folder into the new client before its first start.
+client folder. At its first start a new version offers to copy them if the previous
+folder is beside the new one or was started with 0.6.7-beta.8 or later. The old folder
+stays as it is. Otherwise, copy that folder yourself before the first start.
 The launcher checks the extracted base and update folders before launch. Local
 SSDs (including external SSDs) pass; HDDs or unknown media show a warning.
 Detected network folders cannot launch. Keep extracted game files on local
@@ -132,12 +134,6 @@ server URL (for this service: https://mp.stragglers.online). Choose Sign in with
 Discord. In the browser, sign in/create your website profile if needed, check
 the displayed code matches your launcher, and approve this device. The launcher
 uses your chosen website player name. No separate game invite key is needed.
-
-Sharing your launcher version is optional and off by default. If enabled,
-signed-in multiplayer activity checks include the launcher release number.
-The server operator can see the latest report for your account for 24 hours.
-This adds no device ID, OS details, overlay usage or single-player reports.
-Uncheck the option to stop sending it. Your last report will expire.
 
 Multiplayer > Trophies lists the 18 Factions trophies. The game saves the ones
 you earn on this PC. When you are signed in, the launcher sends their numbers and
