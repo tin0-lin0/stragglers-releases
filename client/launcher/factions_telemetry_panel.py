@@ -39,7 +39,7 @@ class TelemetryPanel(ttk.Frame):
             'Updates every second. Relay ping is measured about every 3 seconds. Upload loss and server observations '
             'refresh about every 5 seconds. Bandwidth includes keepalives over the last 5 full seconds.\n\n'
             'Loss estimates missing packets since connecting (↓ download, ↑ upload). Late packets can lower it. '
-            'The overlay shows loss in yellow below 1% and red from 1%. Zero stays white. '
+            'The overlay shows loss over the last 30 seconds, in yellow below 1% and red from 1%. Zero stays white. '
             'Ping measures the trip to the relay and back. Direct LAN telemetry is unavailable.')
             ).pack(anchor='w',pady=(16,0))
 
@@ -88,4 +88,4 @@ class TelemetryPanel(ttk.Frame):
         except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
             self.status.set(tr('No readable live sample yet. Connect and launch to begin.'))
             for row in self.rows.values(): row.set('—')
-# Stragglers Online changes on 2026-11-16, 2026-12-19, 2026-12-20. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-12-19, 2026-12-20, 2027-01-01. See CHANGES.md.

@@ -1,6 +1,6 @@
 {
   "product": "Stragglers Client",
-  "version": "0.6.7-beta.8",
+  "version": "0.6.7-beta.9",
   "platform": "windows-x64",
   "channel": "beta",
   "maximum_players": 8,
@@ -13,5 +13,5 @@
   "client_protocol": 2,
   "playtest_status": "Community beta, protocol 2. Test results for this build are recorded separately.",
   "launcher_executable": "TLOU Stragglers Online Launcher.exe",
-  "developer_note": "Short messages in multiplayer now tell you when the host left and when the game is about to return you to the menu. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in."
+  "developer_note": "The game's own friends menu now works. See who is playing, invite them and stay together as a party. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in."
 }

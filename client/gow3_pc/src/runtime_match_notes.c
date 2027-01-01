@@ -9,6 +9,8 @@
  * question at 0x3781a1 alone), so the countdown is right there too.
  * The texts come from the launcher in its language (launcher/factions_launcher.pyw). */
 #include "runtime_match_notes.h"
+#include "runtime_why_left.h"
+#include "runtime_host_patience.h"
 #include "gpu/gow3gpu.h"
 #include <pthread.h>
 #include <stdio.h>
@@ -72,6 +74,9 @@ static void text_of(const char *name, const char *english, char *out, size_t siz
 #endif
     if (!out[0]) snprintf(out, size, "%s", english);
 }
+void runtime_match_notes_text(const char *name, const char *english, char *out, size_t size) { text_of(name, english, out, size); }
+static int now_shown;
+int runtime_match_notes_showing(void) { return __atomic_load_n(&now_shown, __ATOMIC_ACQUIRE); }
 /* `{seconds}` in a text becomes the number. */
 static void fill(char *out, size_t size, const char *text, int seconds) {
     const char *mark = strstr(text, "{seconds}");
@@ -123,6 +128,7 @@ static void *watch(void *unused) {
                                                       : (english ? idle_english : idle), seconds);
         if (note == NOTE_IDLE_HOST) snprintf(line, sizeof(line), "%s\n%s", one, english ? ends_english : ends);
         else snprintf(line, sizeof(line), "%s", one);
+        __atomic_store_n(&now_shown, note != NOTE_NONE, __ATOMIC_RELEASE);
         gow3gpu_note(note == NOTE_NONE ? "" : line);
     }
     return NULL;
@@ -150,6 +156,8 @@ void *__attribute__((sysv_abi)) runtime_match_notes_state(void *state, void *nam
     (void)name;
     (void)unused;
     const int now = (int)(uintptr_t)state;
+    runtime_why_left_state(now); /* first: it writes down the limit that applied */
+    runtime_host_patience_state(now);
     if (now == MATCH_UPDATE) __atomic_store_n(&left, 0, __ATOMIC_RELEASE);
     else if (now == MATCH_LEAVE_GAME || now == MATCH_RESULTS) __atomic_store_n(&left, 1, __ATOMIC_RELEASE);
     return NULL;
@@ -167,4 +175,4 @@ void runtime_match_notes_start(const unsigned char *base) {
     pthread_detach(thread);
     puts("Match notes: a line when the host leaves, and before an idle player is sent out (GOW3_MATCH_NOTES=0: none)");
 }
-// Stragglers Online changes on 2026-12-29. See CHANGES.md.
+// Stragglers Online changes on 2026-12-29, 2026-12-30. See CHANGES.md.

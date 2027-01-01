@@ -9,6 +9,7 @@
 #include <vector>
 #include "common/types.h"
 #include "gow3_png.h"
+#include "../gow3gpu.h"
 #include "video_core/renderer_vulkan/vk_common.h"
 
 union SDL_Event;
@@ -57,9 +58,12 @@ int PollChoice();
 /// `text` may hold a second line after a newline.
 void ShowTrophy(Gow3Png::Image picture, const std::string& title, const std::string& text);
 
+/// Stragglers: the invitations of the friends menu, over the game's own window (gow3gpu_invites).
+void SetInvites(const Gow3Invites& view);
+
 /// Stragglers: a line in the upper middle, whatever else of the overlay is on, until it is set to "".
 void SetNote(const std::string& text);
 bool NoteJapanese();
 
 } // namespace Gow3Overlay
-// Stragglers Online changes on 2026-12-29. See CHANGES.md.
+// Stragglers Online changes on 2026-12-29, 2027-01-01. See CHANGES.md.

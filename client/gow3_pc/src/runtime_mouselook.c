@@ -415,6 +415,8 @@ int runtime_mouselook_aim_recent(void) {
     return now_ms() - __atomic_load_n(&aim_called_ms, __ATOMIC_RELAXED) < 200;
 }
 
+/* runtime_party.c */
+void *__attribute__((sysv_abi)) gow3_party_before_reading(void *unused, void *unused2, void *unused3);
 static const MouseLookSite sites[] = {
     {"The Last of Us Remastered (camera)",
      0x297440,
@@ -454,8 +456,23 @@ static const MouseLookSite sites[] = {
      {0x8b, 0x80, 0x30, 0x01, 0x00, 0x00, 0x89, 0x01, 0xc3},
      9,
      (void *)runtime_match_notes_state},
+    /* Factions: where a guest's game reads the two messages of the party's leader (runtime_party.c). */
+    {"The Last of Us Remastered (Factions, the leader's search)",
+     0x3bca66,
+     5, /* mov edi, the kind of message */
+     {0xbf, 0x07, 0x01, 0x00, 0x00, 0x31, 0xd2, 0xe8, 0xfe, 0x99, 0x5d, 0x00, 0x85, 0xc0, 0x75, 0x4d,
+      0x8b, 0x7d, 0xdc, 0x48, 0x8d, 0x75, 0x98, 0x31},
+     24,
+     (void *)gow3_party_before_reading},
+    {"The Last of Us Remastered (Factions, the leader's room)",
+     0x3c6201,
+     5, /* mov edi, the kind of message */
+     {0xbf, 0x13, 0x01, 0x00, 0x00, 0x31, 0xd2, 0xe8, 0x63, 0x02, 0x5d, 0x00, 0x85, 0xc0, 0x0f, 0x85,
+      0x9b, 0x00, 0x00, 0x00, 0x8b, 0x7d, 0xf4, 0x48},
+     24,
+     (void *)gow3_party_before_reading},
 };
-enum { CAMERA_SITES = 2, RAYCAST_SITE = 2, HUD_SITE = 3, STATE_SITE = 4, SITE_COUNT = sizeof(sites) / sizeof(sites[0]) };
+enum { CAMERA_SITES = 2, RAYCAST_SITE = 2, HUD_SITE = 3, STATE_SITE = 4, PARTY_SITES = 5, SITE_COUNT = sizeof(sites) / sizeof(sites[0]) };
 
 const MouseLookSite *runtime_mouselook_sites(unsigned *count) {
     static MouseLookSite chosen[SITE_COUNT];
@@ -466,6 +483,7 @@ const MouseLookSite *runtime_mouselook_sites(unsigned *count) {
         if (i == RAYCAST_SITE && !runtime_raycast_diag_enabled()) continue;
         if (i == HUD_SITE && !runtime_hud_enabled()) continue;
         if (i == STATE_SITE && !runtime_match_notes_checked()) continue;
+        if (i >= PARTY_SITES && !(getenv("GOW3_PARTY_FILE") && *getenv("GOW3_PARTY_FILE"))) continue;
         if (i < CAMERA_SITES && !runtime_mouselook_enabled()) continue;
         if (mask & (1ul << i)) chosen[n++] = sites[i];
     }
@@ -494,4 +512,4 @@ void runtime_mouselook_set_stick_boost(float boost) {
     float *slot = __atomic_load_n(&boost_slot, __ATOMIC_ACQUIRE);
     if (slot) __atomic_store(slot, &boost, __ATOMIC_RELAXED);
 }
-// Stragglers Online changes on 2026-12-28, 2026-12-29. See CHANGES.md.
+// Stragglers Online changes on 2026-12-28, 2026-12-29, 2027-01-01. See CHANGES.md.

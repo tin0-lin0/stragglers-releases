@@ -16,6 +16,11 @@ uintptr_t runtime_lookup(const RuntimeExport *table, size_t count, const char *n
                 if (!strcmp(table[j].name,test_imports[i].symbol)) return (uintptr_t)table[j].function;
     return 0;
 }
+/* For runtime_friends.c, which answers sceNpWebApi* and sceInvitationDialog*. */
+void gow3gpu_note(const char *text) { (void)text; }
+void gow3gpu_invites(const Gow3Invites *view) { (void)view; }
+void runtime_match_notes_text(const char *name, const char *english, char *out, size_t size) { (void)name; snprintf(out,size,"%s",english); }
+int runtime_match_notes_showing(void) { return 0; }
 int gow3gpu_text_input_begin(const char *text, const char *prompt) { (void)text; (void)prompt; return 0; }
 int gow3gpu_text_input_poll(char *text, uint64_t size) { (void)text; (void)size; return 0; }
 /* A playgo-chunk.dat with three chunks (core, english-sp, german-sp) when test_playgo_dat is set;
@@ -627,4 +632,4 @@ int main(int argc,char **argv) {
     puts("services test: ok");
     return 0;
 }
-// Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-26, 2026-12-29. See CHANGES.md.
+// Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-26, 2026-12-29, 2027-01-01. See CHANGES.md.

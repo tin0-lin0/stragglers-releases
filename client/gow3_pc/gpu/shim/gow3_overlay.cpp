@@ -157,6 +157,9 @@ std::string text_entry_prompt, text_entry_text;
 // Stragglers: the line of SetNote. The text is guarded by imgui_mutex.
 std::atomic<bool> note_showing{false}, note_japanese{false};
 std::string note_text;
+// Stragglers: the invitations of the friends menu, guarded by imgui_mutex.
+std::atomic<bool> invites_showing{false};
+Gow3Invites invites{};
 // The game's save list (sceSaveDataDialog): a choice made with the arrows/D-pad.
 std::atomic<bool> choice_active{false};
 std::string choice_title;
@@ -1608,6 +1611,98 @@ void TrophyPopup() {
 }
 
 // Stragglers: a line in the upper middle (SetNote). imgui_mutex held.
+// Stragglers: a button of the game as its icon now shows it: PlayStation symbol, controller letter or key. Returns its width.
+float ButtonIcon(ImDrawList* draw, int button, float x, float y, float size) {
+    char label[24] = "";
+    gow3gpu_prompts_label(button, label, sizeof(label));
+    ImFont* font = ImGui::GetFont();
+    const float r = size * 0.62f, line = std::max(size * 0.08f, 1.0f);
+    const ImVec2 c(x + r, y + size * 0.5f);
+    if (label[0] && label[0] != '#') { // a key or a mouse button
+        const char* text = label[0] == '@' ? label + 1 : label;
+        const float width = font->CalcTextSizeA(size * 0.8f, FLT_MAX, 0.0f, text).x + size * 0.6f;
+        draw->AddRect(ImVec2(x, c.y - r), ImVec2(x + width, c.y + r), IM_COL32(170, 165, 145, 255), size * 0.2f, 0, line);
+        draw->AddText(font, size * 0.8f, ImVec2(x + size * 0.3f, c.y - size * 0.4f), IM_COL32(215, 211, 193, 255), text);
+        return width;
+    }
+    const bool cross = button == GOW3_PROMPT_CROSS, square = button == GOW3_PROMPT_SQUARE;
+    if (label[0]) {
+        const char letter[2] = {label[1], 0};
+        const ImU32 ink = label[1] == 'A'   ? IM_COL32(120, 190, 90, 255)
+                          : label[1] == 'B' ? IM_COL32(214, 88, 76, 255)
+                          : label[1] == 'X' ? IM_COL32(92, 148, 214, 255)
+                                            : IM_COL32(222, 188, 80, 255);
+        const ImVec2 box = font->CalcTextSizeA(size * 0.85f, FLT_MAX, 0.0f, letter);
+        draw->AddCircle(c, r, ink, 0, line);
+        draw->AddText(font, size * 0.85f, ImVec2(c.x - box.x / 2, c.y - box.y / 2), ink, letter);
+        return 2 * r;
+    }
+    const ImU32 ink = cross ? IM_COL32(112, 142, 206, 255) : square ? IM_COL32(204, 128, 176, 255) : IM_COL32(214, 84, 84, 255);
+    const float in = r * (cross ? 0.42f : 0.40f);
+    draw->AddCircle(c, r, IM_COL32(150, 146, 128, 255), 0, line);
+    if (cross) {
+        draw->AddLine(ImVec2(c.x - in, c.y - in), ImVec2(c.x + in, c.y + in), ink, line * 1.4f);
+        draw->AddLine(ImVec2(c.x - in, c.y + in), ImVec2(c.x + in, c.y - in), ink, line * 1.4f);
+    } else if (square) {
+        draw->AddRect(ImVec2(c.x - in, c.y - in), ImVec2(c.x + in, c.y + in), ink, 0.0f, 0, line * 1.4f);
+    } else {
+        draw->AddCircle(c, r * 0.5f, ink, 0, line * 1.4f);
+    }
+    return 2 * r;
+}
+
+// Stragglers: the invitations, drawn like the game's FRIENDS window and over its own empty one (600x207 at 1080p, around 571).
+void Invites() {
+    const auto screen = ImGui::GetIO().DisplaySize;
+    const float s = std::min(screen.y / 1080.0f, screen.x / 1920.0f); // the game's 16:9 picture
+    ImFont* font = ImGui::GetFont();
+    ImDrawList* draw = ImGui::GetBackgroundDrawList();
+    const ImU32 beige = IM_COL32(121, 116, 95, 255), bright = IM_COL32(222, 217, 196, 255), dim = IM_COL32(132, 128, 113, 255);
+    const float title = 40.0f * s, text = 28.0f * s, foot = 24.0f * s, row = 46.0f * s, side = 26.0f * s;
+    const auto width_of = [&](float size, const char* t) { return font->CalcTextSizeA(size, FLT_MAX, 0.0f, t).x; };
+    struct Hint {
+        int button;
+        const char* text;
+    };
+    std::vector<Hint> hints;
+    if (invites.count) {
+        hints = {{GOW3_PROMPT_CROSS, invites.accept}, {GOW3_PROMPT_SQUARE, invites.decline}};
+    }
+    hints.push_back({GOW3_PROMPT_CIRCLE, invites.back});
+    float hint_width = 0.0f;
+    for (const Hint& hint : hints) {
+        char label[24] = "";
+        gow3gpu_prompts_label(hint.button, label, sizeof(label));
+        const float icon = label[0] && label[0] != '#' ? width_of(foot * 0.8f, label) + foot * 0.6f : foot * 1.24f;
+        hint_width += icon + 10.0f * s + width_of(foot, hint.text) + 26.0f * s;
+    }
+    const float width = std::max(606.0f * s, hint_width + 2 * side - 26.0f * s);
+    const int rows = std::max(invites.count, 1);
+    const float height = 78.0f * s + rows * row + 74.0f * s;
+    const ImVec2 at(std::round((screen.x - width) / 2), std::round(screen.y / 2 + 31.0f * s - height / 2));
+    const ImVec2 end(at.x + width, at.y + height);
+    draw->AddRectFilled(at, end, IM_COL32(7, 7, 6, 255));
+    draw->AddRect(at, end, beige, 0.0f, 0, std::max(3.0f * s, 1.0f));
+    draw->AddText(font, title, ImVec2(at.x + (width - width_of(title, "INVITES")) / 2, at.y + 13.0f * s), IM_COL32(186, 181, 161, 255), "INVITES");
+    draw->AddLine(ImVec2(at.x + 16.0f * s, at.y + 68.0f * s), ImVec2(end.x - 16.0f * s, at.y + 68.0f * s), beige, std::max(2.0f * s, 1.0f));
+    float y = at.y + 86.0f * s;
+    for (int i = 0; i < invites.count; ++i, y += row) { // the chosen one brighter and further in, like the game's lists
+        const bool selected = i == invites.selected;
+        const float x = at.x + side + (selected ? 44.0f * s : 0.0f);
+        draw->AddCircleFilled(ImVec2(x + 9.0f * s, y + text * 0.55f), 9.0f * s, selected ? IM_COL32(222, 88, 8, 255) : IM_COL32(126, 52, 10, 255));
+        draw->AddText(font, text, ImVec2(x + 30.0f * s, y), selected ? bright : dim, invites.names[i]);
+    }
+    if (!invites.count) {
+        draw->AddText(font, text, ImVec2(at.x + (width - width_of(text, invites.empty)) / 2, y), dim, invites.empty);
+    }
+    float x = at.x + side;
+    for (const Hint& hint : hints) {
+        x += ButtonIcon(draw, hint.button, x, end.y - 46.0f * s, foot) + 10.0f * s;
+        draw->AddText(font, foot, ImVec2(x, end.y - 46.0f * s), IM_COL32(196, 191, 171, 255), hint.text);
+        x += width_of(foot, hint.text) + 26.0f * s;
+    }
+}
+
 void Note() {
     const auto screen = ImGui::GetIO().DisplaySize;
     ImFont* font = ImGui::GetFont();
@@ -2007,7 +2102,7 @@ void SetLoading(bool active, u32 done, u32 total) {
 bool Visible() {
     const auto& s = Gow3Settings::Get();
     return initialized && (loading || background_total || menu_open || text_entry_active || choice_active ||
-                           choice_retiring || s.show_fps || trophy_showing || note_showing ||
+                           choice_retiring || s.show_fps || trophy_showing || note_showing || invites_showing ||
                            StragglersOverlay::feed.Read() != UINT64_MAX);
 }
 
@@ -2064,6 +2159,11 @@ bool NoteJapanese() {
     return note_japanese;
 }
 
+void SetInvites(const Gow3Invites& view) {
+    std::scoped_lock lock{imgui_mutex};
+    invites = view;
+    invites_showing = view.open != 0;
+}
 void SetNote(const std::string& text) {
     std::scoped_lock lock{imgui_mutex};
     note_text = text;
@@ -2153,6 +2253,9 @@ void Render(vk::CommandBuffer cmdbuf, vk::ImageView view, vk::Extent2D extent) {
     if (choice_active && !menu_open) {
         ChoiceBox();
     }
+    if (invites_showing && !loading) {
+        Invites();
+    }
     if (!note_text.empty() && !loading) {
         Note();
     }
@@ -2183,4 +2286,4 @@ void Render(vk::CommandBuffer cmdbuf, vk::ImageView view, vk::Extent2D extent) {
 }
 
 } // namespace Gow3Overlay
-// Stragglers Online changes on 2026-12-19, 2026-12-20, 2026-12-27, 2026-12-29. See CHANGES.md.
+// Stragglers Online changes on 2026-12-19, 2026-12-20, 2026-12-27, 2026-12-29, 2027-01-01. See CHANGES.md.

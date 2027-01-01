@@ -224,7 +224,7 @@ if (WIN32)
     # gow3: runtime unit tests (ninja -C out/gpu mp3-test videodec-test services-test http-test net-test).
     add_executable(mp3-test EXCLUDE_FROM_ALL ../tests/test_mp3.c ../src/runtime_mp3.c ../src/compat_win.c)
     add_executable(videodec-test EXCLUDE_FROM_ALL ../tests/test_videodec.c ../src/compat_win.c)
-    add_executable(services-test EXCLUDE_FROM_ALL ../tests/test_services.c ../src/compat_win.c)
+    add_executable(services-test EXCLUDE_FROM_ALL ../tests/test_services.c ../src/runtime_friends.c ../src/compat_win.c)
     target_link_libraries(services-test PRIVATE winmm ws2_32)
     # Voice chat with a sound file as microphone and a silent sound system.
     add_executable(voice-test EXCLUDE_FROM_ALL ../tests/test_voice.c ../src/compat_win.c)
@@ -313,6 +313,9 @@ if (WIN32)
     add_executable(match-notes-test EXCLUDE_FROM_ALL ../tests/test_match_notes.c)
     set_target_properties(match-notes-test PROPERTIES C_STANDARD 11 C_EXTENSIONS OFF)
     target_compile_options(match-notes-test PRIVATE -Wall -Wextra -Werror)
+    add_executable(why-left-test EXCLUDE_FROM_ALL ../tests/test_why_left.c)
+    set_target_properties(why-left-test PROPERTIES C_STANDARD 11 C_EXTENSIONS OFF)
+    target_compile_options(why-left-test PRIVATE -Wall -Wextra -Werror)
     add_executable(mouse-idle-test EXCLUDE_FROM_ALL ../tests/test_mouse_idle.c)
     set_target_properties(mouse-idle-test PROPERTIES C_STANDARD 11 C_EXTENSIONS OFF)
     target_compile_options(mouse-idle-test PRIVATE -Wall -Wextra -Werror)
@@ -522,6 +525,21 @@ target_include_directories(loading-test PRIVATE shim)
 target_compile_features(loading-test PRIVATE cxx_std_20)
 target_compile_options(loading-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
 
+# Stragglers: when a wish for the game's own party may be carried out (runtime_party.c).
+add_executable(party-test EXCLUDE_FROM_ALL ../tests/test_party.c ../src/runtime_party.c)
+target_compile_options(party-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
+# Stragglers: the files of the game's own friends menu and what the game is told (runtime_friends.c).
+add_executable(friends-test EXCLUDE_FROM_ALL ../tests/test_friends.c ../src/runtime_friends.c)
+target_include_directories(friends-test PRIVATE .. ../src)
+target_compile_options(friends-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
+target_link_libraries(friends-test PRIVATE -pthread)
+if(WIN32)
+    add_executable(friends-pad-test EXCLUDE_FROM_ALL ../tests/test_friends_pad.c ../src/runtime_friends.c ../src/compat_win.c)
+    target_compile_options(friends-pad-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
+    target_include_directories(friends-pad-test PRIVATE .. ../src)
+    target_link_libraries(friends-pad-test PRIVATE PkgConfig::SDL3 bcrypt winmm -pthread)
+endif()
+
 add_executable(fsr4-bench EXCLUDE_FROM_ALL tools/fsr4_bench.cpp
     shadps4/video_core/renderer_vulkan/fsr411/fsr411.cpp)
 target_include_directories(fsr4-bench PRIVATE shadps4/video_core/renderer_vulkan/fsr411)
@@ -539,4 +557,4 @@ if (WIN32)
         endif()
     endforeach()
 endif()
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28, 2026-12-29. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30. See CHANGES.md.

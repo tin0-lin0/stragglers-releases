@@ -13,6 +13,8 @@
 #include "actor_hook.h"
 #include "damage_hook.h"
 #include "runtime_match_notes.h"
+#include "runtime_why_left.h"
+#include "runtime_host_patience.h"
 #include "runtime_mouselook.h"
 #include "runtime_jobs.h"
 #include "runtime_races.h"
@@ -739,6 +741,8 @@ static int readable(uint64_t address, uint64_t bytes) {
 extern ABI float gow3_orbs_gain(void *player, float requested);
 extern void gow3_orbs_status(int supported);
 extern void gow3gpu_loading_game_image(const unsigned char *image);
+extern void gow3_party_start(unsigned char *image);
+extern int gow3_party_missing_player(unsigned char *image);
 extern uintptr_t gow3_cheat_flag(unsigned id);
 extern uintptr_t gow3_actor_slots_address(void);
 extern void gow3_actor_status(int supported);
@@ -1484,6 +1488,10 @@ int main(int argc, char **argv) {
     readable_segments = segments;
     readable_count = ns;
     if (gpu_enabled) runtime_match_notes_check(image, readable); /* before the hooks change the code */
+    if (gpu_enabled) runtime_why_left_check(readable);
+    if (gpu_enabled) runtime_host_patience_check(image, readable);
+    if (gpu_enabled && mapped(segments, ns, 0x376B00, 0x100) && !(getenv("GOW3_MISSING_PLAYER") && *getenv("GOW3_MISSING_PLAYER") == '0') &&
+        gow3_party_missing_player(image)) puts("Factions: a round also starts when somebody has no player yet");
     if (gpu_enabled) install_mouse_look(segments, ns, size);
     if (gpu_enabled) install_stick_boost(segments, ns, size);
     runtime_gamesettings_set_image(image, size);
@@ -1518,6 +1526,11 @@ int main(int argc, char **argv) {
         mapped(segments, ns, 0x15DEE39, 2) && mapped(segments, ns, 0x1643D70, 0x2C))
         gow3gpu_loading_game_image(image); /* gpu/shim/gow3_loading.h */
     if (gpu_enabled) runtime_match_notes_start(image); /* a thread of its own: not before either */
+    if (gpu_enabled) runtime_why_left_start(image);
+    if (gpu_enabled) runtime_host_patience_start(image);
+    if (mapped(segments, ns, 0x37ADB0, 0x100) && mapped(segments, ns, 0x15C2B3C, 0x1000) &&
+        mapped(segments, ns, 0x151C030, 0x1C20) && mapped(segments, ns, 0x15DB4E8, 4))
+        gow3_party_start(image); /* runtime_party.c, lab only */
     if (native_libc) {
         for (uint64_t m=0;m<module_count;++m) {
             int init_executable=0;
@@ -1566,4 +1579,4 @@ int main(int argc, char **argv) {
 #endif
     fail("entry unexpectedly returned");
 }
-// Stragglers Online changes on 2026-12-26, 2026-12-27, 2026-12-28, 2026-12-29. See CHANGES.md.
+// Stragglers Online changes on 2026-12-26, 2026-12-27, 2026-12-28, 2026-12-29, 2026-12-30, 2027-01-01. See CHANGES.md.

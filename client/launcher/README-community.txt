@@ -48,9 +48,10 @@ beside the checkbox. Changes apply during play and persist across launches.
 Online counts everyone connected to the game service, including you. It
 refreshes every 25 to 30 seconds. Relay measures round-trip time to the
 relay in milliseconds about every 3 seconds. Loss estimates missing packets
-since connecting, with download first and upload second. Zero stays white,
-nonzero loss below 1% is yellow and 1% or more is red. A dash means the
-measurement is unavailable. The strip hides if all measurements are missing.
+over the last 30 seconds, with download first and upload second. Zero stays
+white, nonzero loss below 1% is yellow and 1% or more is red. A dash means the
+measurement is unavailable, or too few packets were sent to tell. Multiplayer >
+Live connection has the totals since connecting. The strip hides if all measurements are missing.
 
 Open Multiplayer > Live connection. Reconnect after a server
 update. The view shows relay status, relay RTT, upload/download rates, packet
@@ -134,6 +135,10 @@ server URL (for this service: https://mp.stragglers.online). Choose Sign in with
 Discord. In the browser, sign in/create your website profile if needed, check
 the displayed code matches your launcher, and approve this device. The launcher
 uses your chosen website player name. No separate game invite key is needed.
+
+Friends in the Factions menu shows who is playing Stragglers. Invite somebody to your
+party there. Invites opens the invitations you got. "Allow invitations" in the
+launcher's multiplayer window decides whether others can invite you.
 
 Multiplayer > Trophies lists the 18 Factions trophies. The game saves the ones
 you earn on this PC. When you are signed in, the launcher sends their numbers and

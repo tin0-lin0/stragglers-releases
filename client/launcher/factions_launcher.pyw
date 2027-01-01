@@ -35,7 +35,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     dpi = root.winfo_fpixels('1i')
     left, top, right, bottom = work_area(parent or root)
     width = min(max(920, round(dpi * 7.4)), right - left - 24)
-    height = min(max(800, round(dpi * 6.5)), bottom - top - round(dpi * .45))
+    height = min(max(800, round(dpi * 7)), bottom - top - round(dpi * .45))
     compact = dpi > 110 or height < 780
     root.geometry(f'{width}x{height}')
     root.minsize(min(width, 900), min(height, 780))
@@ -315,7 +315,10 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
             # in-game overlay off: they say why a match ended, or is about to.
             env.update(STRAGGLERS_NOTE_HOST_LEFT=tr('The host left. The search goes on by itself.'),
                        STRAGGLERS_NOTE_IDLE=tr('Still there? The game sends you to the menu in {seconds} s.'),
-                       STRAGGLERS_NOTE_IDLE_HOST=tr('The match ends for everyone.'))
+                       STRAGGLERS_NOTE_IDLE_HOST=tr('The match ends for everyone.'),
+                       STRAGGLERS_NOTE_INVITED=tr('{name} invites you to a party. Accept: INVITES, bottom right in the Factions menu.'),
+                       STRAGGLERS_INVITES_EMPTY=tr('No invitations'), STRAGGLERS_INVITES_ACCEPT=tr('Join'),
+                       STRAGGLERS_INVITES_DECLINE=tr('Not now'), STRAGGLERS_INVITES_BACK=tr('Back'))
             env.pop('STRAGGLERS_NOTE_JAPANESE', None)
             if tr.code == 'ja': env['STRAGGLERS_NOTE_JAPANESE'] = '1'
             try:
@@ -351,7 +354,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     # Like a browser names itself: how many players use which version, and whether their matches end well.
     community.monitor.launcher_version = current_version()
     community.pack(fill='x', padx=18)
-    buttons = ttk.Frame(panel); buttons.pack(fill='x', padx=18, pady=4 if compact else 10)
+    buttons = ttk.Frame(panel); buttons.pack(fill='x', padx=18, pady=2 if compact else 6)
     launch = tk.Button(buttons, text=tr('Connect and launch'), command=start,
                        font=('Segoe UI', 12, 'bold'), padx=22, pady=6 if compact else 12,
                        bg='#c6d58a', fg='#17201a', activebackground='#d6e4a5',
@@ -364,11 +367,16 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
     stop_button = ttk.Button(buttons, text=tr('Stop this client'), command=stop); stop_button.pack(side='left', padx=8)
     ttk.Button(buttons, text=tr('Open log'), command=lambda: os.startfile(log_path) if log_path.exists() else None).pack(side='left')
     ttk.Label(buttons, textvariable=health.brief, wraplength=360).pack(side='left', padx=12)
+    from factions_party_panel import PartyPanel
+    party = PartyPanel(panel, settings.folder, saved.get('party_invitations', True) is True,
+                       lambda value: save_preference('party_invitations', value, tr('Allow invitations')))
+    party.pack(fill='x', padx=18, pady=(0, 0 if compact else 5))
     checks = ttk.Frame(panel); checks.pack(fill='x', padx=18)
     ttk.Button(checks, text=tr('View connection checks'), command=lambda: tabs.select(health_page)).pack(side='left')
     ttk.Label(checks, textvariable=health.summary, wraplength=640).pack(side='left', padx=(12,0))
-    ttk.Label(panel, text=tr('Play uses the encrypted relay. Settings and sign-in survive updates on this PC.'),
-              wraplength=790).pack(anchor='w', padx=18, pady=(2 if compact else 10,0))
+    if not compact:   # there the party needs this line
+        ttk.Label(panel, text=tr('Play uses the encrypted relay. Settings and sign-in survive updates on this PC.'),
+                  wraplength=790).pack(anchor='w', padx=18, pady=(4,0))
 
     def sync_community():
         # Drop the roster immediately on sign-out, server changes and disable.
@@ -402,7 +410,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         def descendants(widget):
             for child in widget.winfo_children():
                 # Players can read the rules and join before enabling multiplayer.
-                if child in (support, community, picker, membership, trophies, voice): continue
+                if child in (support, community, picker, membership, trophies, voice, party): continue
                 if isinstance(child, (ttk.Button, tk.Button, ttk.Entry, tk.Entry, ttk.Checkbutton)):
                     switch(child, active)
                 descendants(child)
@@ -477,6 +485,7 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
         except queue.Empty: pass
         process = state['process']
         report = telemetry.refresh(process.pid if process else None)
+        party.refresh(process.pid if process and process.poll() is None else None)
         if process and process.poll() is None:
             # PresencePanel clears stats when its snapshot expires or the account changes.
             online = (community.stats or {}).get('online') if community.credential else None
@@ -539,4 +548,4 @@ def main(smoke=False, parent=None, defaults=None, on_folders_changed=None, befor
 if __name__ == '__main__':
     from factions_instance import guard_startup
     if '--smoke-test' in sys.argv or guard_startup(): main('--smoke-test' in sys.argv)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28, 2026-12-29. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-12-15, 2026-12-19, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2026-12-27, 2026-12-28, 2026-12-29, 2027-01-01. See CHANGES.md.

@@ -404,7 +404,7 @@ def run_session(args, settings, config, trace):
         registration['uncounted_matches'] = True   # needed for a private lobby
         endpoint.client_session = registration['client']
     roster_path = profile / ('peers-' + registration['client'] + '.txt')
-    stopped = threading.Event(); process = None; profile_bridge = None; relay_client = None
+    stopped = threading.Event(); process = None; profile_bridge = None; relay_client = None; party = None
     heartbeat_thread = None
     roster_lock = threading.Lock()
     telemetry_file = settings.folder / 'factions-telemetry.json' if modern else data_root(ROOT) / 'analysis/factions-telemetry.json'
@@ -451,6 +451,11 @@ def run_session(args, settings, config, trace):
         env.update(voice_environment(config))
         profile_bridge = ProfileBridge(endpoint, account)
         env.update(profile_bridge.environment())
+        env.pop('GOW3_PARTY_FILE', None)
+        if modern and not args.check:
+            from factions_party import PartyLink
+            party = PartyLink(endpoint, registration['client'], settings.folder)
+            env.update(party.environment())
         def heartbeat():
             nonlocal server_sample
             while not stopped.wait(5):
@@ -515,6 +520,7 @@ def run_session(args, settings, config, trace):
         print(f'Starting game. Enter Factions and choose a playlist. Matches need {minimum} players.', flush=True)
         if stopped.is_set(): raise RuntimeError('Launcher sign-in ended before the game could start.')
         process = start_game_helper(command, env)
+        if party: party.start()
         while not stopped.is_set():
             try:
                 result = process.wait(timeout=1)
@@ -528,6 +534,7 @@ def run_session(args, settings, config, trace):
             with roster_lock:
                 try: atomic_file(roster_path, b'TLP2 0\n')
                 except OSError: pass
+        if party: party.close()
         if heartbeat_thread: heartbeat_thread.join(12)
         telemetry_thread.join(2)
         if process and process.poll() is None:
@@ -548,4 +555,4 @@ def run_session(args, settings, config, trace):
 if __name__ == "__main__":
     try: sys.exit(main())
     except KeyboardInterrupt: sys.exit(130)
-# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-26, 2026-12-27, 2026-12-28. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-11-18, 2026-11-20, 2026-11-22, 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-26, 2026-12-27, 2026-12-28, 2026-12-29. See CHANGES.md.

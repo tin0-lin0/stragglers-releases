@@ -30,3 +30,6 @@ std::shared_ptr<const Texels> Replacement(VAddr address, u32 guest_size, u32 mip
 // and mouse buttons) or 1 (other controllers), and the device whose icons show.
 extern "C" void gow3gpu_prompts_set_labels(int set, const char* const* labels, int count);
 extern "C" void gow3gpu_prompts_set_device(int device);
+// The label that shows for a button now ("" the PlayStation icon).
+extern "C" void gow3gpu_prompts_label(int button, char* out, u64 size);
+// Stragglers Online changes on 2026-12-29. See CHANGES.md.

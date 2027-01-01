@@ -23,6 +23,7 @@
 #include <unistd.h>
 #endif
 #include "local_peer.h"
+#include "runtime_friends.h"
 
 #define USER_ID 1
 #define ORBIS_OK 0
@@ -315,6 +316,16 @@ static ABI int32_t np_state(int32_t user,int32_t *state) {
     return 0;
 }
 static ABI int32_t np_signed_out(void) { return NP_SIGNED_OUT; }
+
+/* PSN's web interface, answered here (runtime_friends.c). */
+extern ABI int32_t web_create(void);
+extern ABI int32_t web_register_push(void);
+extern ABI int32_t web_request_create(void);
+extern ABI int32_t web_request_send(void);
+extern ABI int32_t web_request_read(void);
+extern ABI int32_t web_request_delete(void);
+extern ABI int32_t web_status_code(void);
+extern ABI int32_t web_parse_np_id(void);
 /* Local signaling contexts for the opt-in network test. ABI/error constants:
  * shadPS4 src/core/libraries/np/np_signaling/np_signaling.h and np_error.h.
  * Context creation owns an NP ID/callback registration, not a peer connection.
@@ -831,6 +842,7 @@ static ABI int32_t np_check_callback(void) {
     pthread_mutex_unlock(&np_signaling_lock);
     if (busy) return 0;
     np_signaling_poll();
+    gow3_friends_callbacks();
     if (np_state_pending && np_state_cb) {
         static unsigned char id[36];
         memset(id,0,sizeof(id)); np_online_id(id);
@@ -1412,7 +1424,18 @@ static ABI void heap_trace_info(unsigned char *info) {
     memcpy(info+8,&zero,4); memcpy(info+12,&zero,4);
     memcpy(info+16,&mask,8); memcpy(info+24,&table,8);
 }
-DIALOG(invitation,6) DIALOG(facebook,7)
+static ABI int32_t invitation_init(void) { return dialog_init(6); }
+static ABI int32_t invitation_open(const unsigned char *p) {
+    const int32_t error=dialog_open(6);
+    if (!error && gow3_friends_send_open(p)) dialogs[6].status=DIALOG_RUNNING; /* the received ones, as a list */
+    return error;
+}
+static ABI int32_t invitation_status(void) {
+    if (dialogs[6].status==DIALOG_RUNNING && gow3_friends_window_done()) dialogs[6].status=DIALOG_FINISHED;
+    return dialog_status(6);
+}
+static ABI int32_t invitation_term(void) { return dialog_term(6); }
+DIALOG(facebook,7)
 
 
 static const RuntimeExport exports[]={
@@ -1458,15 +1481,15 @@ static const RuntimeExport exports[]={
     {"sceNpScoreCreateNpTitleCtx",np_request_ctx}, {"sceNpScoreDeleteNpTitleCtx",ok_void},
     {"sceNpScoreCreateRequest",np_request}, {"sceNpScoreDeleteRequest",ok_void}, {"sceNpScoreAbortRequest",ok_void},
     {"sceNpWebApiInitialize",lib_init_id}, {"sceNpWebApiTerminate",ok_void},
-    {"sceNpWebApiCreateContext",np_signed_out},
-    {"sceNpWebApiCreateRequest",np_signed_out}, {"sceNpWebApiSendRequest",np_signed_out},
-    {"sceNpWebApiDeleteRequest",ok_void}, {"sceNpWebApiAbortRequest",ok_void},
-    {"sceNpWebApiDeleteContext",ok_void}, {"sceNpWebApiReadData",np_signed_out},
-    {"sceNpWebApiGetHttpStatusCode",np_signed_out}, {"sceNpWebApiGetHttpResponseHeaderValue",np_signed_out},
+    {"sceNpWebApiCreateContext",web_create},
+    {"sceNpWebApiCreateRequest",web_request_create}, {"sceNpWebApiSendRequest",np_signed_out},
+    {"sceNpWebApiDeleteRequest",web_request_delete}, {"sceNpWebApiAbortRequest",ok_void},
+    {"sceNpWebApiDeleteContext",ok_void}, {"sceNpWebApiReadData",web_request_read},
+    {"sceNpWebApiGetHttpStatusCode",web_status_code}, {"sceNpWebApiGetHttpResponseHeaderValue",np_signed_out},
     {"sceNpWebApiGetHttpResponseHeaderValueLength",np_signed_out},
     {"sceNpWebApiCreatePushEventFilter",np_signed_out}, {"sceNpWebApiDeletePushEventFilter",ok_void},
     {"sceNpWebApiRegisterPushEventCallback",np_signed_out}, {"sceNpWebApiUnregisterPushEventCallback",ok_void},
-    {"sceNpWebApiUtilityParseNpId",np_signed_out},
+    {"sceNpWebApiUtilityParseNpId",web_parse_np_id},
     {"sceNpMatching2ContextStart",np_signed_out}, {"sceNpMatching2ContextStop",ok_void},
     {"sceNpMatching2DestroyContext",ok_void},
     {"sceNpMatching2RegisterContextCallback",ok_void}, {"sceNpMatching2RegisterLobbyEventCallback",ok_void},
@@ -1540,11 +1563,11 @@ static const RuntimeExport exports[]={
     {"sceNpInGameMessageInitialize",lib_init_id}, {"sceNpInGameMessageCreateHandle",np_request_ctx},
     {"sceNpInGameMessagePrepare",np_signed_out}, {"sceNpInGameMessageSendData",np_signed_out},
     {"sceNpInGameMessageAbortHandle",ok_void}, {"sceNpInGameMessageTerminate",ok_void},
-    {"sceNpWebApiCreateHandle",np_signed_out}, {"sceNpWebApiSendRequest2",np_signed_out},
-    {"sceNpWebApiCreateExtdPushEventFilter",np_signed_out}, {"sceNpWebApiDeleteExtdPushEventFilter",ok_void},
-    {"sceNpWebApiCreateServicePushEventFilter",np_signed_out}, {"sceNpWebApiDeleteServicePushEventFilter",ok_void},
-    {"sceNpWebApiRegisterExtdPushEventCallback",np_signed_out}, {"sceNpWebApiUnregisterExtdPushEventCallback",ok_void},
-    {"sceNpWebApiRegisterServicePushEventCallback",np_signed_out},
+    {"sceNpWebApiCreateHandle",web_create}, {"sceNpWebApiSendRequest2",web_request_send},
+    {"sceNpWebApiCreateExtdPushEventFilter",web_create}, {"sceNpWebApiDeleteExtdPushEventFilter",ok_void},
+    {"sceNpWebApiCreateServicePushEventFilter",web_create}, {"sceNpWebApiDeleteServicePushEventFilter",ok_void},
+    {"sceNpWebApiRegisterExtdPushEventCallback",web_register_push}, {"sceNpWebApiUnregisterExtdPushEventCallback",ok_void},
+    {"sceNpWebApiRegisterServicePushEventCallback",web_create},
     {"sceNpSignalingGetConnectionFromNpId",np_signaling_from_id}, {"sceNpSignalingGetPeerNetInfoResult",np_signaling_missing_request},
     {"sceNpCommerceShowPsStoreIcon",ok_void}, {"sceNpCommerceHidePsStoreIcon",ok_void},
     {"sceNpAuthCreateRequest",np_request}, {"sceNpAuthAbortRequest",ok_void},
@@ -1578,4 +1601,4 @@ uintptr_t runtime_services_resolve(const char *name) {
     if (!strcmp(name,"k1SwgkMSOM8#libSceRemoteplay")) return (uintptr_t)remoteplay_initialize;
     return RUNTIME_LOOKUP(exports,name);
 }
-// Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-26, 2026-12-29. See CHANGES.md.
+// Stragglers Online changes on 2026-11-16, 2026-11-17, 2026-12-26, 2026-12-29, 2027-01-01. See CHANGES.md.

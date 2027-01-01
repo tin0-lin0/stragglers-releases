@@ -43,6 +43,12 @@ void gow3gpu_note(const char *text);
 int gow3gpu_note_japanese(void);
 /* 1 while the in-game settings menu is open: the game's pad input is held neutral. */
 int gow3gpu_overlay_captures_input(void);
+/* Stragglers: the invitations of the friends menu (runtime_friends.c), over the game's own window. UTF-8. */
+typedef struct {
+    int open, count, selected;
+    char names[8][17], accept[128], decline[128], back[128], empty[256];
+} Gow3Invites;
+void gow3gpu_invites(const Gow3Invites *view);
 /* Mouse movement since the last call (pixels) and held sources (bit 0 left, 1 middle, 2 right,
  * 3 X1, 4 X2, 5 wheel up, 6 wheel down); returns 1 while the mouse is captured (gow3_mouse.h). */
 int gow3gpu_mouse_take(float *dx, float *dy, unsigned *buttons);
@@ -69,6 +75,8 @@ enum {
 };
 void gow3gpu_prompts_set_labels(int set, const char *const *labels, int count);
 void gow3gpu_prompts_set_device(int device);
+/* The label that shows for a button now ("" the PlayStation icon). */
+void gow3gpu_prompts_label(int button, char *out, uint64_t size);
 /* Controls: the in-game menu's Controls tab and the launcher's, kept in the settings file
  * (gow3_settings.h; GOW3_PAD_MAP, GOW3_KEY_MAP, GOW3_MOUSE_MAP, GOW3_MOUSE, GOW3_MOUSE_SENS,
  * GOW3_MOUSE_INVERT, GOW3_PROMPTS, GOW3_STICK_SPEED, GOW3_WALK_TOGGLE, GOW3_WALK_SPEED and
@@ -106,4 +114,4 @@ unsigned gow3gpu_symbol_count(void);
 }
 #endif
 #endif
-// Stragglers Online changes on 2026-12-29. See CHANGES.md.
+// Stragglers Online changes on 2026-12-29, 2027-01-01. See CHANGES.md.

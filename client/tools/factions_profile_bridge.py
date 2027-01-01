@@ -1,5 +1,7 @@
 """Loopback-only profile transport between native runtime and authenticated gateway."""
+import hashlib
 import hmac
+import http.client
 import secrets
 import socket
 import socketserver
@@ -42,10 +44,37 @@ class ProfileBridge(socketserver.ThreadingTCPServer):
         self.lock = threading.Lock()
         self.revision, self.body = endpoint.profile_get()
         self.conflict = False
+        self.unanswered = set()  # Saves sent with this revision that got no answer. The server may have one of them.
         super().__init__(('127.0.0.1', 0), ProfileHandler)
         self.thread = threading.Thread(target=self.serve_forever, daemon=True)
         self.thread.start()
         print(f"Profile loaded: {account['name']}, revision {self.revision}, {len(self.body)} bytes", flush=True)
+
+    def save(self, data):
+        """Store the profile on the server. Call with the lock held."""
+        try:
+            self._put(data)
+        except RuntimeError as exc:
+            if getattr(exc, 'status', None) != 409 or not self.unanswered: raise
+            # Another client's save, or our own whose answer got lost on the way? Only the server knows.
+            revision, body = self.endpoint.profile_get()
+            if revision != self.revision + 1 or hashlib.sha256(body).digest() not in self.unanswered: raise
+            print(f'Profile save {revision} had arrived without its answer. Saving goes on.', flush=True)
+            self.revision = revision
+            self.unanswered.clear()
+            self._put(data)
+
+    def _put(self, data):
+        try:
+            revision = self.endpoint.profile_put(self.revision, data)
+        except Exception as exc:
+            # A refusal is an answer. Silence, a broken answer or a server fault can come after the save was stored.
+            if getattr(exc, 'status', 500) >= 500:
+                self.unanswered.add(hashlib.sha256(data).digest())
+                self.body = data    # If the game loads again, it gets its own newest progress and not an older one.
+            raise
+        self.revision, self.body = revision, data
+        self.unanswered.clear()
 
     def environment(self):
         return {'GOW3_PROFILE_PORT': str(self.server_address[1]), 'GOW3_PROFILE_TOKEN': self.token}
@@ -76,9 +105,8 @@ class ProfileHandler(socketserver.BaseRequestHandler):
                             status = 409
                         elif method == 4:
                             try:
-                                revision = self.server.endpoint.profile_put(self.server.revision, data)
-                                self.server.revision, self.server.body = revision, data
-                                print(f'Profile saved: revision {revision}, {len(data)} bytes', flush=True)
+                                self.server.save(data)
+                                print(f'Profile saved: revision {self.server.revision}, {len(data)} bytes', flush=True)
                                 status = 200
                             except RuntimeError as exc:
                                 if getattr(exc, 'status', None) == 409: self.server.conflict = True
@@ -86,9 +114,9 @@ class ProfileHandler(socketserver.BaseRequestHandler):
                                 print(f'Profile save failed: {exc}', flush=True)
                         else:
                             status, response = 200, self.server.body if method == 0 else b''
-        except (OSError, EOFError, ValueError, RuntimeError) as exc:
+        except (OSError, EOFError, ValueError, RuntimeError, http.client.HTTPException) as exc:
             status = 503
             print(f'Profile transport failed ({type(exc).__name__})', flush=True)
         try: self.request.sendall(struct.pack('!4sII', b'FPR1', status, len(response)) + response)
         except OSError: pass
-# Stragglers Online changes on 2026-11-16, 2026-12-20, 2026-12-25. See CHANGES.md.
+# Stragglers Online changes on 2026-11-16, 2026-12-20, 2026-12-25, 2027-01-01. See CHANGES.md.

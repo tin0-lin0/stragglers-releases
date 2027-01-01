@@ -1326,6 +1326,14 @@ extern "C" void gow3gpu_prompts_set_labels(int set, const char* const* labels, i
     }
 }
 
+extern "C" void gow3gpu_prompts_label(int button, char* out, u64 size) {
+    using namespace Gow3Prompts;
+    const int set = SetOf(device.load());
+    auto& state = GetState();
+    std::scoped_lock lock{state.mutex};
+    const bool known = set >= 0 && button >= 0 && size_t(button) < state.labels[set].size();
+    std::snprintf(out, size, "%s", known ? state.labels[set][button].c_str() : "");
+}
 extern "C" void gow3gpu_prompts_set_device(int next) {
     using namespace Gow3Prompts;
     if (device.exchange(next) == next) {
@@ -1396,3 +1404,4 @@ int main(int argc, char** argv) {
     return 0;
 }
 #endif
+// Stragglers Online changes on 2026-12-29. See CHANGES.md.

@@ -88,7 +88,7 @@ inline ImVec2 Origin(float width, float strip_width, float pad, Position positio
 
 // Loss is encoded in hundredths of a percent, plus two reserved values.
 constexpr uint16_t TraceLoss = 0xfffe;
-constexpr uint16_t RedLoss = 100; // 1% of this connection's expected packets
+constexpr uint16_t RedLoss = 100; // 1% of the packets expected in the last 30 seconds
 
 inline ImU32 LossColor(uint16_t loss, ImU32 normal) {
     if (loss == 0 || loss == UINT16_MAX) return normal;
@@ -168,4 +168,4 @@ inline void Draw(uint64_t data, ImVec2 top_counter = {}, bool counter_right = fa
 }
 
 } // namespace StragglersOverlay
-// Stragglers Online changes on 2026-12-19, 2026-12-20. See CHANGES.md.
+// Stragglers Online changes on 2026-12-19, 2026-12-20, 2027-01-01. See CHANGES.md.

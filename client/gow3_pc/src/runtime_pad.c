@@ -19,6 +19,7 @@
 #define _GNU_SOURCE
 #include "runtime.h"
 #include "gpu/gow3gpu.h"
+#include "runtime_friends.h"
 #include "runtime_gamesettings.h"
 #include "runtime_mouselook.h"
 #include <stdio.h>
@@ -821,9 +822,38 @@ static void replay_sample(PadData *d) {
 /* After the menu or the text dialog closes, buttons still held (the Cross that accepted a
  * name) stay hidden until released: the game would take them as a new press. */
 static int hold_after_capture;
+/* Stragglers: the list of invitations (runtime_friends.c) is answered with the same buttons as the game's menus, the game gets
+ * none of them. After it has closed, everything stays hidden until buttons and stick have been let go once. */
+static int hold_after_invites;
+static uint32_t invites_before=~0u; /* held in the last sample: does not count as pressed */
+/* held: the settings menu or the text dialog was closed over the list and its button is still down. Returns 1 when the list is
+ * open and has to wait for that button to be let go, too. */
+static int invites_input(PadData *d,int held) {
+    if (!gow3_friends_window_open()) {
+        invites_before=~0u;
+        held=0;
+        if (!hold_after_invites) return 0;
+        if (!d->buttons && abs(d->left_x-128)<=64 && abs(d->left_y-128)<=64) hold_after_invites=0;
+    } else {
+        uint32_t now=d->buttons;
+        if (d->left_y<48) now|=BTN_UP;
+        if (d->left_y>208) now|=BTN_DOWN;
+        const uint32_t down=held ? 0 : now & ~invites_before; /* what was held when the list opened does not count */
+        invites_before=now;
+        hold_after_invites=1;
+        gow3_friends_window_pad((down & BTN_UP ? FRIENDS_UP : 0) | (down & BTN_DOWN ? FRIENDS_DOWN : 0) |
+                                (down & BTN_CROSS ? FRIENDS_ACCEPT : 0) | (down & BTN_SQUARE ? FRIENDS_DECLINE : 0) |
+                                (down & (BTN_CIRCLE|BTN_OPTIONS) ? FRIENDS_CLOSE : 0));
+    }
+    d->buttons=0;
+    d->left_x=d->left_y=d->right_x=d->right_y=128;
+    d->l2=d->r2=0; d->touch_count=0;
+    click.side=-1;
+    return held;
+}
 static void sample(PadData *d) {
     sample_host(d);
-    if (gow3gpu_overlay_captures_input()) { hold_after_capture=1; click.side=-1; return; }
+    if (gow3gpu_overlay_captures_input()) { hold_after_capture=1; click.side=-1; invites_before=~0u; return; }
     record_sample(d); /* the click sources as they are: a replay plays them again */
     read_inject();
     update_prompt_device(prompt_activity.keyboard || injected.kbm,prompt_activity.gamepad || injected.pad,
@@ -845,9 +875,10 @@ static void sample(PadData *d) {
         }
         last_mouse=now;
     }
+    const int invites_wait=invites_input(d,hold_after_capture && d->buttons);
     play_click(d);
     play_shake(d);
-    if (hold_after_capture) {
+    if (hold_after_capture && !invites_wait) {
         if (d->buttons) d->buttons=0;
         else hold_after_capture=0;
     }
@@ -975,3 +1006,4 @@ static const RuntimeExport exports[]={
 };
 uintptr_t runtime_pad_resolve(const char *name) { return RUNTIME_LOOKUP(exports,name); }
 void runtime_pad_report(void) { printf("Runtime: pad reads=%zu, gamepad=%s\n",reads,gamepad ? SDL_GetGamepadName(gamepad) : "none"); }
+// Stragglers Online changes on 2026-12-29. See CHANGES.md.

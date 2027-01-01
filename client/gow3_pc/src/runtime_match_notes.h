@@ -1,6 +1,7 @@
 /* Stragglers 29 Dec 2026: two things the game does without a word (runtime_match_notes.c). The decision alone, for the
  * test (tests/test_match_notes.c). */
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 
 /* The game's own state numbers (0x3afcc0 sets them together with their names). */
@@ -72,6 +73,9 @@ int runtime_match_notes_checked(void);
 void *__attribute__((sysv_abi)) runtime_match_notes_state(void *state, void *name, void *unused);
 /* Last, once every page of the image has its final access: the thread. */
 void runtime_match_notes_start(const unsigned char *image);
+/* A text of the launcher, UTF-8, or the English one. And whether one of these lines is in the picture now. */
+void runtime_match_notes_text(const char *name, const char *english, char *out, size_t size);
+int runtime_match_notes_showing(void);
 /* runtime_net.c: milliseconds since a long-standing server connection ended, UINT64_MAX without one. */
 uint64_t runtime_net_server_lost_ms(void);
-// Stragglers Online changes on 2026-12-29. See CHANGES.md.
+// Stragglers Online changes on 2026-12-29, 2027-01-01. See CHANGES.md.

@@ -1,5 +1,26 @@
 STRAGGLERS CLIENT — VERSION HISTORY
 
+0.6.7-beta.9 — Play with friends
+
+DEVELOPER'S NOTE
+The game's own friends menu now works. See who is playing, invite them and stay together as a party. For multiplayer, use the US base game (CUSA00552) and update 1.11. Single player needs no sign-in.
+
+WHAT'S NEW
+• Friends in the Factions menu shows who is playing Stragglers right now.
+• Invite somebody to your party from there. They get a message in the game and accept it under Invites.
+• Play a private match together with a map of your choice, or search for a public match as a group of up to four.
+• You decide whether others can invite you, with "Allow invitations" in the multiplayer window.
+• Public matches get over short connection hiccups more easily: when you are the host, your game now waits longer for the other players before it ends the match.
+• Your multiplayer progress keeps saving when the connection is gone for a moment.
+• The in-game overlay now shows packet loss over the last 30 seconds, so you see how your connection is doing right now.
+
+INSTALLATION AND COMPATIBILITY
+Extract into a new folder. Your sign-in, game folders, multiplayer settings and multiplayer progress carry over.
+At its first start the launcher offers to copy your campaign saves and the main launcher's settings if the previous folder is beside the new one or was started with 0.6.7-beta.8 or later. Otherwise, copy analysis\tlou-user from the old client folder to the same place in the new one before your first start.
+Keep your previous client folder in case you want to go back.
+You can play together with people on earlier 0.6 versions. Protocol 2 is unchanged.
+To invite each other, everybody needs this version.
+
 0.6.7-beta.8 — More information while you play
 
 DEVELOPER'S NOTE
